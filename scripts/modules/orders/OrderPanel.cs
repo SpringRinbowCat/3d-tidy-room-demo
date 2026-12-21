@@ -1,0 +1,200 @@
+using DTidyRoom.Items;
+using Godot;
+
+namespace DTidyRoom.Orders;
+
+/// <summary>
+/// Displays the current orders and animates items moving between the room and HUD.
+/// </summary>
+public partial class OrderPanel : CanvasLayer
+{
+    private const float CardHeight = 76.0f;
+    private const float TopMargin = 22.0f;
+
+    private static readonly Color Ink = new("24373b");
+    private static readonly Color Progress = new("47655b");
+    private static readonly Color Paper = new("fffdf7");
+
+    private readonly PanelContainer[] _cards = new PanelContainer[OrderQueue.SlotCount];
+    private readonly TextureRect[] _icons = new TextureRect[OrderQueue.SlotCount];
+    private readonly Label[] _names = new Label[OrderQueue.SlotCount];
+    private readonly Label[] _counts = new Label[OrderQueue.SlotCount];
+    private readonly Control _flights = new() { Name = "PickupFlights", MouseFilter = Control.MouseFilterEnum.Ignore };
+
+    public override void _Ready()
+    {
+        Layer = 9;
+        var root = new CenterContainer { Name = "OrderPanelRoot", MouseFilter = Control.MouseFilterEnum.Ignore };
+        AddChild(root);
+        root.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.TopWide);
+        root.OffsetTop = TopMargin;
+        root.OffsetBottom = TopMargin + CardHeight;
+
+        var row = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
+        row.AddThemeConstantOverride("separation", 12);
+        root.AddChild(row);
+        for (int slot = 0; slot < OrderQueue.SlotCount; slot++)
+        {
+            BuildCard(row, slot);
+        }
+
+        AddChild(_flights);
+    }
+
+    public void Render(OrderQueue orders, ItemImageCatalog itemImages)
+    {
+        for (int slot = 0; slot < OrderQueue.SlotCount; slot++)
+        {
+            OrderProgress? order = orders.GetOrder(slot);
+            _cards[slot].Visible = order is not null;
+            if (order is not null)
+            {
+                _icons[slot].Texture = itemImages.GetImage(order.CategoryId);
+                _names[slot].Text = order.DisplayName;
+                _counts[slot].Text = $"{order.Collected} / {order.Quantity}";
+            }
+        }
+    }
+
+    public Vector2 GetSlotCenter(int slot) => _icons[slot].GetGlobalRect().GetCenter();
+
+    public void FlyItem(Texture2D texture, Vector2 from, Vector2 to)
+    {
+        Vector2 iconSize = new(54.0f, 54.0f);
+        var icon = new TextureRect
+        {
+            Texture = texture,
+            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+            StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
+            Size = iconSize,
+            PivotOffset = iconSize / 2.0f,
+            Position = from - iconSize / 2.0f,
+            MouseFilter = Control.MouseFilterEnum.Ignore
+        };
+        _flights.AddChild(icon);
+
+        var tween = icon.CreateTween().SetParallel();
+        tween.TweenProperty(icon, "position", to - iconSize / 2.0f, 0.28)
+            .SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.Out);
+        tween.TweenProperty(icon, "scale", Vector2.One * 0.68f, 0.28);
+        tween.TweenProperty(icon, "modulate:a", 0.0f, 0.09).SetDelay(0.19);
+        tween.Chain().TweenCallback(Callable.From(icon.QueueFree));
+    }
+
+    public void ClearFlights()
+    {
+        foreach (Node icon in _flights.GetChildren())
+        {
+            icon.QueueFree();
+        }
+    }
+
+    public void ShowResult(bool cleared, Action restart)
+    {
+        var overlay = new ColorRect
+        {
+            Name = "RoundResult",
+            Color = new Color(0.08f, 0.12f, 0.14f, 0.60f),
+            MouseFilter = Control.MouseFilterEnum.Stop
+        };
+        AddChild(overlay);
+        overlay.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+
+        var center = new CenterContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
+        overlay.AddChild(center);
+        center.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+
+        var panel = new PanelContainer { CustomMinimumSize = new Vector2(280.0f, 0.0f) };
+        panel.AddThemeStyleboxOverride("panel", CreatePaperStyle(22.0f));
+        center.AddChild(panel);
+
+        var content = new VBoxContainer();
+        content.AddThemeConstantOverride("separation", 14);
+        panel.AddChild(content);
+
+        Label title = CreateLabel(cleared ? "书房整理完成" : "暂存格已满", 24, Ink);
+        title.HorizontalAlignment = HorizontalAlignment.Center;
+        content.AddChild(title);
+
+        var button = new Button { Name = "RestartRound", Text = cleared ? "再玩一次" : "重新开始" };
+        button.CustomMinimumSize = new Vector2(0.0f, 40.0f);
+        button.AddThemeFontSizeOverride("font_size", 16);
+        button.Pressed += () =>
+        {
+            overlay.Hide();
+            overlay.QueueFree();
+            restart();
+        };
+        content.AddChild(button);
+        button.GrabFocus();
+    }
+
+    private void BuildCard(HBoxContainer row, int slot)
+    {
+        var holder = new Control
+        {
+            CustomMinimumSize = new Vector2(158.0f, CardHeight),
+            MouseFilter = Control.MouseFilterEnum.Ignore
+        };
+        row.AddChild(holder);
+
+        var card = new PanelContainer { Name = $"OrderBox{slot + 1}", MouseFilter = Control.MouseFilterEnum.Ignore };
+        card.AddThemeStyleboxOverride("panel", CreatePaperStyle(10.0f));
+        holder.AddChild(card);
+        card.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        _cards[slot] = card;
+
+        var contents = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
+        contents.AddThemeConstantOverride("separation", 9);
+        card.AddChild(contents);
+
+        var icon = new TextureRect
+        {
+            CustomMinimumSize = new Vector2(50.0f, 50.0f),
+            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+            StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
+            MouseFilter = Control.MouseFilterEnum.Ignore
+        };
+        contents.AddChild(icon);
+        _icons[slot] = icon;
+
+        var details = new VBoxContainer { Alignment = BoxContainer.AlignmentMode.Center, MouseFilter = Control.MouseFilterEnum.Ignore };
+        details.AddThemeConstantOverride("separation", 1);
+        contents.AddChild(details);
+
+        _names[slot] = CreateLabel(string.Empty, 15, Ink);
+        _names[slot].Name = $"OrderName{slot + 1}";
+        details.AddChild(_names[slot]);
+
+        _counts[slot] = CreateLabel(string.Empty, 20, Progress);
+        _counts[slot].Name = $"OrderCount{slot + 1}";
+        details.AddChild(_counts[slot]);
+    }
+
+    private static Label CreateLabel(string text, int size, Color color)
+    {
+        var label = new Label { Text = text, MouseFilter = Control.MouseFilterEnum.Ignore };
+        label.AddThemeFontSizeOverride("font_size", size);
+        label.AddThemeColorOverride("font_color", color);
+        return label;
+    }
+
+    private static StyleBoxFlat CreatePaperStyle(float padding)
+    {
+        var style = new StyleBoxFlat
+        {
+            BgColor = Paper,
+            BorderColor = new Color("e7dece"),
+            ShadowColor = new Color(0.17f, 0.14f, 0.10f, 0.18f),
+            ShadowSize = 7,
+            ShadowOffset = new Vector2(0.0f, 3.0f),
+            ContentMarginLeft = padding,
+            ContentMarginRight = padding,
+            ContentMarginTop = padding,
+            ContentMarginBottom = padding
+        };
+        style.SetBorderWidthAll(1);
+        style.SetCornerRadiusAll(14);
+        return style;
+    }
+}

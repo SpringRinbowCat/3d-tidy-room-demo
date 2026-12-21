@@ -82,6 +82,8 @@ public partial class TrayPanel : CanvasLayer
         panel.AddThemeStyleboxOverride("panel", CreatePanelStyle(occupiedCount == TrayInventory.DefaultCapacity));
     }
 
+    public Vector2 GetSlotCenter(int slotIndex) => _slotPanels[slotIndex].GetGlobalRect().GetCenter();
+
     /// <summary>
     /// Briefly animates a slot after an item is added.
     /// </summary>

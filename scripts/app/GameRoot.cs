@@ -1,6 +1,7 @@
 using Godot;
 using DTidyRoom.Items;
-using DTidyRoom.Tray;
+using DTidyRoom.Orders;
+using DTidyRoom.Presentation;
 using TidyRoom.World;
 
 namespace TidyRoom.App;
@@ -16,7 +17,7 @@ public partial class GameRoot : Node3D
     public override void _Ready()
     {
         CreateEnvironment();
-        CreateCamera();
+        Camera3D camera = CreateCamera();
         CreateLighting();
         ItemImageCatalog itemImages = ItemImageCatalog.CreateDefault();
 
@@ -24,9 +25,16 @@ public partial class GameRoot : Node3D
         room.ConfigureItemImages(itemImages);
         AddChild(room);
 
-        var trayDebugPanel = new TrayDebugPanel();
-        trayDebugPanel.ConfigureItemImages(itemImages);
-        AddChild(trayDebugPanel);
+        var trayPanel = new TrayPanel();
+        trayPanel.ConfigureItemImages(itemImages);
+        AddChild(trayPanel);
+
+        var orderPanel = new OrderPanel();
+        AddChild(orderPanel);
+
+        var round = new StudyRound();
+        AddChild(round);
+        round.Start(camera, room, trayPanel, orderPanel, itemImages);
     }
 
     private void CreateEnvironment()
@@ -47,7 +55,7 @@ public partial class GameRoot : Node3D
         AddChild(worldEnvironment);
     }
 
-    private void CreateCamera()
+    private Camera3D CreateCamera()
     {
         var camera = new Camera3D
         {
@@ -60,6 +68,7 @@ public partial class GameRoot : Node3D
         AddChild(camera);
         camera.LookAt(new Vector3(0.0f, 1.0f, 0.0f), Vector3.Up);
         camera.MakeCurrent();
+        return camera;
     }
 
     private void CreateLighting()

@@ -1,5 +1,6 @@
 using Godot;
 using DTidyRoom.Items;
+using DTidyRoom.Tray;
 
 namespace TidyRoom.World;
 
@@ -8,7 +9,7 @@ namespace TidyRoom.World;
 /// </summary>
 public partial class StudyRoom : Node3D
 {
-    private const float ItemImageSize = 0.48f;
+    private const float ItemImageSize = 0.78f;
 
     private static readonly Color FloorColor = new("9c8067");
     private static readonly Color WallColor = new("d7c6ad");
@@ -16,6 +17,7 @@ public partial class StudyRoom : Node3D
     private static readonly Color WoodTrimColor = new("b98b67");
 
     private ItemImageCatalog? _itemImageCatalog;
+    private readonly Node3D _items = new() { Name = "RoomItems" };
 
     /// <summary>
     /// Configures the shared textures used for room-item images before the scene enters the tree.
@@ -39,7 +41,7 @@ public partial class StudyRoom : Node3D
         CreateBookshelf();
         CreateWindowAndLamp();
         CreateDisplaySteps();
-        CreateItemImageSprites();
+        AddChild(_items);
     }
 
     private void CreateFloorAndWalls()
@@ -108,28 +110,53 @@ public partial class StudyRoom : Node3D
         }
     }
 
-    private void CreateItemImageSprites()
+    public void ResetItems(IReadOnlyList<TrayItem> items, Camera3D camera)
     {
         ItemImageCatalog itemImageCatalog = _itemImageCatalog
             ?? throw new InvalidOperationException("The study room requires the shared item-image catalog.");
 
-        string[] categories = ["book", "notebook", "pen", "mug", "folder"];
-        for (int itemIndex = 0; itemIndex < categories.Length; itemIndex++)
+        foreach (Node child in _items.GetChildren())
         {
-            string category = categories[itemIndex];
-            Texture2D texture = itemImageCatalog.GetImage(category);
-            var imageSprite = new Sprite3D
-            {
-                Name = $"RoomItemImage_{category}",
-                Texture = texture,
-                PixelSize = ItemImageSize / Math.Max(texture.GetWidth(), texture.GetHeight()),
-                Position = new Vector3(-3.06f + itemIndex * 1.53f, 0.74f, 1.5f),
-                Billboard = BaseMaterial3D.BillboardModeEnum.Enabled,
-                Shaded = false
-            };
-
-            AddChild(imageSprite);
+            _items.RemoveChild(child);
+            child.QueueFree();
         }
+
+        const int itemsPerRow = 7;
+        for (int index = 0; index < items.Count; index++)
+        {
+            TrayItem item = items[index];
+            int row = index / itemsPerRow;
+            int column = index % itemsPerRow;
+            int rowItemCount = Math.Min(itemsPerRow, items.Count - row * itemsPerRow);
+            float x = (column - (rowItemCount - 1) / 2.0f) * 1.05f;
+            float y = 0.79f + row * 0.60f;
+            float z = 1.68f - row * 1.50f + (column % 2) * 0.13f;
+            var body = new RoomItem
+            {
+                Name = $"Item_{item.ItemId}",
+                Item = item,
+                Position = new Vector3(x, y, z)
+            };
+            _items.AddChild(body);
+            body.GlobalBasis = camera.GlobalBasis;
+
+            Texture2D texture = itemImageCatalog.GetImage(item.CategoryId);
+            body.AddChild(new Sprite3D
+            {
+                Texture = texture,
+                PixelSize = ItemImageSize / Math.Max(texture.GetWidth(), texture.GetHeight())
+            });
+            body.AddChild(new CollisionShape3D
+            {
+                Shape = new BoxShape3D { Size = new Vector3(0.66f, 0.66f, 0.06f) }
+            });
+        }
+    }
+
+    public void RemoveItem(RoomItem item)
+    {
+        _items.RemoveChild(item);
+        item.QueueFree();
     }
 
     private void AddBox(Vector3 position, Vector3 size, Color color)
@@ -142,6 +169,7 @@ public partial class StudyRoom : Node3D
         };
 
         AddChild(meshInstance);
+        AddCollision(meshInstance, new BoxShape3D { Size = size });
     }
 
     private void AddCylinder(Vector3 position, float radius, float height, Color color)
@@ -160,6 +188,14 @@ public partial class StudyRoom : Node3D
         };
 
         AddChild(meshInstance);
+        AddCollision(meshInstance, new CylinderShape3D { Radius = radius, Height = height });
+    }
+
+    private static void AddCollision(Node3D furniture, Shape3D shape)
+    {
+        var body = new StaticBody3D();
+        furniture.AddChild(body);
+        body.AddChild(new CollisionShape3D { Shape = shape });
     }
 
     private static StandardMaterial3D CreateMaterial(Color color)
