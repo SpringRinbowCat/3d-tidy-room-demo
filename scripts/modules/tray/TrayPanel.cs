@@ -1,3 +1,4 @@
+using DTidyRoom.Items;
 using DTidyRoom.Tray;
 using Godot;
 
@@ -16,10 +17,11 @@ public partial class TrayPanel : CanvasLayer
     private static readonly Color Danger = new("a65d50");
 
     private readonly PanelContainer[] _slotPanels = new PanelContainer[TrayInventory.DefaultCapacity];
-    private readonly Label[] _slotLabels = new Label[TrayInventory.DefaultCapacity];
+    private readonly TextureRect[] _slotImages = new TextureRect[TrayInventory.DefaultCapacity];
 
+    private ItemImageCatalog? _itemImageCatalog;
+    private PanelContainer? _panel;
     private Label? _counter;
-    private Label? _status;
 
     /// <inheritdoc />
     public override void _Ready()
@@ -27,6 +29,21 @@ public partial class TrayPanel : CanvasLayer
         Layer = 8;
         BuildPanel();
         Render(new TrayItem?[TrayInventory.DefaultCapacity]);
+    }
+
+    /// <summary>
+    /// Sets the shared image source used by room items and tray slots before the panel enters the tree.
+    /// </summary>
+    /// <param name="itemImageCatalog">The catalog shared with the room-item presenter.</param>
+    public void ConfigureItemImages(ItemImageCatalog itemImageCatalog)
+    {
+        ArgumentNullException.ThrowIfNull(itemImageCatalog);
+        if (IsInsideTree())
+        {
+            throw new InvalidOperationException("Item images must be configured before adding the tray panel to the scene tree.");
+        }
+
+        _itemImageCatalog = itemImageCatalog;
     }
 
     /// <summary>
@@ -48,38 +65,66 @@ public partial class TrayPanel : CanvasLayer
             if (item is not null)
             {
                 occupiedCount++;
-                _slotLabels[slotIndex].Text = item.DisplayName;
-                _slotLabels[slotIndex].AddThemeColorOverride("font_color", Ink);
+                _slotImages[slotIndex].Texture = GetItemImageCatalog().GetImage(item.CategoryId);
+                _slotImages[slotIndex].TooltipText = item.DisplayName;
+                _slotImages[slotIndex].Visible = true;
                 _slotPanels[slotIndex].AddThemeStyleboxOverride("panel", CreateSlotStyle(Paper));
             }
             else
             {
-                _slotLabels[slotIndex].Text = $"0{slotIndex + 1}";
-                _slotLabels[slotIndex].AddThemeColorOverride("font_color", Muted);
+                _slotImages[slotIndex].Texture = null;
+                _slotImages[slotIndex].TooltipText = string.Empty;
+                _slotImages[slotIndex].Visible = false;
                 _slotPanels[slotIndex].AddThemeStyleboxOverride("panel", CreateSlotStyle(new Color("fbfaf5")));
             }
         }
 
         Label counter = _counter ?? throw new InvalidOperationException("The tray counter has not been created.");
-        Label status = _status ?? throw new InvalidOperationException("The tray status has not been created.");
+        PanelContainer panel = _panel ?? throw new InvalidOperationException("The tray panel has not been created.");
         counter.Text = $"{occupiedCount} / {TrayInventory.DefaultCapacity}";
-        status.Text = occupiedCount == TrayInventory.DefaultCapacity
-            ? "托盘已满"
-            : "未匹配当前订单的物品会先放在这里";
+        panel.AddThemeStyleboxOverride("panel", CreatePanelStyle(occupiedCount == TrayInventory.DefaultCapacity));
         counter.AddThemeColorOverride(
             "font_color",
             occupiedCount == TrayInventory.DefaultCapacity ? Danger : Green);
     }
 
     /// <summary>
-    /// Shows a short, caller-provided response beside the occupied-slot count.
+    /// Briefly animates a slot after an item is added.
     /// </summary>
-    /// <param name="message">The latest storage or matching outcome.</param>
-    public void SetStatus(string message)
+    /// <param name="slotIndex">The slot that now contains the item.</param>
+    public void PlayStoredFeedback(int slotIndex)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(message);
-        Label status = _status ?? throw new InvalidOperationException("The tray status has not been created.");
-        status.Text = message;
+        ValidateSlotIndex(slotIndex);
+        PanelContainer slot = _slotPanels[slotIndex];
+        slot.Scale = new Vector2(0.88f, 0.88f);
+        var tween = CreateTween();
+        tween.TweenProperty(slot, "scale", Vector2.One, 0.18)
+            .SetTrans(Tween.TransitionType.Back)
+            .SetEase(Tween.EaseType.Out);
+    }
+
+    /// <summary>
+    /// Briefly highlights the tray when an item cannot fit.
+    /// </summary>
+    public void PlayFullFeedback()
+    {
+        PanelContainer panel = _panel ?? throw new InvalidOperationException("The tray panel has not been created.");
+        panel.Modulate = new Color("f2c9c1");
+        var tween = CreateTween();
+        tween.TweenProperty(panel, "modulate", Colors.White, 0.3);
+    }
+
+    /// <summary>
+    /// Marks a freed slot after an order accepts its stored item.
+    /// </summary>
+    /// <param name="slotIndex">The slot vacated by the matching item.</param>
+    public void PlayMatchedFeedback(int slotIndex)
+    {
+        ValidateSlotIndex(slotIndex);
+        PanelContainer slot = _slotPanels[slotIndex];
+        slot.Modulate = new Color("bed2c0");
+        var tween = CreateTween();
+        tween.TweenProperty(slot, "modulate", Colors.White, 0.32);
     }
 
     private void BuildPanel()
@@ -104,6 +149,7 @@ public partial class TrayPanel : CanvasLayer
         panel.OffsetBottom = -22.0f;
         panel.AddThemeStyleboxOverride("panel", CreatePanelStyle());
         root.AddChild(panel);
+        _panel = panel;
 
         var content = new VBoxContainer
         {
@@ -123,20 +169,12 @@ public partial class TrayPanel : CanvasLayer
 
         var title = new Label
         {
-            Text = "暂放托盘"
+            Text = "暂放托盘",
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill
         };
         title.AddThemeFontSizeOverride("font_size", 14);
         title.AddThemeColorOverride("font_color", Ink);
         heading.AddChild(title);
-
-        _status = new Label
-        {
-            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
-            Text = "未匹配当前订单的物品会先放在这里"
-        };
-        _status.AddThemeFontSizeOverride("font_size", 12);
-        _status.AddThemeColorOverride("font_color", Muted);
-        heading.AddChild(_status);
 
         _counter = new Label
         {
@@ -168,28 +206,25 @@ public partial class TrayPanel : CanvasLayer
             slots.AddChild(slotPanel);
             _slotPanels[slotIndex] = slotPanel;
 
-            var slotLabel = new Label
+            var slotImage = new TextureRect
             {
-                Name = $"SlotLabel{slotIndex + 1}",
-                Text = $"0{slotIndex + 1}",
-                HorizontalAlignment = HorizontalAlignment.Center,
-                VerticalAlignment = VerticalAlignment.Center,
-                ClipText = true,
+                Name = $"SlotImage{slotIndex + 1}",
+                CustomMinimumSize = new Vector2(34.0f, 34.0f),
+                ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+                StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
                 MouseFilter = Control.MouseFilterEnum.Ignore
             };
-            slotLabel.AddThemeFontSizeOverride("font_size", 12);
-            slotLabel.AddThemeColorOverride("font_color", Muted);
-            slotPanel.AddChild(slotLabel);
-            _slotLabels[slotIndex] = slotLabel;
+            slotPanel.AddChild(slotImage);
+            _slotImages[slotIndex] = slotImage;
         }
     }
 
-    private static StyleBoxFlat CreatePanelStyle()
+    private static StyleBoxFlat CreatePanelStyle(bool isFull = false)
     {
         var style = new StyleBoxFlat
         {
-            BgColor = new Color("fffdf7"),
-            BorderColor = Border,
+            BgColor = isFull ? new Color("fff7f3") : new Color("fffdf7"),
+            BorderColor = isFull ? new Color("d7a196") : Border,
             ShadowColor = new Color(0.17f, 0.14f, 0.1f, 0.1f),
             ShadowSize = 7,
             ShadowOffset = new Vector2(0.0f, 3.0f),
@@ -201,6 +236,14 @@ public partial class TrayPanel : CanvasLayer
         style.SetBorderWidthAll(1);
         style.SetCornerRadiusAll(17);
         return style;
+    }
+
+    private void ValidateSlotIndex(int slotIndex)
+    {
+        if (slotIndex < 0 || slotIndex >= _slotPanels.Length)
+        {
+            throw new ArgumentOutOfRangeException(nameof(slotIndex));
+        }
     }
 
     private static StyleBoxFlat CreateSlotStyle(Color background)
@@ -217,5 +260,11 @@ public partial class TrayPanel : CanvasLayer
         style.SetBorderWidthAll(1);
         style.SetCornerRadiusAll(10);
         return style;
+    }
+
+    private ItemImageCatalog GetItemImageCatalog()
+    {
+        return _itemImageCatalog
+            ?? throw new InvalidOperationException("The tray panel requires the shared room item image catalog.");
     }
 }

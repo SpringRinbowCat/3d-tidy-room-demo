@@ -1,13 +1,15 @@
 using System.Collections.ObjectModel;
-using DTidyRoom.Presentation;
+using DTidyRoom.Items;
 using Godot;
+
+using DTidyRoom.Presentation;
 
 namespace DTidyRoom.Tray;
 
 /// <summary>
 /// Provides a small interactive harness for validating the tray module in Godot.
 /// </summary>
-public partial class TrayPreviewController : CanvasLayer
+public partial class TrayDebugPanel : CanvasLayer
 {
     private static readonly Color Ink = new("24373b");
     private static readonly Color Muted = new("748285");
@@ -17,9 +19,11 @@ public partial class TrayPreviewController : CanvasLayer
     private readonly TrayInventory _inventory = new();
     private readonly Dictionary<string, int> _remainingByCategory = new(StringComparer.Ordinal);
 
+    private ItemImageCatalog? _itemImageCatalog;
     private TrayPanel _trayPanel = null!;
     private Label _status = null!;
     private int _nextItemId = 1;
+    private int _lastMatchedSlot = -1;
 
     /// <inheritdoc />
     public override void _Ready()
@@ -28,8 +32,24 @@ public partial class TrayPreviewController : CanvasLayer
         BuildControls();
 
         _trayPanel = new TrayPanel();
+        _trayPanel.ConfigureItemImages(GetItemImageCatalog());
         AddChild(_trayPanel);
         RenderTray();
+    }
+
+    /// <summary>
+    /// Sets the same item-image source that the room-item presenter uses.
+    /// </summary>
+    /// <param name="itemImageCatalog">The shared image catalog for world and tray items.</param>
+    public void ConfigureItemImages(ItemImageCatalog itemImageCatalog)
+    {
+        ArgumentNullException.ThrowIfNull(itemImageCatalog);
+        if (IsInsideTree())
+        {
+            throw new InvalidOperationException("Item images must be configured before adding the debug panel to the scene tree.");
+        }
+
+        _itemImageCatalog = itemImageCatalog;
     }
 
     private void BuildControls()
@@ -85,50 +105,72 @@ public partial class TrayPreviewController : CanvasLayer
         actions.AddThemeConstantOverride("separation", 7);
         content.AddChild(actions);
 
-        AddButton(actions, "存课本", () => StoreItem("book", "课本"));
-        AddButton(actions, "存笔记本", () => StoreItem("notebook", "笔记本"));
-        AddButton(actions, "存钢笔", () => StoreItem("pen", "钢笔"));
-        AddButton(actions, "存马克杯", () => StoreItem("mug", "马克杯"));
+        AddButton(actions, "加 2 本课本", () => StoreItems("book", "课本"));
+        AddButton(actions, "加 2 本笔记本", () => StoreItems("notebook", "笔记本"));
+        AddButton(actions, "加 2 支钢笔", () => StoreItems("pen", "钢笔"));
+        AddButton(actions, "加 2 个马克杯", () => StoreItems("mug", "马克杯"));
         AddButton(actions, "课本订单出现 · 2 件", RevealBookOrder);
         AddButton(actions, "重置托盘", ClearTray, true);
     }
 
-    private void StoreItem(string categoryId, string displayName)
+    private void StoreItems(string categoryId, string displayName)
     {
-        string itemId = $"preview_{_nextItemId:D3}";
-        _nextItemId++;
-
-        var item = new TrayItem(itemId, categoryId, displayName);
-        TrayStoreResult result = _inventory.TryStore(item, out int slotIndex);
-        switch (result)
+        var storedSlots = new List<int>(2);
+        bool trayBecameFull = false;
+        for (int itemIndex = 0; itemIndex < 2; itemIndex++)
         {
-            case TrayStoreResult.Stored:
-                _status.Text = $"{displayName}已放入第 {slotIndex + 1} 格。";
+            string itemId = $"preview_{_nextItemId:D3}";
+            _nextItemId++;
+
+            var item = new TrayItem(itemId, categoryId, displayName);
+            TrayStoreResult result = _inventory.TryStore(item, out int slotIndex);
+            if (result == TrayStoreResult.Full)
+            {
+                trayBecameFull = true;
                 break;
-            case TrayStoreResult.Full:
-                _status.Text = "托盘已满，当前订单需要先腾出空间。";
-                break;
-            case TrayStoreResult.AlreadyStored:
-                _status.Text = $"{displayName}已经在托盘里。";
-                break;
+            }
+
+            if (result == TrayStoreResult.Stored)
+            {
+                storedSlots.Add(slotIndex);
+            }
         }
 
         RenderTray();
+        foreach (int slotIndex in storedSlots)
+        {
+            _trayPanel.PlayStoredFeedback(slotIndex);
+        }
+
+        if (trayBecameFull)
+        {
+            _status.Text = storedSlots.Count == 0
+                ? "托盘已满。"
+                : $"加入了 {storedSlots.Count} 件{displayName}，托盘现在已满。";
+            _trayPanel.PlayFullFeedback();
+            return;
+        }
+
+        _status.Text = $"已加入两件{displayName}。";
     }
 
     private void RevealBookOrder()
     {
         _remainingByCategory["book"] = 2;
-        int matchedCount = 0;
+        var matchedSlots = new List<int>(2);
         while (TryRemoveFirstVisibleMatch())
         {
-            matchedCount++;
+            matchedSlots.Add(_lastMatchedSlot);
         }
 
-        _status.Text = matchedCount == 0
+        _status.Text = matchedSlots.Count == 0
             ? "课本订单已出现，当前托盘没有课本。"
-            : $"课本订单自动收走了 {matchedCount} 本课本。";
+            : $"课本订单自动收走了 {matchedSlots.Count} 本课本。";
         RenderTray();
+        foreach (int slotIndex in matchedSlots)
+        {
+            _trayPanel.PlayMatchedFeedback(slotIndex);
+        }
     }
 
     private bool TryRemoveFirstVisibleMatch()
@@ -141,6 +183,7 @@ public partial class TrayPreviewController : CanvasLayer
 
         int remaining = _remainingByCategory[removal.Item.CategoryId];
         _remainingByCategory[removal.Item.CategoryId] = remaining - 1;
+        _lastMatchedSlot = removal.SlotIndex;
         return true;
     }
 
@@ -156,10 +199,12 @@ public partial class TrayPreviewController : CanvasLayer
     {
         ReadOnlyCollection<TrayItem?> snapshot = _inventory.GetSnapshot();
         _trayPanel.Render(snapshot);
-        if (_inventory.IsFull)
-        {
-            _trayPanel.SetStatus("当前订单需要清出托盘格子。按上方订单按钮进行匹配。");
-        }
+    }
+
+    private ItemImageCatalog GetItemImageCatalog()
+    {
+        return _itemImageCatalog
+            ?? throw new InvalidOperationException("The tray debug panel requires the shared room item image catalog.");
     }
 
     private static void AddButton(Control parent, string label, Action action, bool secondary = false)

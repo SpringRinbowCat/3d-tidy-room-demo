@@ -1,4 +1,5 @@
 using Godot;
+using DTidyRoom.Items;
 
 namespace TidyRoom.World;
 
@@ -7,10 +8,29 @@ namespace TidyRoom.World;
 /// </summary>
 public partial class StudyRoom : Node3D
 {
+    private const float ItemImageSize = 0.48f;
+
     private static readonly Color FloorColor = new("9c8067");
     private static readonly Color WallColor = new("d7c6ad");
     private static readonly Color WoodColor = new("8b6149");
     private static readonly Color WoodTrimColor = new("b98b67");
+
+    private ItemImageCatalog? _itemImageCatalog;
+
+    /// <summary>
+    /// Configures the shared textures used for room-item images before the scene enters the tree.
+    /// </summary>
+    /// <param name="itemImageCatalog">The shared item-image catalog.</param>
+    public void ConfigureItemImages(ItemImageCatalog itemImageCatalog)
+    {
+        ArgumentNullException.ThrowIfNull(itemImageCatalog);
+        if (IsInsideTree())
+        {
+            throw new InvalidOperationException("Item images must be configured before adding the room to the scene tree.");
+        }
+
+        _itemImageCatalog = itemImageCatalog;
+    }
 
     /// <inheritdoc />
     public override void _Ready()
@@ -19,6 +39,7 @@ public partial class StudyRoom : Node3D
         CreateBookshelf();
         CreateWindowAndLamp();
         CreateDisplaySteps();
+        CreateItemImageSprites();
     }
 
     private void CreateFloorAndWalls()
@@ -84,6 +105,30 @@ public partial class StudyRoom : Node3D
             float height = rowHeights[row];
             AddBox(new Vector3(0.0f, height - 0.12f, depth), new Vector3(8.0f, 0.26f, 1.52f), rowColors[row]);
             AddBox(new Vector3(0.0f, height - 0.29f, depth), new Vector3(7.65f, 0.18f, 1.22f), WoodColor);
+        }
+    }
+
+    private void CreateItemImageSprites()
+    {
+        ItemImageCatalog itemImageCatalog = _itemImageCatalog
+            ?? throw new InvalidOperationException("The study room requires the shared item-image catalog.");
+
+        string[] categories = ["book", "notebook", "pen", "mug", "folder"];
+        for (int itemIndex = 0; itemIndex < categories.Length; itemIndex++)
+        {
+            string category = categories[itemIndex];
+            Texture2D texture = itemImageCatalog.GetImage(category);
+            var imageSprite = new Sprite3D
+            {
+                Name = $"RoomItemImage_{category}",
+                Texture = texture,
+                PixelSize = ItemImageSize / Math.Max(texture.GetWidth(), texture.GetHeight()),
+                Position = new Vector3(-3.06f + itemIndex * 1.53f, 0.74f, 1.5f),
+                Billboard = BaseMaterial3D.BillboardModeEnum.Enabled,
+                Shaded = false
+            };
+
+            AddChild(imageSprite);
         }
     }
 
