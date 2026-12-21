@@ -1,4 +1,5 @@
 using Godot;
+using DTidyRoom.Tray;
 using TidyRoom.World;
 
 namespace TidyRoom.App;
@@ -17,6 +18,7 @@ public partial class GameRoot : Node3D
         CreateCamera();
         CreateLighting();
         AddChild(new StudyRoom());
+        AddChild(new TrayPreviewController());
     }
 
     private void CreateEnvironment()
