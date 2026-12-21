@@ -1,0 +1,7 @@
+# Godot editor cache and imported resources
+.godot/
+.import/
+
+# Local export settings may contain machine-specific paths or credentials
+export.cfg
+export_presets.cfg
