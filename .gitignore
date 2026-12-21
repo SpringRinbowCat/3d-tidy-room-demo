@@ -5,3 +5,8 @@
 # Local export settings may contain machine-specific paths or credentials
 export.cfg
 export_presets.cfg
+
+# .NET build and Godot C# import output
+bin/
+obj/
+.godot/mono/
