@@ -4,8 +4,10 @@ using DTidyRoom.Tray;
 
 namespace TidyRoom.World;
 
+public sealed record RoomStack(TrayItem Bottom, TrayItem? Top);
+
 /// <summary>
-/// Creates the reusable study-room shell used by the game's 3D presentation.
+/// Builds the study room and handles ray picking against its furniture and stacked items.
 /// </summary>
 public partial class StudyRoom : Node3D
 {
@@ -18,6 +20,7 @@ public partial class StudyRoom : Node3D
 
     private ItemImageCatalog? _itemImageCatalog;
     private readonly Node3D _items = new() { Name = "RoomItems" };
+    private readonly Dictionary<string, Image> _pickMasks = new(StringComparer.Ordinal);
 
     /// <summary>
     /// Configures the shared textures used for room-item images before the scene enters the tree.
@@ -42,6 +45,16 @@ public partial class StudyRoom : Node3D
         CreateWindowAndLamp();
         CreateDisplaySteps();
         AddChild(_items);
+    }
+
+    public override void _ExitTree()
+    {
+        foreach (Image mask in _pickMasks.Values)
+        {
+            mask.Dispose();
+        }
+
+        _pickMasks.Clear();
     }
 
     private void CreateFloorAndWalls()
@@ -110,7 +123,7 @@ public partial class StudyRoom : Node3D
         }
     }
 
-    public void ResetItems(IReadOnlyList<TrayItem> items, Camera3D camera)
+    public void ResetItems(IReadOnlyList<RoomStack> stacks, Camera3D camera)
     {
         ItemImageCatalog itemImageCatalog = _itemImageCatalog
             ?? throw new InvalidOperationException("The study room requires the shared item-image catalog.");
@@ -121,42 +134,84 @@ public partial class StudyRoom : Node3D
             child.QueueFree();
         }
 
-        const int itemsPerRow = 7;
-        for (int index = 0; index < items.Count; index++)
+        const int stacksPerRow = 6;
+        for (int index = 0; index < stacks.Count; index++)
         {
-            TrayItem item = items[index];
-            int row = index / itemsPerRow;
-            int column = index % itemsPerRow;
-            int rowItemCount = Math.Min(itemsPerRow, items.Count - row * itemsPerRow);
-            float x = (column - (rowItemCount - 1) / 2.0f) * 1.05f;
+            RoomStack stack = stacks[index];
+            int row = index / stacksPerRow;
+            int column = index % stacksPerRow;
+            int rowItemCount = Math.Min(stacksPerRow, stacks.Count - row * stacksPerRow);
+            float x = (column - (rowItemCount - 1) / 2.0f) * 1.22f;
             float y = 0.79f + row * 0.60f;
             float z = 1.68f - row * 1.50f + (column % 2) * 0.13f;
-            var body = new RoomItem
+            Vector3 position = new(x, y, z);
+            Basis facingCamera = camera.GlobalBasis;
+            RoomItem bottom = PlaceItem(stack.Bottom, position, facingCamera, itemImageCatalog);
+            if (stack.Top is { } topItem)
             {
-                Name = $"Item_{item.ItemId}",
-                Item = item,
-                Position = new Vector3(x, y, z)
-            };
-            _items.AddChild(body);
-            body.GlobalBasis = camera.GlobalBasis;
+                // Offset toward the camera while leaving part of the lower icon exposed.
+                Vector3 topOffset = facingCamera * new Vector3(0.20f, 0.09f, 0.28f);
+                RoomItem top = PlaceItem(topItem, position + topOffset, facingCamera, itemImageCatalog, bottom);
+                bottom.SetBlocker(top);
+            }
+        }
+    }
 
-            Texture2D texture = itemImageCatalog.GetImage(item.CategoryId);
-            body.AddChild(new Sprite3D
+    public RoomItem? PickItem(Camera3D camera, Vector2 position)
+    {
+        Vector3 origin = camera.ProjectRayOrigin(position);
+        Vector3 direction = camera.ProjectRayNormal(position);
+        using PhysicsRayQueryParameters3D ray = PhysicsRayQueryParameters3D.Create(origin, origin + direction * camera.Far);
+        var excluded = new Godot.Collections.Array<Rid>();
+        PhysicsDirectSpaceState3D space = camera.GetWorld3D().DirectSpaceState;
+
+        while (true)
+        {
+            var hit = space.IntersectRay(ray);
+            if (!hit.TryGetValue("collider", out Variant collider) || collider.AsGodotObject() is not RoomItem item)
             {
-                Texture = texture,
-                PixelSize = ItemImageSize / Math.Max(texture.GetWidth(), texture.GetHeight())
-            });
-            body.AddChild(new CollisionShape3D
+                return null;
+            }
+
+            if (item.IsInsideTree() && item.HitsArt(hit["position"].AsVector3()))
             {
-                Shape = new BoxShape3D { Size = new Vector3(0.66f, 0.66f, 0.06f) }
-            });
+                return item;
+            }
+
+            excluded.Add(item.GetRid());
+            ray.Exclude = excluded;
         }
     }
 
     public void RemoveItem(RoomItem item)
     {
+        item.CoveredItem?.SetBlocker(null);
         _items.RemoveChild(item);
         item.QueueFree();
+    }
+
+    private RoomItem PlaceItem(TrayItem item, Vector3 position, Basis orientation, ItemImageCatalog itemImages, RoomItem? coveredItem = null)
+    {
+        var body = new RoomItem
+        {
+            Name = $"Item_{item.ItemId}",
+            Item = item,
+            CoveredItem = coveredItem,
+            Position = position
+        };
+        _items.AddChild(body);
+        body.GlobalBasis = orientation;
+
+        Texture2D texture = itemImages.GetImage(item.CategoryId);
+        if (!_pickMasks.TryGetValue(item.CategoryId, out Image? mask))
+        {
+            mask = texture.GetImage();
+            mask.Resize(64, 64, Image.Interpolation.Bilinear);
+            _pickMasks.Add(item.CategoryId, mask);
+        }
+
+        body.SetArt(texture, mask, ItemImageSize);
+        return body;
     }
 
     private void AddBox(Vector3 position, Vector3 size, Color color)

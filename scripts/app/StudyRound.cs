@@ -20,14 +20,14 @@ public partial class StudyRound : Node
 
     private static readonly (string Id, string Name)[] Categories =
     [
-        (Book, "课本"), (Notebook, "笔记本"), (Pen, "钢笔"), (Mug, "马克杯"), (Folder, "文件夹")
+        (Book, "课本"), (Notebook, "笔记本"), (Folder, "文件夹"), (Mug, "马克杯"), (Pen, "钢笔")
     ];
 
-    private static readonly string[] RoomLayout =
+    private static readonly (string Bottom, string? Top)[] RoomLayout =
     [
-        Book, Mug, Notebook, Folder, Book, Pen, Mug,
-        Pen, Notebook, Folder, Notebook, Book, Mug, Folder,
-        Folder, Pen, Book, Mug, Pen, Notebook
+        (Book, Folder), (Notebook, null), (Mug, null), (Book, Mug), (Pen, null), (Folder, null),
+        (Notebook, null), (Book, Folder), (Pen, null), (Folder, null), (Book, Mug), (Notebook, null),
+        (Mug, null), (Pen, null), (Notebook, null), (Pen, null)
     ];
 
     private readonly TrayInventory _tray = new();
@@ -73,11 +73,7 @@ public partial class StudyRound : Node
     {
         while (_playing && _pendingPicks.TryDequeue(out Vector2 position))
         {
-            Vector3 origin = _camera.ProjectRayOrigin(position);
-            Vector3 direction = _camera.ProjectRayNormal(position);
-            using PhysicsRayQueryParameters3D ray = PhysicsRayQueryParameters3D.Create(origin, origin + direction * _camera.Far);
-            var hit = _camera.GetWorld3D().DirectSpaceState.IntersectRay(ray);
-            if (hit.TryGetValue("collider", out Variant collider) && collider.AsGodotObject() is RoomItem item && item.IsInsideTree())
+            if (_room.PickItem(_camera, position) is { } item)
             {
                 PickUp(item);
             }
@@ -91,16 +87,25 @@ public partial class StudyRound : Node
         _orderPanel.ClearFlights();
 
         var names = Categories.ToDictionary(category => category.Id, category => category.Name, StringComparer.Ordinal);
-        TrayItem[] items = RoomLayout.Select((category, index) => new TrayItem($"{category}_{index + 1}", category, names[category])).ToArray();
+        RoomStack[] stacks = RoomLayout.Select((stack, index) => new RoomStack(
+            new TrayItem($"{stack.Bottom}_{index + 1}", stack.Bottom, names[stack.Bottom]),
+            stack.Top is { } top ? new TrayItem($"{top}_{index + 1}_top", top, names[top]) : null)).ToArray();
         _orders = new OrderQueue(Categories.Select(category =>
-            new OrderProgress(category.Id, category.Name, items.Count(item => item.CategoryId == category.Id))));
-        _room.ResetItems(items, _camera);
+            new OrderProgress(category.Id, category.Name,
+                stacks.Count(stack => stack.Bottom.CategoryId == category.Id) + stacks.Count(stack => stack.Top?.CategoryId == category.Id))));
+        _room.ResetItems(stacks, _camera);
         UpdateHud();
         _playing = true;
     }
 
     private void PickUp(RoomItem target)
     {
+        if (target.BlockedBy is { } blocker)
+        {
+            blocker.Highlight();
+            return;
+        }
+
         TrayItem item = target.Item;
         Vector2 from = _camera.UnprojectPosition(target.GlobalPosition);
         int orderSlot = _orders.FindSlot(item.CategoryId);
