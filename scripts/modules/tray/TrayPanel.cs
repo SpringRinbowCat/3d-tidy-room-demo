@@ -5,23 +5,22 @@ using Godot;
 namespace DTidyRoom.Presentation;
 
 /// <summary>
-/// Renders five ordered tray slots and their occupied count.
+/// Renders five ordered tray slots and their feedback.
 /// </summary>
 public partial class TrayPanel : CanvasLayer
 {
-    private static readonly Color Ink = new("24373b");
-    private static readonly Color Muted = new("748285");
+    private const float SlotSize = 64.0f;
+    private const float PanelVerticalPadding = 11.0f;
+    private const float BottomMargin = 22.0f;
+
     private static readonly Color Paper = new("f7f3e9");
     private static readonly Color Border = new("e7dece");
-    private static readonly Color Green = new("6a8270");
-    private static readonly Color Danger = new("a65d50");
 
     private readonly PanelContainer[] _slotPanels = new PanelContainer[TrayInventory.DefaultCapacity];
     private readonly TextureRect[] _slotImages = new TextureRect[TrayInventory.DefaultCapacity];
 
     private ItemImageCatalog? _itemImageCatalog;
     private PanelContainer? _panel;
-    private Label? _counter;
 
     /// <inheritdoc />
     public override void _Ready()
@@ -79,13 +78,8 @@ public partial class TrayPanel : CanvasLayer
             }
         }
 
-        Label counter = _counter ?? throw new InvalidOperationException("The tray counter has not been created.");
         PanelContainer panel = _panel ?? throw new InvalidOperationException("The tray panel has not been created.");
-        counter.Text = $"{occupiedCount} / {TrayInventory.DefaultCapacity}";
         panel.AddThemeStyleboxOverride("panel", CreatePanelStyle(occupiedCount == TrayInventory.DefaultCapacity));
-        counter.AddThemeColorOverride(
-            "font_color",
-            occupiedCount == TrayInventory.DefaultCapacity ? Danger : Green);
     }
 
     /// <summary>
@@ -96,6 +90,7 @@ public partial class TrayPanel : CanvasLayer
     {
         ValidateSlotIndex(slotIndex);
         PanelContainer slot = _slotPanels[slotIndex];
+        slot.PivotOffset = slot.Size / 2.0f;
         slot.Scale = new Vector2(0.88f, 0.88f);
         var tween = CreateTween();
         tween.TweenProperty(slot, "scale", Vector2.One, 0.18)
@@ -129,61 +124,24 @@ public partial class TrayPanel : CanvasLayer
 
     private void BuildPanel()
     {
-        var root = new Control
+        var root = new CenterContainer
         {
             Name = "TrayPanelRoot",
             MouseFilter = Control.MouseFilterEnum.Ignore
         };
-        root.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         AddChild(root);
+        root.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.BottomWide);
+        root.OffsetTop = -(BottomMargin + SlotSize + 2.0f * PanelVerticalPadding);
+        root.OffsetBottom = -BottomMargin;
 
         var panel = new PanelContainer
         {
             Name = "TrayPanel",
             MouseFilter = Control.MouseFilterEnum.Ignore
         };
-        panel.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.BottomWide);
-        panel.OffsetLeft = 28.0f;
-        panel.OffsetTop = -136.0f;
-        panel.OffsetRight = -28.0f;
-        panel.OffsetBottom = -22.0f;
         panel.AddThemeStyleboxOverride("panel", CreatePanelStyle());
         root.AddChild(panel);
         _panel = panel;
-
-        var content = new VBoxContainer
-        {
-            Name = "TrayContent",
-            MouseFilter = Control.MouseFilterEnum.Ignore
-        };
-        content.AddThemeConstantOverride("separation", 7);
-        panel.AddChild(content);
-
-        var heading = new HBoxContainer
-        {
-            Name = "TrayHeading",
-            MouseFilter = Control.MouseFilterEnum.Ignore
-        };
-        heading.AddThemeConstantOverride("separation", 12);
-        content.AddChild(heading);
-
-        var title = new Label
-        {
-            Text = "暂放托盘",
-            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill
-        };
-        title.AddThemeFontSizeOverride("font_size", 14);
-        title.AddThemeColorOverride("font_color", Ink);
-        heading.AddChild(title);
-
-        _counter = new Label
-        {
-            Text = $"0 / {TrayInventory.DefaultCapacity}",
-            HorizontalAlignment = HorizontalAlignment.Right
-        };
-        _counter.AddThemeFontSizeOverride("font_size", 14);
-        _counter.AddThemeColorOverride("font_color", Green);
-        heading.AddChild(_counter);
 
         var slots = new HBoxContainer
         {
@@ -191,15 +149,14 @@ public partial class TrayPanel : CanvasLayer
             MouseFilter = Control.MouseFilterEnum.Ignore
         };
         slots.AddThemeConstantOverride("separation", 8);
-        content.AddChild(slots);
+        panel.AddChild(slots);
 
         for (int slotIndex = 0; slotIndex < _slotPanels.Length; slotIndex++)
         {
             var slotPanel = new PanelContainer
             {
                 Name = $"TraySlot{slotIndex + 1}",
-                CustomMinimumSize = new Vector2(64.0f, 49.0f),
-                SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+                CustomMinimumSize = new Vector2(SlotSize, SlotSize),
                 MouseFilter = Control.MouseFilterEnum.Ignore
             };
             slotPanel.AddThemeStyleboxOverride("panel", CreateSlotStyle(new Color("fbfaf5")));
@@ -230,8 +187,8 @@ public partial class TrayPanel : CanvasLayer
             ShadowOffset = new Vector2(0.0f, 3.0f),
             ContentMarginLeft = 18.0f,
             ContentMarginRight = 18.0f,
-            ContentMarginTop = 11.0f,
-            ContentMarginBottom = 11.0f
+            ContentMarginTop = PanelVerticalPadding,
+            ContentMarginBottom = PanelVerticalPadding
         };
         style.SetBorderWidthAll(1);
         style.SetCornerRadiusAll(17);
@@ -254,8 +211,8 @@ public partial class TrayPanel : CanvasLayer
             BorderColor = Border,
             ContentMarginLeft = 8.0f,
             ContentMarginRight = 8.0f,
-            ContentMarginTop = 5.0f,
-            ContentMarginBottom = 5.0f
+            ContentMarginTop = 8.0f,
+            ContentMarginBottom = 8.0f
         };
         style.SetBorderWidthAll(1);
         style.SetCornerRadiusAll(10);
