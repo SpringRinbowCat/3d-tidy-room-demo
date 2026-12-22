@@ -169,6 +169,7 @@ public partial class TrayPanel : CanvasLayer
             {
                 Name = $"SlotImage{slotIndex + 1}",
                 CustomMinimumSize = new Vector2(34.0f, 34.0f),
+                TextureFilter = Control.TextureFilterEnum.LinearWithMipmaps,
                 ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
                 StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
                 MouseFilter = Control.MouseFilterEnum.Ignore

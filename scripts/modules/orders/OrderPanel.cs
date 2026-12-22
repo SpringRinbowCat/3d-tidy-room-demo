@@ -86,6 +86,7 @@ public partial class OrderPanel : CanvasLayer
         var icon = new TextureRect
         {
             Texture = texture,
+            TextureFilter = Control.TextureFilterEnum.LinearWithMipmaps,
             ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
             StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
             Size = iconSize,
@@ -207,6 +208,7 @@ public partial class OrderPanel : CanvasLayer
         var icon = new TextureRect
         {
             CustomMinimumSize = new Vector2(50.0f, 50.0f),
+            TextureFilter = Control.TextureFilterEnum.LinearWithMipmaps,
             ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
             StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
             MouseFilter = Control.MouseFilterEnum.Ignore

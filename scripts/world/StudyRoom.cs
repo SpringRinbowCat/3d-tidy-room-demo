@@ -11,7 +11,7 @@ public sealed record RoomStack(TrayItem Bottom, TrayItem? Top);
 /// </summary>
 public partial class StudyRoom : Node3D
 {
-    private const float ItemImageSize = 0.78f;
+    private const float ItemHeightAboveStep = 0.28f;
 
     private static readonly Color FloorColor = new("9c8067");
     private static readonly Color WallColor = new("d7c6ad");
@@ -21,6 +21,15 @@ public partial class StudyRoom : Node3D
     private ItemImageCatalog? _itemImageCatalog;
     private readonly Node3D _items = new() { Name = "RoomItems" };
     private readonly Dictionary<string, Image> _pickMasks = new(StringComparer.Ordinal);
+    private readonly GradientTexture2D _contactShadow = new()
+    {
+        Width = 64,
+        Height = 64,
+        Fill = GradientTexture2D.FillEnum.Radial,
+        FillFrom = new Vector2(0.5f, 0.5f),
+        FillTo = new Vector2(1.0f, 0.5f),
+        Gradient = new Gradient { Colors = [new Color(0.20f, 0.12f, 0.07f, 0.32f), new Color(0.20f, 0.12f, 0.07f, 0.0f)] }
+    };
 
     /// <summary>
     /// Configures the shared textures used for room-item images before the scene enters the tree.
@@ -142,7 +151,7 @@ public partial class StudyRoom : Node3D
             {
                 RoomStack stack = row[column];
                 float x = (column - (row.Count - 1) / 2.0f) * 1.22f;
-                float y = 0.79f + rowIndex * 0.60f;
+                float y = 0.46f + rowIndex * 0.60f + ItemHeightAboveStep;
                 float z = 1.68f - rowIndex * 1.50f + (column % 2) * 0.13f;
                 Vector3 position = new(x, y, z);
                 RoomItem bottom = PlaceItem(stack.Bottom, position, facingCamera, itemImageCatalog);
@@ -212,7 +221,28 @@ public partial class StudyRoom : Node3D
             _pickMasks.Add(item.CategoryId, mask);
         }
 
-        body.SetArt(texture, mask, ItemImageSize);
+        float imageSize = item.CategoryId switch
+        {
+            "mug" => 0.62f,
+            "folder" => 0.70f,
+            "notebook" or "pen" => 0.72f,
+            _ => 0.78f
+        };
+        body.SetArt(texture, mask, imageSize);
+        if (coveredItem is null)
+        {
+            var shadow = new Sprite3D
+            {
+                Name = "ContactShadow",
+                Texture = _contactShadow,
+                PixelSize = imageSize / _contactShadow.Width
+            };
+            body.AddChild(shadow);
+            shadow.GlobalRotation = new Vector3(-Mathf.Pi / 2.0f, 0.0f, 0.0f);
+            shadow.Scale = new Vector3(1.0f, 0.58f, 1.0f);
+            shadow.GlobalPosition = body.GlobalPosition + new Vector3(0.0f, 0.005f - ItemHeightAboveStep, 0.0f);
+        }
+
         return body;
     }
 

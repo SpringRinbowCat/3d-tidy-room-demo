@@ -29,13 +29,20 @@ public partial class RoomItem : StaticBody3D
             {
                 Name = "StackShadow",
                 Texture = texture,
+                TextureFilter = BaseMaterial3D.TextureFilterEnum.LinearWithMipmaps,
                 PixelSize = pixelSize,
                 Position = new Vector3(0.045f, -0.055f, -0.02f),
                 Modulate = new Color(0.17f, 0.12f, 0.10f, 0.26f)
             });
         }
 
-        _art = new Sprite3D { Name = "ItemArt", Texture = texture, PixelSize = pixelSize };
+        _art = new Sprite3D
+        {
+            Name = "ItemArt",
+            Texture = texture,
+            TextureFilter = BaseMaterial3D.TextureFilterEnum.LinearWithMipmaps,
+            PixelSize = pixelSize
+        };
         AddChild(_art);
         AddChild(new CollisionShape3D
         {
