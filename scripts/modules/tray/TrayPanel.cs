@@ -18,6 +18,8 @@ public partial class TrayPanel : CanvasLayer
 
     private readonly PanelContainer[] _slotPanels = new PanelContainer[TrayInventory.DefaultCapacity];
     private readonly TextureRect[] _slotImages = new TextureRect[TrayInventory.DefaultCapacity];
+    private readonly string?[] _renderedIds = new string?[TrayInventory.DefaultCapacity];
+    private readonly Tween?[] _shifts = new Tween?[TrayInventory.DefaultCapacity];
 
     private ItemImageCatalog? _itemImageCatalog;
     private PanelContainer? _panel;
@@ -49,7 +51,8 @@ public partial class TrayPanel : CanvasLayer
     /// Draws a stable five-slot snapshot and the corresponding full-state feedback.
     /// </summary>
     /// <param name="slots">The current tray contents in display order.</param>
-    public void Render(IReadOnlyList<TrayItem?> slots)
+    /// <param name="animateMoves">Whether existing items slide into their new slots.</param>
+    public void Render(IReadOnlyList<TrayItem?> slots, bool animateMoves = false)
     {
         ArgumentNullException.ThrowIfNull(slots);
         if (slots.Count != TrayInventory.DefaultCapacity)
@@ -57,10 +60,39 @@ public partial class TrayPanel : CanvasLayer
             throw new ArgumentException("The tray panel requires exactly five slots.", nameof(slots));
         }
 
+        var previousCenters = new Dictionary<string, Vector2>(_slotImages.Length);
+        if (animateMoves)
+        {
+            for (int slot = 0; slot < _renderedIds.Length; slot++)
+            {
+                if (_renderedIds[slot] is { } id)
+                {
+                    previousCenters[id] = _slotImages[slot].GetGlobalRect().GetCenter();
+                }
+            }
+        }
+
         int occupiedCount = 0;
         for (int slotIndex = 0; slotIndex < _slotPanels.Length; slotIndex++)
         {
             TrayItem? item = slots[slotIndex];
+            TextureRect image = _slotImages[slotIndex];
+            if (!animateMoves || _renderedIds[slotIndex] != item?.ItemId)
+            {
+                _shifts[slotIndex]?.Kill();
+                _shifts[slotIndex] = null;
+                image.Position = Vector2.Zero;
+                if (item is not null && previousCenters.TryGetValue(item.ItemId, out Vector2 previous))
+                {
+                    image.Position = previous - image.GetGlobalRect().GetCenter();
+                    Tween shift = image.CreateTween();
+                    shift.TweenProperty(image, "position", Vector2.Zero, 0.20)
+                        .SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.Out);
+                    _shifts[slotIndex] = shift;
+                }
+            }
+
+            _renderedIds[slotIndex] = item?.ItemId;
             if (item is not null)
             {
                 occupiedCount++;
@@ -83,6 +115,14 @@ public partial class TrayPanel : CanvasLayer
     }
 
     public Vector2 GetSlotCenter(int slotIndex) => _slotPanels[slotIndex].GetGlobalRect().GetCenter();
+
+    public bool IsShifting => _shifts.Any(shift => shift?.IsRunning() == true);
+
+    public Vector2 GetItemCenter(string itemId, int fallbackSlot)
+    {
+        int slot = Array.IndexOf(_renderedIds, itemId);
+        return slot >= 0 ? _slotImages[slot].GetGlobalRect().GetCenter() : GetSlotCenter(fallbackSlot);
+    }
 
     /// <summary>
     /// Briefly animates a slot after an item is added.
@@ -165,16 +205,19 @@ public partial class TrayPanel : CanvasLayer
             slots.AddChild(slotPanel);
             _slotPanels[slotIndex] = slotPanel;
 
+            var imageArea = new Control { MouseFilter = Control.MouseFilterEnum.Ignore };
+            slotPanel.AddChild(imageArea);
             var slotImage = new TextureRect
             {
                 Name = $"SlotImage{slotIndex + 1}",
-                CustomMinimumSize = new Vector2(34.0f, 34.0f),
+                ZIndex = 1,
                 TextureFilter = Control.TextureFilterEnum.LinearWithMipmaps,
                 ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
                 StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
                 MouseFilter = Control.MouseFilterEnum.Ignore
             };
-            slotPanel.AddChild(slotImage);
+            imageArea.AddChild(slotImage);
+            slotImage.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
             _slotImages[slotIndex] = slotImage;
         }
     }

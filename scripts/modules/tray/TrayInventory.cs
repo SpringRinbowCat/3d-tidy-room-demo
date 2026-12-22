@@ -94,8 +94,9 @@ public sealed class TrayInventory
                 continue;
             }
 
-            _slots[slotIndex] = null;
+            Array.Copy(_slots, slotIndex + 1, _slots, slotIndex, Count - slotIndex - 1);
             Count--;
+            _slots[Count] = null;
             return new TrayRemoval(slotIndex, item);
         }
 

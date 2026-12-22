@@ -47,14 +47,6 @@ public partial class OrderPanel : CanvasLayer
         AddChild(_flights);
     }
 
-    public void Render(OrderQueue orders, ItemImageCatalog itemImages)
-    {
-        for (int slot = 0; slot < OrderQueue.SlotCount; slot++)
-        {
-            RenderSlot(slot, orders.GetOrder(slot), itemImages);
-        }
-    }
-
     public void RenderSlot(int slot, OrderProgress? order, ItemImageCatalog itemImages)
     {
         _cards[slot].Visible = order is not null;
