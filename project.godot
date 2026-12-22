@@ -30,4 +30,5 @@ project/assembly_name="3D Tidy Room"
 
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
+anti_aliasing/quality/msaa_3d=1
 environment/defaults/default_clear_color=Color(0.105882354, 0.14901961, 0.1764706, 1)

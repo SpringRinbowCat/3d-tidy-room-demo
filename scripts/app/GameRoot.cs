@@ -11,7 +11,7 @@ namespace TidyRoom.App;
 /// </summary>
 public partial class GameRoot : Node3D
 {
-    private const float CameraSize = 12.45f;
+    private const float CameraSize = 12.95f;
 
     /// <inheritdoc />
     public override void _Ready()
@@ -45,10 +45,10 @@ public partial class GameRoot : Node3D
             Environment = new Godot.Environment
             {
                 BackgroundMode = Godot.Environment.BGMode.Color,
-                BackgroundColor = new Color("303c3b"),
+                BackgroundColor = new Color("efe1ca"),
                 AmbientLightSource = Godot.Environment.AmbientSource.Color,
-                AmbientLightColor = new Color("dce2db"),
-                AmbientLightEnergy = 0.62f
+                AmbientLightColor = new Color("f1e2cf"),
+                AmbientLightEnergy = 0.55f
             }
         };
 
@@ -78,12 +78,18 @@ public partial class GameRoot : Node3D
         {
             Name = "KeyLight",
             Rotation = new Vector3(
-                Mathf.DegToRad(-45.0f),
-                Mathf.DegToRad(-30.0f),
-                Mathf.DegToRad(22.5f)),
-            LightColor = new Color("fff0dc"),
-            LightEnergy = 0.60f,
-            ShadowEnabled = true
+                Mathf.DegToRad(-56.0f),
+                Mathf.DegToRad(-65.0f),
+                0.0f),
+            LightColor = new Color("fff0d5"),
+            LightEnergy = 0.45f,
+            ShadowEnabled = true,
+            ShadowOpacity = 0.66f,
+            ShadowBias = 0.10f,
+            ShadowNormalBias = 0.70f,
+            ShadowBlur = 1.25f,
+            DirectionalShadowMode = DirectionalLight3D.ShadowMode.Orthogonal,
+            DirectionalShadowMaxDistance = 28.0f
         };
 
         AddChild(keyLight);
@@ -92,8 +98,8 @@ public partial class GameRoot : Node3D
         {
             Name = "CoolFill",
             Rotation = new Vector3(Mathf.DegToRad(-26.0f), Mathf.DegToRad(132.0f), 0.0f),
-            LightColor = new Color("d4e6e5"),
-            LightEnergy = 0.18f
+            LightColor = new Color("f0eadc"),
+            LightEnergy = 0.22f
         });
     }
 }
