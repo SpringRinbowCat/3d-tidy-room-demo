@@ -89,7 +89,7 @@ public partial class OrderPanel : CanvasLayer
         }
     }
 
-    public void ShowResult(bool cleared, Action restart)
+    public void ShowResult(string titleText, string buttonText, Action onPressed)
     {
         var overlay = new ColorRect
         {
@@ -112,18 +112,18 @@ public partial class OrderPanel : CanvasLayer
         content.AddThemeConstantOverride("separation", 14);
         panel.AddChild(content);
 
-        Label title = CreateLabel(cleared ? "书房整理完成" : "暂存格已满", 24, Ink);
+        Label title = CreateLabel(titleText, 24, Ink);
         title.HorizontalAlignment = HorizontalAlignment.Center;
         content.AddChild(title);
 
-        var button = new Button { Name = "RestartRound", Text = cleared ? "再玩一次" : "重新开始" };
+        var button = new Button { Name = "RoundAction", Text = buttonText };
         button.CustomMinimumSize = new Vector2(0.0f, 40.0f);
         button.AddThemeFontSizeOverride("font_size", 16);
         button.Pressed += () =>
         {
             overlay.Hide();
             overlay.QueueFree();
-            restart();
+            onPressed();
         };
         content.AddChild(button);
         button.GrabFocus();

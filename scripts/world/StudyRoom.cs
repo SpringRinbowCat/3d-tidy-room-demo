@@ -123,7 +123,7 @@ public partial class StudyRoom : Node3D
         }
     }
 
-    public void ResetItems(IReadOnlyList<RoomStack> stacks, Camera3D camera)
+    public void ResetItems(IReadOnlyList<IReadOnlyList<RoomStack>> rows, Camera3D camera)
     {
         ItemImageCatalog itemImageCatalog = _itemImageCatalog
             ?? throw new InvalidOperationException("The study room requires the shared item-image catalog.");
@@ -134,25 +134,25 @@ public partial class StudyRoom : Node3D
             child.QueueFree();
         }
 
-        const int stacksPerRow = 6;
-        for (int index = 0; index < stacks.Count; index++)
+        Basis facingCamera = camera.GlobalBasis;
+        for (int rowIndex = 0; rowIndex < rows.Count; rowIndex++)
         {
-            RoomStack stack = stacks[index];
-            int row = index / stacksPerRow;
-            int column = index % stacksPerRow;
-            int rowItemCount = Math.Min(stacksPerRow, stacks.Count - row * stacksPerRow);
-            float x = (column - (rowItemCount - 1) / 2.0f) * 1.22f;
-            float y = 0.79f + row * 0.60f;
-            float z = 1.68f - row * 1.50f + (column % 2) * 0.13f;
-            Vector3 position = new(x, y, z);
-            Basis facingCamera = camera.GlobalBasis;
-            RoomItem bottom = PlaceItem(stack.Bottom, position, facingCamera, itemImageCatalog);
-            if (stack.Top is { } topItem)
+            IReadOnlyList<RoomStack> row = rows[rowIndex];
+            for (int column = 0; column < row.Count; column++)
             {
-                // Offset toward the camera while leaving part of the lower icon exposed.
-                Vector3 topOffset = facingCamera * new Vector3(0.20f, 0.09f, 0.28f);
-                RoomItem top = PlaceItem(topItem, position + topOffset, facingCamera, itemImageCatalog, bottom);
-                bottom.SetBlocker(top);
+                RoomStack stack = row[column];
+                float x = (column - (row.Count - 1) / 2.0f) * 1.22f;
+                float y = 0.79f + rowIndex * 0.60f;
+                float z = 1.68f - rowIndex * 1.50f + (column % 2) * 0.13f;
+                Vector3 position = new(x, y, z);
+                RoomItem bottom = PlaceItem(stack.Bottom, position, facingCamera, itemImageCatalog);
+                if (stack.Top is { } topItem)
+                {
+                    // Offset toward the camera while leaving part of the lower icon exposed.
+                    Vector3 topOffset = facingCamera * new Vector3(0.20f, 0.09f, 0.28f);
+                    RoomItem top = PlaceItem(topItem, position + topOffset, facingCamera, itemImageCatalog, bottom);
+                    bottom.SetBlocker(top);
+                }
             }
         }
     }

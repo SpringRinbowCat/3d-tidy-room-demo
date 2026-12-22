@@ -8,28 +8,10 @@ using TidyRoom.World;
 namespace TidyRoom.App;
 
 /// <summary>
-/// Runs the study room round, including picking, order delivery, and retry.
+/// Runs picking and order delivery across the study room levels.
 /// </summary>
 public partial class StudyRound : Node
 {
-    private const string Book = "book";
-    private const string Notebook = "notebook";
-    private const string Pen = "pen";
-    private const string Mug = "mug";
-    private const string Folder = "folder";
-
-    private static readonly (string Id, string Name)[] Categories =
-    [
-        (Book, "课本"), (Notebook, "笔记本"), (Folder, "文件夹"), (Mug, "马克杯"), (Pen, "钢笔")
-    ];
-
-    private static readonly (string Bottom, string? Top)[] RoomLayout =
-    [
-        (Book, Folder), (Notebook, null), (Mug, null), (Book, Mug), (Pen, null), (Folder, null),
-        (Notebook, null), (Book, Folder), (Pen, null), (Folder, null), (Book, Mug), (Notebook, null),
-        (Mug, null), (Pen, null), (Notebook, null), (Pen, null)
-    ];
-
     private readonly TrayInventory _tray = new();
     private readonly Queue<Vector2> _pendingPicks = new();
 
@@ -39,7 +21,10 @@ public partial class StudyRound : Node
     private OrderPanel _orderPanel = null!;
     private ItemImageCatalog _itemImages = null!;
     private OrderQueue _orders = null!;
+    private int _levelIndex;
     private bool _playing;
+
+    private StudyLevel CurrentLevel => StudyLevel.Sequence[_levelIndex];
 
     public void Start(Camera3D camera, StudyRoom room, TrayPanel trayPanel, OrderPanel orderPanel, ItemImageCatalog itemImages)
     {
@@ -48,7 +33,7 @@ public partial class StudyRound : Node
         _trayPanel = trayPanel;
         _orderPanel = orderPanel;
         _itemImages = itemImages;
-        Restart();
+        StartLevel(0);
     }
 
     public override void _UnhandledInput(InputEvent @event)
@@ -80,20 +65,15 @@ public partial class StudyRound : Node
         }
     }
 
-    private void Restart()
+    private void StartLevel(int index)
     {
+        _levelIndex = index;
         _pendingPicks.Clear();
         _tray.Clear();
         _orderPanel.ClearFlights();
 
-        var names = Categories.ToDictionary(category => category.Id, category => category.Name, StringComparer.Ordinal);
-        RoomStack[] stacks = RoomLayout.Select((stack, index) => new RoomStack(
-            new TrayItem($"{stack.Bottom}_{index + 1}", stack.Bottom, names[stack.Bottom]),
-            stack.Top is { } top ? new TrayItem($"{top}_{index + 1}_top", top, names[top]) : null)).ToArray();
-        _orders = new OrderQueue(Categories.Select(category =>
-            new OrderProgress(category.Id, category.Name,
-                stacks.Count(stack => stack.Bottom.CategoryId == category.Id) + stacks.Count(stack => stack.Top?.CategoryId == category.Id))));
-        _room.ResetItems(stacks, _camera);
+        _orders = new OrderQueue(CurrentLevel.Orders);
+        _room.ResetItems(CurrentLevel.Rows, _camera);
         UpdateHud();
         _playing = true;
     }
@@ -164,7 +144,19 @@ public partial class StudyRound : Node
     {
         _playing = false;
         _pendingPicks.Clear();
-        _orderPanel.ShowResult(cleared, Restart);
+
+        int nextLevel = _levelIndex + 1;
+        if (cleared && nextLevel < StudyLevel.Sequence.Count)
+        {
+            _orderPanel.ShowResult("教学完成", "下一关", () => StartLevel(nextLevel));
+        }
+        else
+        {
+            string title = cleared ? "书房整理完成" : "暂存格已满";
+            string action = cleared ? "再玩一次" : "重新开始";
+            int currentLevel = _levelIndex;
+            _orderPanel.ShowResult(title, action, () => StartLevel(currentLevel));
+        }
     }
 
     private void UpdateHud()
