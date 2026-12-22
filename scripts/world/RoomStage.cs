@@ -14,6 +14,10 @@ public enum RoomTheme { Study = 0, Bedroom = 1 }
 public partial class RoomStage : Node3D
 {
     private const uint PickupLayer = 1u << 1;
+    private const int SampleCount = 16;
+    private static readonly Vector2[] SampleDirections = Enumerable.Range(0, SampleCount)
+        .Select(i => Vector2.FromAngle(Mathf.Tau * i / SampleCount)).ToArray();
+
     private readonly Dictionary<string, RoomItem> _pickups = new(StringComparer.Ordinal);
     private Node3D _level = null!;
     private Node3D _items = null!;
@@ -91,13 +95,73 @@ public partial class RoomStage : Node3D
 
     internal RoomItem? FindItem(string itemId) => _pickups.GetValueOrDefault(itemId);
 
-    internal RoomItem? PickItem(Vector3 start, Vector3 end)
+    internal RoomItem? PickItem(Camera3D camera, Vector3 start, Vector3 end, bool isTouch)
     {
-        using PhysicsRayQueryParameters3D ray = PhysicsRayQueryParameters3D.Create(start, end, PickupLayer);
-        var hit = GetWorld3D().DirectSpaceState.IntersectRay(ray);
-        return hit.TryGetValue("collider", out Variant collider) && collider.AsGodotObject() is RoomItem item && item.IsInsideTree()
-            ? item
-            : null;
+        var space = GetWorld3D().DirectSpaceState;
+        using var ray = PhysicsRayQueryParameters3D.Create(start, end, PickupLayer);
+        RoomItem? direct = RaycastPickup(space, ray);
+        if (direct is { HasItemAbove: false })
+        {
+            return direct;
+        }
+
+        // Only an item resting on the direct hit may override it, within a narrower margin.
+        float maxPadding = 0f;
+        foreach (RoomItem item in _pickups.Values)
+        {
+            if (direct == null || item.IsAbove(direct))
+            {
+                maxPadding = Mathf.Max(maxPadding, item.PickPadding);
+            }
+        }
+
+        if (maxPadding <= 0f)
+        {
+            return direct;
+        }
+
+        // Offset the original tap ray at its endpoint. This keeps the sampling rings
+        // circular in viewport pixels, even if the tap waited for a tray slot.
+        Basis basis = camera.GlobalBasis;
+        float depth = (start - end).Dot(basis.Z);
+        float pixelSize = 2f * depth * Mathf.Tan(Mathf.DegToRad(camera.Fov) * 0.5f)
+            / camera.GetViewport().GetVisibleRect().Size.Y;
+        float marginScale = (isTouch ? 1.5f : 1f) * (direct == null ? 1f : 0.4f);
+
+        for (float radius = 2f; radius <= maxPadding; radius += 2f)
+        {
+            RoomItem? nearest = null;
+            foreach (Vector2 direction in SampleDirections)
+            {
+                Vector3 offset = basis.X * direction.X + basis.Y * direction.Y;
+                ray.To = end + offset * (radius * marginScale * pixelSize);
+                RoomItem? candidate = RaycastPickup(space, ray);
+                if (candidate == null || candidate.PickPadding < radius ||
+                    (direct != null && !candidate.IsAbove(direct)))
+                {
+                    continue;
+                }
+
+                if (nearest == null || candidate.IsAbove(nearest))
+                {
+                    nearest = candidate;
+                }
+            }
+
+            if (nearest != null)
+            {
+                return nearest;
+            }
+        }
+
+        return direct;
+    }
+
+    private static RoomItem? RaycastPickup(PhysicsDirectSpaceState3D space, PhysicsRayQueryParameters3D ray)
+    {
+        using var hit = space.IntersectRay(ray);
+        return hit.TryGetValue("collider", out Variant collider) && collider.AsGodotObject() is RoomItem item
+            && item.IsVisibleInTree() ? item : null;
     }
 
     internal void RemoveItem(RoomItem item, bool animate)

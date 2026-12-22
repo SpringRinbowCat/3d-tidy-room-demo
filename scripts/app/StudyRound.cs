@@ -16,7 +16,7 @@ public partial class StudyRound : Node
     private const float HomeZoom = 0.85f;
 
     private readonly TrayInventory _tray = new();
-    private readonly Queue<(Vector3 Start, Vector3 End)> _pendingPicks = new();
+    private readonly Queue<(Vector3 Start, Vector3 End, bool IsTouch)> _pendingPicks = new();
     private readonly List<string> _roundPickups = [];
     private readonly List<OrderDelivery> _deliveries = [];
     private readonly List<TrayItem> _trayPresentation = [];
@@ -120,7 +120,8 @@ public partial class StudyRound : Node
             if (tap is { } point)
             {
                 Vector3 start = _camera.ProjectRayOrigin(point);
-                _pendingPicks.Enqueue((start, start + _camera.ProjectRayNormal(point) * _camera.Far));
+                Vector3 end = start + _camera.ProjectRayNormal(point) * _camera.Far;
+                _pendingPicks.Enqueue((start, end, @event is InputEventScreenTouch));
             }
 
             GetViewport().SetInputAsHandled();
@@ -162,9 +163,9 @@ public partial class StudyRound : Node
             return;
         }
 
-        while (_playing && !WaitingForLastTraySlot && _pendingPicks.TryDequeue(out var ray))
+        while (_playing && !WaitingForLastTraySlot && _pendingPicks.TryDequeue(out var tap))
         {
-            RoomItem? item = _room.PickItem(ray.Start, ray.End);
+            RoomItem? item = _room.PickItem(_camera, tap.Start, tap.End, tap.IsTouch);
             if (_guidedItem is { } guided && item != guided)
             {
                 guided.Highlight();

@@ -25,6 +25,9 @@ public partial class RoomItem : StaticBody3D
     /// <summary>Time in seconds before this item starts to drop into the level.</summary>
     [Export] public float ArrivalDelay { get; set; }
 
+    /// <summary>Mouse tap margin around the visible outline, in viewport pixels.</summary>
+    [Export(PropertyHint.Range, "0,24,2")] public float PickPadding { get; set; } = 8f;
+
     /// <summary>Immediate physical support, independent of which surfaces can be picked.</summary>
     [Export] public RoomItem? Support { get; set; }
 
@@ -138,6 +141,10 @@ public partial class RoomItem : StaticBody3D
         GetNode<MeshInstance3D>("TableContact").Visible = Support is null;
         _fall = null;
     }
+
+    internal bool HasItemAbove => _above != null;
+
+    internal bool IsAbove(RoomItem lower) => Support == lower || Support?.Support == lower;
 
     public float GetFocusRadius(Camera3D camera, Vector2 center)
     {

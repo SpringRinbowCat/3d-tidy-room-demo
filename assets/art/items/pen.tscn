@@ -51,6 +51,7 @@ size = Vector2(0.11656, 0.85204005)
 collision_layer = 2
 script = ExtResource("item")
 CategoryId = "pen"
+PickPadding = 10.0
 
 [node name="ItemModel" type="Node3D" parent="." unique_id=2002439054]
 
