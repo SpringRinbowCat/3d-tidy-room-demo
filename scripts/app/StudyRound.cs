@@ -18,6 +18,12 @@ public partial class StudyRound : Node
     private readonly TrayInventory _tray = new();
     private readonly Queue<(Vector3 Start, Vector3 End)> _pendingPicks = new();
     private readonly List<string> _roundPickups = [];
+    private readonly List<OrderDelivery> _deliveries = [];
+    private readonly record struct OrderDelivery(int Slot, Vector2 From, OrderProgress Order)
+    {
+        public OrderProgress After => Order with { Collected = Order.Collected + 1 };
+        public bool Completed => Order.Collected + 1 == Order.Quantity;
+    }
 
     private Camera3D _camera = null!;
     private StudyCameraControls _cameraControls = null!;
@@ -36,6 +42,7 @@ public partial class StudyRound : Node
     private int _guidedPickupIndex;
     private RoomItem? _guidedItem;
     private bool _playing;
+    private bool _orderFeedback;
 
     private StudyLevel CurrentLevel => StudyLevel.Sequence[_levelIndex];
 
@@ -123,7 +130,7 @@ public partial class StudyRound : Node
     }
 
     private bool CanControl(InputEvent input) =>
-        _playing && !_settings.IsOpen && input.Device != InputEvent.DeviceIdEmulation;
+        _playing && !_orderFeedback && !_settings.IsOpen && input.Device != InputEvent.DeviceIdEmulation;
 
     private bool CanOrbitHome(InputEvent input) =>
         _home is { Visible: true } && !_settings.IsOpen && input.Device != InputEvent.DeviceIdEmulation;
@@ -138,7 +145,7 @@ public partial class StudyRound : Node
             return;
         }
 
-        while (_playing && _pendingPicks.TryDequeue(out var ray))
+        while (_playing && !_orderFeedback && _pendingPicks.TryDequeue(out var ray))
         {
             RoomItem? item = _room.PickItem(ray.Start, ray.End);
             if (_guidedItem is { } guided && item != guided)
@@ -307,6 +314,7 @@ public partial class StudyRound : Node
     private void StopPicking()
     {
         _playing = false;
+        _orderFeedback = false;
         _settings.Hide();
         _cameraControls.CancelGesture();
         _pendingPicks.Clear();
@@ -317,19 +325,18 @@ public partial class StudyRound : Node
 
     private void PickUp(RoomItem target)
     {
+        _deliveries.Clear();
         if (!TryCollect(target, animate: true))
         {
             return;
         }
 
         AdvanceTutorialStep();
-        UpdateHud();
-        ShowTutorialStep();
-
         bool cleared = _orders.IsComplete;
+        Action? showResult = null;
         if (cleared || _tray.IsFull)
         {
-            EndRound(cleared);
+            showResult = FinishRound(cleared);
         }
         else if (!CurrentLevel.IsTutorial)
         {
@@ -337,6 +344,74 @@ public partial class StudyRound : Node
             _progress.Checkpoint = new RoundCheckpoint(_levelIndex, _roundPickups.ToArray());
             _progress.Save();
         }
+
+        if (showResult is null)
+        {
+            ShowTutorialStep();
+        }
+
+        if (_deliveries.Any(delivery => delivery.Completed))
+        {
+            _orderFeedback = true;
+            _pendingPicks.Clear();
+            _cameraControls.CancelGesture();
+            _trayPanel.Render(_tray.GetSnapshot());
+            PlayOrderFeedback(_deliveries.ToArray(), showResult);
+            return;
+        }
+
+        foreach (OrderDelivery delivery in _deliveries)
+        {
+            FlyDelivery(delivery);
+            _audio.Play(StudySound.Delivered);
+        }
+
+        UpdateHud();
+        if (showResult is not null)
+        {
+            Tween wait = CreateTween();
+            wait.TweenInterval(0.36);
+            wait.TweenCallback(Callable.From(showResult));
+        }
+    }
+
+    private void PlayOrderFeedback(OrderDelivery[] deliveries, Action? showResult)
+    {
+        int index = 0;
+        PlayNext();
+
+        void PlayNext()
+        {
+            if (index == deliveries.Length)
+            {
+                UpdateHud();
+                _orderFeedback = false;
+                showResult?.Invoke();
+                return;
+            }
+
+            OrderDelivery delivery = deliveries[index++];
+            _orderPanel.RenderSlot(delivery.Slot, delivery.Order, _itemImages);
+            FlyDelivery(delivery, () =>
+            {
+                _orderPanel.RenderSlot(delivery.Slot, delivery.After, _itemImages);
+                _audio.Play(delivery.Completed ? StudySound.OrderCompleted : StudySound.Delivered);
+                if (delivery.Completed)
+                {
+                    _orderPanel.CelebrateOrder(delivery.Slot, PlayNext);
+                }
+                else
+                {
+                    PlayNext();
+                }
+            });
+        }
+    }
+
+    private void FlyDelivery(OrderDelivery delivery, Action? landed = null)
+    {
+        _orderPanel.FlyItem(_itemImages.GetImage(delivery.Order.CategoryId), delivery.From,
+            _orderPanel.GetSlotCenter(delivery.Slot), landed);
     }
 
     private bool TryCollect(RoomItem target, bool animate)
@@ -358,15 +433,10 @@ public partial class StudyRound : Node
         if (orderSlot >= 0)
         {
             _room.RemoveItem(target);
-            bool orderCompleted = Deliver(item, from, orderSlot, animate);
+            bool orderCompleted = Deliver(from, orderSlot, animate);
             if (orderCompleted)
             {
                 DrainMatchingTrayItems(animate);
-            }
-
-            if (animate && !_orders.IsComplete)
-            {
-                _audio.Play(orderCompleted ? StudySound.OrderCompleted : StudySound.Delivered);
             }
 
             return true;
@@ -395,11 +465,11 @@ public partial class StudyRound : Node
         return true;
     }
 
-    private bool Deliver(TrayItem item, Vector2 from, int orderSlot, bool animate)
+    private bool Deliver(Vector2 from, int orderSlot, bool animate)
     {
         if (animate)
         {
-            _orderPanel.FlyItem(_itemImages.GetImage(item.CategoryId), from, _orderPanel.GetSlotCenter(orderSlot));
+            _deliveries.Add(new OrderDelivery(orderSlot, from, _orders.GetOrder(orderSlot)!));
         }
 
         return _orders.Deliver(orderSlot);
@@ -412,7 +482,7 @@ public partial class StudyRound : Node
         {
             int orderSlot = _orders.FindSlot(match.Item.CategoryId);
             Vector2 from = animate ? _trayPanel.GetSlotCenter(match.SlotIndex) : Vector2.Zero;
-            Deliver(match.Item, from, orderSlot, animate);
+            Deliver(from, orderSlot, animate);
             if (animate)
             {
                 _trayPanel.PlayMatchedFeedback(match.SlotIndex);
@@ -446,10 +516,9 @@ public partial class StudyRound : Node
         _orderPanel.SetTutorialHint(CurrentLevel.IsTutorial ? "暂存的文件夹已自动入箱。收齐剩下的道具即可通关。" : null);
     }
 
-    private void EndRound(bool cleared)
+    private Action FinishRound(bool cleared)
     {
         StopPicking();
-        _audio.Play(cleared ? StudySound.RoundCleared : StudySound.RoundEnded);
 
         if (CurrentLevel.IsTutorial)
         {
@@ -457,14 +526,10 @@ public partial class StudyRound : Node
             {
                 _progress.TutorialCompleted = true;
                 _progress.Save();
-                _orderPanel.ShowResult("教学完成", "返回主页", ShowHome);
-            }
-            else
-            {
-                _orderPanel.ShowResult("暂存格已满", "重新开始", StartTutorial);
+                return () => ShowResult(true, "教学完成", "返回主页", ShowHome);
             }
 
-            return;
+            return () => ShowResult(false, "暂存格已满", "重新开始", StartTutorial);
         }
 
         int currentLevel = _levelIndex;
@@ -477,11 +542,15 @@ public partial class StudyRound : Node
         }
 
         _progress.Save();
-        _orderPanel.ShowResult(
-            cleared ? "书房整理完成" : "暂存格已满",
-            cleared ? "再玩一次" : "重新开始",
-            () => StartChallenge(currentLevel),
-            ShowHome);
+        return cleared
+            ? () => ShowResult(true, "书房整理完成", "再玩一次", () => StartChallenge(currentLevel), ShowHome)
+            : () => ShowResult(false, "暂存格已满", "重新开始", () => StartChallenge(currentLevel), ShowHome);
+    }
+
+    private void ShowResult(bool cleared, string title, string button, Action action, Action? returnHome = null)
+    {
+        _audio.Play(cleared ? StudySound.RoundCleared : StudySound.RoundEnded);
+        _orderPanel.ShowResult(title, button, action, returnHome);
     }
 
     private void UpdateHud()

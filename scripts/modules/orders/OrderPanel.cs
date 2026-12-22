@@ -51,14 +51,18 @@ public partial class OrderPanel : CanvasLayer
     {
         for (int slot = 0; slot < OrderQueue.SlotCount; slot++)
         {
-            OrderProgress? order = orders.GetOrder(slot);
-            _cards[slot].Visible = order is not null;
-            if (order is not null)
-            {
-                _icons[slot].Texture = itemImages.GetImage(order.CategoryId);
-                _names[slot].Text = order.DisplayName;
-                _counts[slot].Text = $"{order.Collected} / {order.Quantity}";
-            }
+            RenderSlot(slot, orders.GetOrder(slot), itemImages);
+        }
+    }
+
+    public void RenderSlot(int slot, OrderProgress? order, ItemImageCatalog itemImages)
+    {
+        _cards[slot].Visible = order is not null;
+        if (order is not null)
+        {
+            _icons[slot].Texture = itemImages.GetImage(order.CategoryId);
+            _names[slot].Text = order.DisplayName;
+            _counts[slot].Text = $"{order.Collected} / {order.Quantity}";
         }
     }
 
@@ -80,7 +84,7 @@ public partial class OrderPanel : CanvasLayer
 
     public void ClearTutorialFocus() => _spotlight.Hide();
 
-    public void FlyItem(Texture2D texture, Vector2 from, Vector2 to)
+    public void FlyItem(Texture2D texture, Vector2 from, Vector2 to, Action? landed = null)
     {
         Vector2 iconSize = new(54.0f, 54.0f);
         var icon = new TextureRect
@@ -96,20 +100,96 @@ public partial class OrderPanel : CanvasLayer
         };
         _flights.AddChild(icon);
 
-        var tween = icon.CreateTween().SetParallel();
-        tween.TweenProperty(icon, "position", to - iconSize / 2.0f, 0.28)
+        Vector2 direction = (to - from).Normalized();
+        Vector2 start = from - iconSize / 2.0f;
+        Vector2 recoil = start - direction * Mathf.Clamp(from.DistanceTo(to) * 0.16f, 18.0f, 33.0f);
+        Vector2 destination = to - iconSize / 2.0f;
+        Vector2 bend = recoil.Lerp(destination, 0.45f) + Vector2.Up * 34.0f;
+        var tween = icon.CreateTween();
+        tween.TweenProperty(icon, "position", recoil, 0.10)
             .SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.Out);
-        tween.TweenProperty(icon, "scale", Vector2.One * 0.68f, 0.28);
-        tween.TweenProperty(icon, "modulate:a", 0.0f, 0.09).SetDelay(0.19);
-        tween.Chain().TweenCallback(Callable.From(icon.QueueFree));
+        tween.Parallel().TweenProperty(icon, "scale", Vector2.One * 1.14f, 0.10);
+        tween.TweenMethod(Callable.From<float>(t =>
+        {
+            icon.Position = recoil.Lerp(bend, t).Lerp(bend.Lerp(destination, t), t);
+        }), 0.0f, 1.0f, 0.25).SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.In);
+        tween.Parallel().TweenProperty(icon, "scale", Vector2.One * 0.62f, 0.25);
+        tween.Parallel().TweenProperty(icon, "modulate:a", 0.0f, 0.06).SetDelay(0.19);
+        tween.TweenCallback(Callable.From(() =>
+        {
+            icon.QueueFree();
+            landed?.Invoke();
+        }));
     }
 
     public void ClearFlights()
     {
         foreach (Node icon in _flights.GetChildren())
         {
+            _flights.RemoveChild(icon);
             icon.QueueFree();
         }
+    }
+
+    public void CelebrateOrder(int slot, Action finished)
+    {
+        Rect2 card = _cards[slot].GetGlobalRect();
+        var effect = new Control
+        {
+            Name = "OrderCelebration",
+            Position = card.Position,
+            Size = card.Size,
+            MouseFilter = Control.MouseFilterEnum.Ignore
+        };
+        _flights.AddChild(effect);
+        var ring = new Panel
+        {
+            Size = card.Size,
+            PivotOffset = card.Size * 0.5f,
+            MouseFilter = Control.MouseFilterEnum.Ignore
+        };
+        var gold = new Color("d9a441");
+        var outline = new StyleBoxFlat { BgColor = new Color("f4d18235"), BorderColor = gold };
+        outline.SetBorderWidthAll(2);
+        outline.SetCornerRadiusAll(14);
+        ring.AddThemeStyleboxOverride("panel", outline);
+        effect.AddChild(ring);
+
+        Label check = CreateLabel("✓", 26, new Color("527046"));
+        check.Position = new Vector2(card.Size.X - 32.0f, -14.0f);
+        check.Scale = Vector2.One * 0.55f;
+        effect.AddChild(check);
+        var tween = effect.CreateTween().SetParallel();
+        tween.TweenProperty(check, "scale", Vector2.One, 0.22).SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
+        tween.TweenProperty(ring, "scale", new Vector2(1.11f, 1.19f), 0.41).SetEase(Tween.EaseType.Out);
+        tween.TweenProperty(ring, "modulate:a", 0.0f, 0.29).SetDelay(0.12);
+        for (int index = 0; index < 8; index++)
+        {
+            float angle = (index + 0.5f) * Mathf.Tau / 8.0f;
+            Vector2 direction = Vector2.FromAngle(angle);
+            Vector2 origin = card.Size * 0.5f + direction * card.Size * 0.46f;
+            float size = index % 2 == 0 ? 8.0f : 5.0f;
+            var spark = new ColorRect
+            {
+                Color = index % 2 == 0 ? gold : new Color("f3ce75"),
+                Position = origin,
+                Size = Vector2.One * size,
+                PivotOffset = Vector2.One * size * 0.5f,
+                Rotation = Mathf.Pi / 4.0f,
+                MouseFilter = Control.MouseFilterEnum.Ignore
+            };
+            effect.AddChild(spark);
+            tween.TweenProperty(spark, "position", origin + direction * 27.0f, 0.41)
+                .SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.Out);
+            tween.TweenProperty(spark, "modulate:a", 0.0f, 0.24).SetDelay(0.17);
+        }
+
+        tween.Chain().TweenInterval(0.12);
+        tween.TweenCallback(Callable.From(() =>
+        {
+            effect.QueueFree();
+            finished();
+        }));
     }
 
     public void ShowResult(string titleText, string buttonText, Action onPressed, Action? returnHome = null)
