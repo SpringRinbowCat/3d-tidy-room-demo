@@ -7,6 +7,7 @@ namespace TidyRoom.App;
 /// </summary>
 internal sealed class StudyCameraControls
 {
+    public const float MaxZoom = 2.0f;
     private const float DragThreshold = 9.0f;
     private const float PinchMinimumDistance = 12.0f;
     private const float WheelZoomStep = 1.12f;
@@ -212,7 +213,7 @@ internal sealed class StudyCameraControls
         Vector3 anchor = _camera.ProjectPosition(previous, _projectionDepth);
         if (sizeScale is { } scale)
         {
-            SetViewSize(Mathf.Clamp(ViewSize * scale, _defaultSize * 0.5f, _defaultSize * 1.15f));
+            SetViewSize(Mathf.Clamp(ViewSize * scale, _defaultSize / MaxZoom, _defaultSize * 1.15f));
             if (AtDefaultScaleOrWider)
             {
                 _camera.GlobalPosition = _defaultPosition;

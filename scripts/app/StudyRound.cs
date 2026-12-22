@@ -53,6 +53,7 @@ public partial class StudyRound : Node
     private StudyProgress _progress = null!;
     private OrderQueue _orders = null!;
     private float _playingCameraSize;
+    private Tween? _homeZoom;
     private int _levelIndex;
     private int _tutorialStepIndex;
     private RoomItem? _guidedItem;
@@ -86,7 +87,7 @@ public partial class StudyRound : Node
         _settings.ExitLevelRequested += ShowHome;
         if (_progress.TutorialCompleted)
         {
-            ShowHome();
+            ShowHome(animate: false);
             if (_progress.Checkpoint is { } checkpoint)
             {
                 OfferResume(checkpoint);
@@ -151,8 +152,10 @@ public partial class StudyRound : Node
     private bool CanControl(InputEvent input) =>
         _playing && !_settings.IsOpen && input.Device != InputEvent.DeviceIdEmulation;
 
+    private bool HomePreviewActive => _home is { Visible: true } && _homeZoom is null && !_settings.IsOpen;
+
     private bool CanOrbitHome(InputEvent input) =>
-        _home is { Visible: true } && !_settings.IsOpen && input.Device != InputEvent.DeviceIdEmulation;
+        HomePreviewActive && input.Device != InputEvent.DeviceIdEmulation;
 
     public override void _PhysicsProcess(double delta)
     {
@@ -200,7 +203,9 @@ public partial class StudyRound : Node
         _orderPanel.FocusTutorial(center, radius + SpotlightPadding);
     }
 
-    private void ShowHome()
+    private void ShowHome() => ShowHome(animate: true);
+
+    private void ShowHome(bool animate)
     {
         StopPicking();
         _tray.Clear();
@@ -208,10 +213,18 @@ public partial class StudyRound : Node
         _orderPanel.Hide();
         _trayPanel.Hide();
         _homePreview.Reset();
-        _cameraControls.ResetView(HomeZoom);
+        _cameraControls.ResetView(animate ? StudyCameraControls.MaxZoom : HomeZoom);
         ShowRoom(StudyLevel.ForNumber(_progress.LevelIndex));
         _home.ShowLevel(_progress.LevelIndex);
         _settings.ShowOnHome();
+        if (animate)
+        {
+            _homeZoom = CreateTween();
+            _homeZoom.TweenMethod(Callable.From<float>(zoom => _cameraControls.SetViewSize(_playingCameraSize / zoom)),
+                StudyCameraControls.MaxZoom, HomeZoom, 0.52)
+                .SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.Out);
+            _homeZoom.Finished += () => _homeZoom = null;
+        }
     }
 
     private void StartFromHome()
@@ -251,6 +264,18 @@ public partial class StudyRound : Node
         _home.Hide();
         _settings.Hide();
         _homePreview.EndDrag();
+        // A quick tap on Play should not start two camera tweens at once.
+        if (_homeZoom is { } returning)
+        {
+            returning.Finished += () => ZoomIntoLevel(index, checkpoint);
+            return;
+        }
+
+        ZoomIntoLevel(index, checkpoint);
+    }
+
+    private void ZoomIntoLevel(int index, RoundCheckpoint? checkpoint)
+    {
         var zoom = CreateTween();
         zoom.TweenMethod(Callable.From<float>(_cameraControls.SetViewSize), _cameraControls.ViewSize, _playingCameraSize, 0.36)
             .SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.Out);
