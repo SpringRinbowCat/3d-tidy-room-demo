@@ -29,6 +29,8 @@ public partial class SettingsPanel : CanvasLayer
     private CheckButton _fullScreen = null!;
     private Button _exitLevel = null!;
     private bool _volumeChanged;
+    private Tween? _gearAnimation;
+    private Tween? _dialogAnimation;
 
     public event Action? ExitLevelRequested;
 
@@ -62,7 +64,7 @@ public partial class SettingsPanel : CanvasLayer
         _gear.OffsetBottom = 64.0f + ButtonSize;
         _fullScreen.Show();
         _exitLevel.Hide();
-        Show();
+        ShowGear();
     }
 
     public void ShowInLevel(bool tutorial)
@@ -77,7 +79,14 @@ public partial class SettingsPanel : CanvasLayer
         _exitMessage = tutorial
             ? "退出后，下次进入时将重新开始教学。"
             : "返回主页后，可以继续这个关卡。";
+        ShowGear();
+    }
+
+    private void ShowGear()
+    {
+        _gear.Show();
         Show();
+        Grow(_gear, ref _gearAnimation, 0.55f, 0.25);
     }
 
     public void ShowResumePrompt(int levelNumber, Action<bool> onChoice)
@@ -256,7 +265,6 @@ public partial class SettingsPanel : CanvasLayer
         _secondaryChoice.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         _secondaryChoice.Pressed += () => Choose(false);
         actions.AddChild(_secondaryChoice);
-        SetFocusLoop(_primaryChoice, _secondaryChoice);
     }
 
     private void ShowChoice(string title, string message, string primary, string secondary, Action<bool> onChoice, bool hideFocus)
@@ -265,11 +273,13 @@ public partial class SettingsPanel : CanvasLayer
         _choiceMessage.Text = message;
         _primaryChoice.Text = primary;
         _secondaryChoice.Text = secondary;
+        SetFocusLoop(_primaryChoice, _secondaryChoice);
         _onChoice = onChoice;
         _dialog.Hide();
         _choiceDialog.Show();
         _overlay.Show();
         _primaryChoice.GrabFocus(hideFocus);
+        Grow(_choiceDialog, ref _dialogAnimation, 0.82f, 0.27);
     }
 
     private void Choose(bool primary)
@@ -287,6 +297,7 @@ public partial class SettingsPanel : CanvasLayer
         _overlay.Show();
         SetFocusLoop(_close, _volume, _fullScreen.Visible ? _fullScreen : _exitLevel);
         _close.GrabFocus(hideFocus: !_gear.HasFocus(ignoreHiddenFocus: true));
+        Grow(_dialog, ref _dialogAnimation, 0.82f, 0.27);
     }
 
     private void CloseDialog()
@@ -297,6 +308,19 @@ public partial class SettingsPanel : CanvasLayer
         _onChoice = null;
         SaveVolume();
         _gear.GrabFocus(hideFocus);
+    }
+
+    private static void Grow(Control control, ref Tween? animation, float start, double duration)
+    {
+        animation?.Kill();
+        control.PivotOffset = control.Size * 0.5f;
+        control.Scale = Vector2.One * start;
+        animation = control.CreateTween();
+        animation.TweenMethod(Callable.From<float>(scale =>
+        {
+            control.PivotOffset = control.Size * 0.5f;
+            control.Scale = Vector2.One * scale;
+        }), start, 1.0f, duration).SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
     }
 
     private static PanelContainer CreateCard()
