@@ -114,7 +114,7 @@ public partial class SettingsPanel : CanvasLayer
     public void ShowResumePrompt(int levelNumber, Action<bool> onChoice)
     {
         ShowChoice("继续游戏", $"第 {levelNumber} 关尚未完成。要继续上次的进度吗？",
-            "继续游戏", "重新开始", onChoice, hideFocus: true);
+            "继续游戏", "不再继续", onChoice, hideFocus: true);
     }
 
     private void BuildEntrance()

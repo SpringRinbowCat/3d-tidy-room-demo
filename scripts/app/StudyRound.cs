@@ -206,9 +206,10 @@ public partial class StudyRound : Node
             {
                 _progress.Checkpoint = null;
                 _progress.Save();
+                return;
             }
 
-            EnterFromHome(checkpoint.LevelIndex, resume ? checkpoint.Pickups : null);
+            EnterFromHome(checkpoint.LevelIndex, checkpoint.Pickups);
         });
     }
 
