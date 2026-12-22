@@ -4,7 +4,7 @@ using DTidyRoom.Art;
 namespace DTidyRoom.Items;
 
 /// <summary>
-/// Owns the item images shared by room-item visuals and tray slots.
+/// Owns the item icons shared by orders, tray slots, and pickup animations.
 /// </summary>
 public sealed class ItemImageCatalog
 {
@@ -19,7 +19,7 @@ public sealed class ItemImageCatalog
     }
 
     /// <summary>
-    /// Loads the study-room images shared by the scene, orders, and tray.
+    /// Loads the study-room item icons used by the HUD.
     /// </summary>
     /// <returns>A catalog with one shared texture per item category.</returns>
     public static ItemImageCatalog CreateDefault()
@@ -37,7 +37,7 @@ public sealed class ItemImageCatalog
     }
 
     /// <summary>
-    /// Returns the exact texture instance used by both the room-item and tray presenters.
+    /// Returns the shared HUD icon for a category.
     /// </summary>
     /// <param name="categoryId">The category whose image should be shown.</param>
     /// <returns>The shared texture stored for the category.</returns>

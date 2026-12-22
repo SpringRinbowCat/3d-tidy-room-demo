@@ -1,6 +1,5 @@
 using Godot;
 using DTidyRoom.Art;
-using DTidyRoom.Items;
 using DTidyRoom.Tray;
 
 namespace TidyRoom.World;
@@ -14,7 +13,6 @@ public partial class StudyRoom : Node3D
 {
     private const string ArtFolder = "res://assets/art/study-room/";
     private const float FloorSurfaceHeight = -0.039f;
-    private const float ItemHeightAboveStep = 0.28f;
     private static readonly Color FloorColor = new("96633d");
     private static readonly Color WallColor = new("e2caa8");
     private static readonly Color WoodColor = new("98643d");
@@ -25,37 +23,31 @@ public partial class StudyRoom : Node3D
     private readonly Node3D _items = new() { Name = "RoomItems" };
     private readonly Dictionary<(Color Tint, Finish Finish), ShaderMaterial> _finishes = new();
     private Shader _surfaceShader = null!;
-    private ItemImageCatalog? _itemImageCatalog;
-    private readonly Dictionary<string, Image> _pickMasks = new(StringComparer.Ordinal);
-    private readonly GradientTexture2D _contactShadow = new()
+    private StudyItemModels _models = null!;
+    private readonly StandardMaterial3D _contactMaterial = new()
     {
-        Width = 64,
-        Height = 64,
-        Fill = GradientTexture2D.FillEnum.Radial,
-        FillFrom = new Vector2(0.5f, 0.5f),
-        FillTo = new Vector2(1.0f, 0.5f),
-        Gradient = new Gradient { Colors = [new Color(0.20f, 0.12f, 0.07f, 0.32f), new Color(0.20f, 0.12f, 0.07f, 0.0f)] }
-    };
-
-    /// <summary>
-    /// Configures the shared textures used for room-item images before the scene enters the tree.
-    /// </summary>
-    /// <param name="itemImageCatalog">The shared item-image catalog.</param>
-    public void ConfigureItemImages(ItemImageCatalog itemImageCatalog)
-    {
-        ArgumentNullException.ThrowIfNull(itemImageCatalog);
-        if (IsInsideTree())
+        ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+        Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
+        AlbedoTexture = new GradientTexture2D
         {
-            throw new InvalidOperationException("Item images must be configured before adding the room to the scene tree.");
+            Width = 64,
+            Height = 64,
+            Fill = GradientTexture2D.FillEnum.Radial,
+            FillFrom = new Vector2(0.5f, 0.5f),
+            FillTo = new Vector2(1.0f, 0.5f),
+            Gradient = new Gradient
+            {
+                Offsets = [0.0f, 0.55f, 1.0f],
+                Colors = [new Color(0.19f, 0.11f, 0.06f, 0.28f), new Color(0.19f, 0.11f, 0.06f, 0.20f), new Color(0.19f, 0.11f, 0.06f, 0.0f)]
+            }
         }
-
-        _itemImageCatalog = itemImageCatalog;
-    }
+    };
 
     /// <inheritdoc />
     public override void _Ready()
     {
         _surfaceShader = GD.Load<Shader>(ArtFolder + "study_surface.gdshader");
+        _models = new StudyItemModels();
         CreateFloorAndWalls();
         CreateBookshelf();
         CreateWindow();
@@ -63,16 +55,6 @@ public partial class StudyRoom : Node3D
         CreateDisplaySteps();
         CreateWallPrint();
         AddChild(_items);
-    }
-
-    public override void _ExitTree()
-    {
-        foreach (Image mask in _pickMasks.Values)
-        {
-            mask.Dispose();
-        }
-
-        _pickMasks.Clear();
     }
 
     private void CreateFloorAndWalls()
@@ -261,18 +243,14 @@ public partial class StudyRoom : Node3D
         });
     }
 
-    public void ResetItems(IReadOnlyList<IReadOnlyList<RoomStack>> rows, Camera3D camera)
+    public void ResetItems(IReadOnlyList<IReadOnlyList<RoomStack>> rows)
     {
-        ItemImageCatalog itemImageCatalog = _itemImageCatalog
-            ?? throw new InvalidOperationException("The study room requires the shared item-image catalog.");
-
         foreach (Node child in _items.GetChildren())
         {
             _items.RemoveChild(child);
             child.QueueFree();
         }
 
-        Basis facingCamera = camera.GlobalBasis;
         for (int rowIndex = 0; rowIndex < rows.Count; rowIndex++)
         {
             IReadOnlyList<RoomStack> row = rows[rowIndex];
@@ -280,16 +258,16 @@ public partial class StudyRoom : Node3D
             {
                 RoomStack stack = row[column];
                 float x = (column - (row.Count - 1) / 2.0f) * 1.22f;
-                float y = 0.46f + rowIndex * 0.60f + ItemHeightAboveStep;
+                float stepHeight = 0.46f + rowIndex * 0.60f;
                 float z = 1.68f - rowIndex * 1.50f + (column % 2) * 0.13f;
-                Vector3 position = new(x, y, z);
-                RoomItem bottom = PlaceItem(stack.Bottom, position, facingCamera, itemImageCatalog);
+                Vector3 position = new(x, stepHeight, z);
+                StudyItemModels.Model bottomModel = _models.Get(stack.Bottom.CategoryId);
+                RoomItem bottom = PlaceItem(stack.Bottom, bottomModel, position);
                 if (stack.Top is { } topItem)
                 {
-                    // Offset toward the camera while leaving part of the lower icon exposed.
-                    Vector3 topOffset = facingCamera * new Vector3(0.20f, 0.09f, 0.28f);
-                    RoomItem top = PlaceItem(topItem, position + topOffset, facingCamera, itemImageCatalog, bottom);
-                    bottom.SetBlocker(top);
+                    // Keep both pieces visible while resting the upper piece on the lower one.
+                    Vector3 topPosition = position + new Vector3(0.105f, bottomModel.Bounds.End.Y, 0.075f);
+                    bottom.BlockedBy = PlaceItem(topItem, _models.Get(topItem.CategoryId), topPosition, bottom);
                 }
             }
         }
@@ -302,74 +280,51 @@ public partial class StudyRoom : Node3D
         Vector3 origin = camera.ProjectRayOrigin(position);
         Vector3 direction = camera.ProjectRayNormal(position);
         using PhysicsRayQueryParameters3D ray = PhysicsRayQueryParameters3D.Create(origin, origin + direction * camera.Far);
-        var excluded = new Godot.Collections.Array<Rid>();
-        PhysicsDirectSpaceState3D space = camera.GetWorld3D().DirectSpaceState;
-
-        while (true)
-        {
-            var hit = space.IntersectRay(ray);
-            if (!hit.TryGetValue("collider", out Variant collider) || collider.AsGodotObject() is not RoomItem item)
-            {
-                return null;
-            }
-
-            if (item.IsInsideTree() && item.HitsArt(hit["position"].AsVector3()))
-            {
-                return item;
-            }
-
-            excluded.Add(item.GetRid());
-            ray.Exclude = excluded;
-        }
+        var hit = camera.GetWorld3D().DirectSpaceState.IntersectRay(ray);
+        return hit.TryGetValue("collider", out Variant collider) && collider.AsGodotObject() is RoomItem item && item.IsInsideTree()
+            ? item
+            : null;
     }
 
     public void RemoveItem(RoomItem item)
     {
-        item.CoveredItem?.SetBlocker(null);
+        if (item.CoveredItem is { } covered)
+        {
+            covered.BlockedBy = null;
+        }
         _items.RemoveChild(item);
         item.QueueFree();
     }
 
-    private RoomItem PlaceItem(TrayItem item, Vector3 position, Basis orientation, ItemImageCatalog itemImages, RoomItem? coveredItem = null)
+    private RoomItem PlaceItem(TrayItem item, StudyItemModels.Model model, Vector3 position, RoomItem? coveredItem = null)
     {
         var body = new RoomItem
         {
             Name = $"Item_{item.ItemId}",
             Item = item,
             CoveredItem = coveredItem,
-            Position = position
+            Position = position,
+            Rotation = new Vector3(0.0f, item.CategoryId switch
+            {
+                "book" => Mathf.DegToRad(-8.0f),
+                "pen" => Mathf.DegToRad(-35.0f),
+                _ => 0.0f
+            }, 0.0f)
         };
         _items.AddChild(body);
-        body.GlobalBasis = orientation;
-
-        Texture2D texture = itemImages.GetImage(item.CategoryId);
-        if (!_pickMasks.TryGetValue(item.CategoryId, out Image? mask))
-        {
-            mask = texture.GetImage();
-            mask.Resize(64, 64, Image.Interpolation.Bilinear);
-            _pickMasks.Add(item.CategoryId, mask);
-        }
-
-        float imageSize = item.CategoryId switch
-        {
-            "mug" => 0.62f,
-            "folder" => 0.70f,
-            "notebook" or "pen" => 0.72f,
-            _ => 0.78f
-        };
-        body.SetArt(texture, mask, imageSize);
+        body.SetModel(model);
         if (coveredItem is null)
         {
-            var shadow = new Sprite3D
+            // A soft contact shadow keeps thin items grounded between shadow-map texels.
+            Vector3 bounds = model.Bounds.Size;
+            body.AddChild(new MeshInstance3D
             {
-                Name = "ContactShadow",
-                Texture = _contactShadow,
-                PixelSize = imageSize / _contactShadow.Width
-            };
-            body.AddChild(shadow);
-            shadow.GlobalRotation = new Vector3(-Mathf.Pi / 2.0f, 0.0f, 0.0f);
-            shadow.Scale = new Vector3(1.0f, 0.58f, 1.0f);
-            shadow.GlobalPosition = body.GlobalPosition + new Vector3(0.0f, 0.005f - ItemHeightAboveStep, 0.0f);
+                Name = "TableContact",
+                Mesh = new PlaneMesh { Size = new Vector2(bounds.X * 1.24f, bounds.Z * 1.19f) },
+                Position = new Vector3(model.Bounds.GetCenter().X, 0.003f, model.Bounds.GetCenter().Z),
+                MaterialOverride = _contactMaterial,
+                CastShadow = GeometryInstance3D.ShadowCastingSetting.Off
+            });
         }
 
         return body;

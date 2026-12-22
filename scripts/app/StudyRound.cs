@@ -12,7 +12,7 @@ namespace TidyRoom.App;
 /// </summary>
 public partial class StudyRound : Node
 {
-    private const float TutorialFocusRadius = 0.53f;
+    private const float SpotlightPadding = 10.0f;
 
     private readonly TrayInventory _tray = new();
     private readonly Queue<Vector2> _pendingPicks = new();
@@ -78,10 +78,8 @@ public partial class StudyRound : Node
     {
         if (_guidedItem is { } target)
         {
-            Vector3 position = target.GlobalPosition;
-            Vector2 center = _camera.UnprojectPosition(position);
-            Vector2 edge = _camera.UnprojectPosition(position + _camera.GlobalBasis.X * TutorialFocusRadius);
-            _orderPanel.FocusTutorial(center, center.DistanceTo(edge));
+            Vector2 center = _camera.UnprojectPosition(target.FocusPosition);
+            _orderPanel.FocusTutorial(center, target.GetFocusRadius(_camera, center) + SpotlightPadding);
         }
     }
 
@@ -94,7 +92,7 @@ public partial class StudyRound : Node
         _orderPanel.ClearFlights();
 
         _orders = new OrderQueue(CurrentLevel.Orders);
-        _room.ResetItems(CurrentLevel.Rows, _camera);
+        _room.ResetItems(CurrentLevel.Rows);
         UpdateHud();
         ShowTutorialStep();
         _playing = true;
@@ -109,7 +107,7 @@ public partial class StudyRound : Node
         }
 
         TrayItem item = target.Item;
-        Vector2 from = _camera.UnprojectPosition(target.GlobalPosition);
+        Vector2 from = _camera.UnprojectPosition(target.FocusPosition);
         int orderSlot = _orders.FindSlot(item.CategoryId);
         if (orderSlot >= 0)
         {

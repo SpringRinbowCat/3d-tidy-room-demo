@@ -22,7 +22,6 @@ public partial class GameRoot : Node3D
         ItemImageCatalog itemImages = ItemImageCatalog.CreateDefault();
 
         var room = new StudyRoom();
-        room.ConfigureItemImages(itemImages);
         AddChild(room);
 
         var trayPanel = new TrayPanel();
