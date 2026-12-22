@@ -8,7 +8,7 @@ using TidyRoom.World;
 namespace TidyRoom.App;
 
 /// <summary>
-/// Runs the home transition and study room rounds.
+/// Runs the home transition, tutorial restoration, and study room rounds.
 /// </summary>
 public partial class StudyRound : Node
 {
@@ -24,6 +24,7 @@ public partial class StudyRound : Node
     private OrderPanel _orderPanel = null!;
     private HomePanel _home = null!;
     private ItemImageCatalog _itemImages = null!;
+    private StudyProgress _progress = null!;
     private OrderQueue _orders = null!;
     private float _playingCameraSize;
     private int _levelIndex;
@@ -42,8 +43,17 @@ public partial class StudyRound : Node
         _home = home;
         _itemImages = itemImages;
         _playingCameraSize = camera.Size;
+        _progress = StudyProgress.Load();
+
         _home.PlayRequested += StartFromHome;
-        StartTutorial();
+        if (_progress.TutorialCompleted)
+        {
+            ShowHome();
+        }
+        else
+        {
+            StartTutorial();
+        }
     }
 
     public override void _ExitTree()
@@ -106,7 +116,7 @@ public partial class StudyRound : Node
         _orderPanel.Hide();
         _trayPanel.Hide();
         _camera.Size = _playingCameraSize / HomeZoom;
-        _home.ShowLevel(1);
+        _home.ShowLevel(_progress.LevelIndex);
     }
 
     private void StartFromHome()
@@ -115,7 +125,7 @@ public partial class StudyRound : Node
         var zoom = CreateTween();
         zoom.TweenProperty(_camera, "size", _playingCameraSize, 0.36)
             .SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.Out);
-        zoom.TweenCallback(Callable.From(() => StartChallenge(1)));
+        zoom.TweenCallback(Callable.From(() => StartChallenge(_progress.LevelIndex)));
     }
 
     private void StartChallenge(int index)
@@ -133,7 +143,34 @@ public partial class StudyRound : Node
         _home.Hide();
         PrepareRound(0);
         _room.ResetItems(CurrentLevel.Rows);
+        if (!RestoreTutorial())
+        {
+            // The recorded layout may come from an older version of the tutorial.
+            _progress.TutorialPickups.Clear();
+            _progress.Save();
+            PrepareRound(0);
+            _room.ResetItems(CurrentLevel.Rows);
+        }
+
         BeginPicking();
+    }
+
+    private bool RestoreTutorial()
+    {
+        foreach (string id in _progress.TutorialPickups)
+        {
+            if (_room.FindItem(id) is not { } item ||
+                (_guidedPickupIndex < CurrentLevel.GuidedPickups.Count &&
+                    CurrentLevel.GuidedPickups[_guidedPickupIndex].Item.ItemId != id) ||
+                !TryCollect(item, animate: false) || _tray.IsFull)
+            {
+                return false;
+            }
+
+            AdvanceTutorialStep();
+        }
+
+        return !_orders.IsComplete;
     }
 
     private void PrepareRound(int index)
@@ -176,6 +213,20 @@ public partial class StudyRound : Node
         ShowTutorialStep();
 
         bool cleared = _orders.IsComplete;
+        if (CurrentLevel.IsTutorial)
+        {
+            if (cleared)
+            {
+                _progress.TutorialCompleted = true;
+                _progress.TutorialPickups.Clear();
+            }
+            else
+            {
+                _progress.TutorialPickups.Add(target.Item.ItemId);
+            }
+
+            _progress.Save();
+        }
 
         if (cleared || _tray.IsFull)
         {
@@ -291,6 +342,8 @@ public partial class StudyRound : Node
             }
             else
             {
+                _progress.TutorialPickups.Clear();
+                _progress.Save();
                 _orderPanel.ShowResult("暂存格已满", "重新开始", StartTutorial);
             }
 
@@ -298,6 +351,11 @@ public partial class StudyRound : Node
         }
 
         int currentLevel = _levelIndex;
+        if (cleared && currentLevel + 1 < StudyLevel.Sequence.Count)
+        {
+            _progress.LevelIndex = currentLevel + 1;
+            _progress.Save();
+        }
 
         _orderPanel.ShowResult(
             cleared ? "书房整理完成" : "暂存格已满",
