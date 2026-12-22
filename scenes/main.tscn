@@ -8,10 +8,11 @@
 script = ExtResource("game")
 
 [node name="Camera3D" type="Camera3D" parent="."]
-transform = Transform3D(0.9202657, -0.20520702, 0.33316836, 0, 0.8514526, 0.52443165, -0.3912941, -0.48261648, 0.78356254, 5.28098, 9.993842, 12.420082)
-projection = 1
+transform = Transform3D(0.9202657, -0.20520702, 0.33316836, 0, 0.8514526, 0.52443165, -0.3912941, -0.48261648, 0.78356254, 30.81867, 50.19206, 72.48094)
 current = true
-size = 12.95
+fov = 8.0
+near = 78.0
+far = 108.0
 
 [node name="RoomStage" type="Node3D" parent="."]
 script = ExtResource("stage")

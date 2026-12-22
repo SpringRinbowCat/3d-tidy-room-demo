@@ -5,16 +5,18 @@ namespace TidyRoom.App;
 /// <summary>
 /// Handles taps and camera gestures that start in the play area.
 /// </summary>
-internal sealed class StudyCameraControls(Camera3D camera)
+internal sealed class StudyCameraControls
 {
     private const float DragThreshold = 9.0f;
     private const float PinchMinimumDistance = 12.0f;
     private const float WheelZoomStep = 1.12f;
     private const double ReturnDuration = 0.20;
 
-    private readonly Vector3 _defaultPosition = camera.GlobalPosition;
-    private readonly float _defaultSize = camera.Size;
-    private readonly float _referenceAspect = AspectRatio(camera.GetWindow().ContentScaleSize);
+    private readonly Camera3D _camera;
+    private readonly Vector3 _defaultPosition;
+    private readonly float _projectionDepth;
+    private readonly float _defaultSize;
+    private readonly float _referenceAspect;
     private readonly Dictionary<int, Vector2> _touches = new();
     private float _viewportAspect = 1.0f;
     private float _projectionScale = 1.0f;
@@ -26,14 +28,25 @@ internal sealed class StudyCameraControls(Camera3D camera)
     private bool _mouseDragged;
     private Tween? _returnTween;
 
-    public float ViewSize { get; private set; } = camera.Size;
+    public StudyCameraControls(Camera3D camera)
+    {
+        _camera = camera;
+        _defaultPosition = camera.GlobalPosition;
+        _referenceAspect = AspectRatio(camera.GetWindow().ContentScaleSize);
+        // Keep zoom and pan in world units on a camera-facing plane through the room origin.
+        _projectionDepth = -camera.ToLocal(Vector3.Zero).Z;
+        _defaultSize = 2f * _projectionDepth * Mathf.Tan(Mathf.DegToRad(camera.Fov) * 0.5f);
+        ViewSize = _defaultSize;
+    }
+
+    public float ViewSize { get; private set; }
 
     private bool AtDefaultScaleOrWider =>
         ViewSize >= _defaultSize || Mathf.IsEqualApprox(ViewSize, _defaultSize);
 
     public void ResizeViewport()
     {
-        Vector2 viewportSize = camera.GetViewport().GetVisibleRect().Size;
+        Vector2 viewportSize = _camera.GetViewport().GetVisibleRect().Size;
         if (viewportSize.X <= 0.0f || viewportSize.Y <= 0.0f)
         {
             return;
@@ -48,14 +61,14 @@ internal sealed class StudyCameraControls(Camera3D camera)
     public void SetViewSize(float size)
     {
         ViewSize = size;
-        camera.Size = size * _projectionScale;
+        _camera.Fov = Mathf.RadToDeg(2f * Mathf.Atan(size * _projectionScale / (2f * _projectionDepth)));
     }
 
     public void ResetView(float zoom = 1.0f)
     {
         ClearPointers();
         StopReturn();
-        camera.GlobalPosition = _defaultPosition;
+        _camera.GlobalPosition = _defaultPosition;
         SetViewSize(_defaultSize / zoom);
     }
 
@@ -196,40 +209,38 @@ internal sealed class StudyCameraControls(Camera3D camera)
 
     private void MoveView(Vector2 previous, Vector2 current, float? sizeScale = null)
     {
-        // Orthographic projection preserves the pointed-at part of the room while the gesture moves.
-        const float projectionDepth = 1.0f;
-        Vector3 anchor = camera.ProjectPosition(previous, projectionDepth);
+        Vector3 anchor = _camera.ProjectPosition(previous, _projectionDepth);
         if (sizeScale is { } scale)
         {
             SetViewSize(Mathf.Clamp(ViewSize * scale, _defaultSize * 0.5f, _defaultSize * 1.15f));
             if (AtDefaultScaleOrWider)
             {
-                camera.GlobalPosition = _defaultPosition;
+                _camera.GlobalPosition = _defaultPosition;
                 return;
             }
         }
 
-        Vector3 desiredPosition = camera.GlobalPosition + anchor - camera.ProjectPosition(current, projectionDepth);
+        Vector3 desiredPosition = _camera.GlobalPosition + anchor - _camera.ProjectPosition(current, _projectionDepth);
         Vector3 offset = desiredPosition - _defaultPosition;
-        Basis basis = camera.GlobalBasis;
+        Basis basis = _camera.GlobalBasis;
         float extraTravel = Mathf.Max(0.0f, _defaultSize - ViewSize) * _projectionScale * 0.5f;
         float limitX = 1.6f + extraTravel * _viewportAspect;
         float limitY = 1.25f + extraTravel;
         float x = Mathf.Clamp(offset.Dot(basis.X), -limitX, limitX);
         float y = Mathf.Clamp(offset.Dot(basis.Y), -limitY, limitY);
-        camera.GlobalPosition = _defaultPosition + basis.X * x + basis.Y * y;
+        _camera.GlobalPosition = _defaultPosition + basis.X * x + basis.Y * y;
     }
 
     private void ReturnToCenter()
     {
-        if (!AtDefaultScaleOrWider || camera.GlobalPosition.IsEqualApprox(_defaultPosition))
+        if (!AtDefaultScaleOrWider || _camera.GlobalPosition.IsEqualApprox(_defaultPosition))
         {
             return;
         }
 
         StopReturn();
-        _returnTween = camera.CreateTween();
-        _returnTween.TweenProperty(camera, "global_position", _defaultPosition, ReturnDuration)
+        _returnTween = _camera.CreateTween();
+        _returnTween.TweenProperty(_camera, "global_position", _defaultPosition, ReturnDuration)
             .SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.Out);
     }
 
