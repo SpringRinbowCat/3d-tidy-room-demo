@@ -17,6 +17,7 @@ public partial class SettingsPanel : CanvasLayer
     private Button _gear = null!;
     private ColorRect _overlay = null!;
     private CenterContainer _dialogCenter = null!;
+    private VictoryFireworks _fireworks = null!;
     private PanelContainer _dialog = null!;
     private PanelContainer _choiceDialog = null!;
     private Label _choiceTitle = null!;
@@ -96,7 +97,7 @@ public partial class SettingsPanel : CanvasLayer
         ShowGear();
     }
 
-    public void ShowRoundResult(string title, string primary, Action onPrimary, Action? returnHome = null)
+    public void ShowRoundResult(bool cleared, string title, string primary, Action onPrimary, Action? returnHome = null)
     {
         _gear.Hide();
         Show();
@@ -112,6 +113,10 @@ public partial class SettingsPanel : CanvasLayer
                 returnHome?.Invoke();
             }
         }, hideFocus: true);
+        if (cleared)
+        {
+            _fireworks.Play();
+        }
     }
 
     private void ShowGear()
@@ -167,6 +172,10 @@ public partial class SettingsPanel : CanvasLayer
         };
         AddChild(_overlay);
         _overlay.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+
+        _fireworks = new VictoryFireworks { Name = "VictoryFireworks", MouseFilter = Control.MouseFilterEnum.Ignore };
+        _overlay.AddChild(_fireworks);
+        _fireworks.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
 
         _dialogCenter = new CenterContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
         _overlay.AddChild(_dialogCenter);
@@ -350,6 +359,7 @@ public partial class SettingsPanel : CanvasLayer
         bool hideFocus = focus is null || !focus.HasFocus(ignoreHiddenFocus: true);
         _dialogAnimation?.Kill();
         _dialogAnimation = null;
+        _fireworks.Stop();
         _overlay.Hide();
         _roundResult = false;
         _onChoice = null;

@@ -684,7 +684,7 @@ public partial class StudyRound : Node
     private void ShowResult(bool cleared, string title, string button, Action action, Action? returnHome = null)
     {
         _audio.Play(cleared ? StudySound.RoundCleared : StudySound.RoundEnded);
-        _settings.ShowRoundResult(title, button, action, returnHome);
+        _settings.ShowRoundResult(cleared, title, button, action, returnHome);
     }
 
     private void UpdateHud(bool animateTray = false)
