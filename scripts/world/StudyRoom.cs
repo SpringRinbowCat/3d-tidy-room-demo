@@ -286,12 +286,10 @@ public partial class StudyRoom : Node3D
 
     public RoomItem? FindItem(string itemId) => _items.GetNodeOrNull<RoomItem>($"Item_{itemId}");
 
-    public RoomItem? PickItem(Camera3D camera, Vector2 position)
+    public RoomItem? PickItem(Vector3 start, Vector3 end)
     {
-        Vector3 origin = camera.ProjectRayOrigin(position);
-        Vector3 direction = camera.ProjectRayNormal(position);
-        using PhysicsRayQueryParameters3D ray = PhysicsRayQueryParameters3D.Create(origin, origin + direction * camera.Far);
-        var hit = camera.GetWorld3D().DirectSpaceState.IntersectRay(ray);
+        using PhysicsRayQueryParameters3D ray = PhysicsRayQueryParameters3D.Create(start, end);
+        var hit = GetWorld3D().DirectSpaceState.IntersectRay(ray);
         return hit.TryGetValue("collider", out Variant collider) && collider.AsGodotObject() is RoomItem item && item.IsInsideTree()
             ? item
             : null;

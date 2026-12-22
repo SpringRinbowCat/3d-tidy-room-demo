@@ -16,9 +16,10 @@ public partial class StudyRound : Node
     private const float HomeZoom = 0.85f;
 
     private readonly TrayInventory _tray = new();
-    private readonly Queue<Vector2> _pendingPicks = new();
+    private readonly Queue<(Vector3 Start, Vector3 End)> _pendingPicks = new();
 
     private Camera3D _camera = null!;
+    private StudyCameraControls _cameraControls = null!;
     private StudyRoom _room = null!;
     private TrayPanel _trayPanel = null!;
     private OrderPanel _orderPanel = null!;
@@ -38,6 +39,7 @@ public partial class StudyRound : Node
     public void Start(Camera3D camera, StudyRoom room, TrayPanel trayPanel, OrderPanel orderPanel, HomePanel home, SettingsPanel settings, ItemImageCatalog itemImages)
     {
         _camera = camera;
+        _cameraControls = new StudyCameraControls(camera);
         _room = room;
         _trayPanel = trayPanel;
         _orderPanel = orderPanel;
@@ -68,35 +70,52 @@ public partial class StudyRound : Node
         }
     }
 
-    public override void _UnhandledInput(InputEvent @event)
+    public override void _Input(InputEvent @event)
     {
-        if (!_playing || _settings.IsOpen || @event.Device == InputEvent.DeviceIdEmulation)
+        if (CanControl(@event) && _cameraControls.Continue(@event, out Vector2? tap))
         {
-            return;
-        }
+            if (tap is { } point)
+            {
+                Vector3 start = _camera.ProjectRayOrigin(point);
+                _pendingPicks.Enqueue((start, start + _camera.ProjectRayNormal(point) * _camera.Far));
+            }
 
-        switch (@event)
-        {
-            case InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true } mouse:
-                _pendingPicks.Enqueue(mouse.Position);
-                break;
-            case InputEventScreenTouch { Index: 0, Pressed: true } touch:
-                _pendingPicks.Enqueue(touch.Position);
-                break;
+            GetViewport().SetInputAsHandled();
         }
     }
+
+    public override void _UnhandledInput(InputEvent @event)
+    {
+        if (CanControl(@event) && _cameraControls.Begin(@event))
+        {
+            GetViewport().SetInputAsHandled();
+        }
+    }
+
+    public override void _Notification(int what)
+    {
+        if (what == NotificationApplicationFocusOut)
+        {
+            _cameraControls?.CancelGesture();
+            _pendingPicks.Clear();
+        }
+    }
+
+    private bool CanControl(InputEvent input) =>
+        _playing && !_settings.IsOpen && input.Device != InputEvent.DeviceIdEmulation;
 
     public override void _PhysicsProcess(double delta)
     {
         if (_settings.IsOpen)
         {
+            _cameraControls.CancelGesture();
             _pendingPicks.Clear();
             return;
         }
 
-        while (_playing && _pendingPicks.TryDequeue(out Vector2 position))
+        while (_playing && _pendingPicks.TryDequeue(out var ray))
         {
-            RoomItem? item = _room.PickItem(_camera, position);
+            RoomItem? item = _room.PickItem(ray.Start, ray.End);
             if (_guidedItem is { } guided && item != guided)
             {
                 guided.Highlight();
@@ -125,7 +144,7 @@ public partial class StudyRound : Node
         _orderPanel.ClearFlights();
         _orderPanel.Hide();
         _trayPanel.Hide();
-        _camera.Size = _playingCameraSize / HomeZoom;
+        _cameraControls.ResetView(HomeZoom);
         _home.ShowLevel(_progress.LevelIndex);
         _settings.ShowOnHome();
     }
@@ -200,6 +219,7 @@ public partial class StudyRound : Node
     private void PrepareRound(int index)
     {
         StopPicking();
+        _cameraControls.ResetView();
         _levelIndex = index;
         _guidedPickupIndex = 0;
         _tray.Clear();
@@ -221,6 +241,7 @@ public partial class StudyRound : Node
     {
         _playing = false;
         _settings.Hide();
+        _cameraControls.CancelGesture();
         _pendingPicks.Clear();
         _guidedItem = null;
         _orderPanel.ClearTutorialFocus();
