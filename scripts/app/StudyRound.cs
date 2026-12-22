@@ -552,23 +552,12 @@ public partial class StudyRound : Node
 
     private bool TryCollect(RoomItem target, bool animate)
     {
-        if (target.BlockedBy is { } blocker)
-        {
-            if (animate)
-            {
-                blocker.Highlight();
-                _audio.Play(StudySound.Blocked);
-            }
-
-            return false;
-        }
-
         TrayItem item = target.Item;
         Vector2 from = animate ? _camera.UnprojectPosition(target.FocusPosition) : Vector2.Zero;
         int orderSlot = _orders.FindSlot(item.CategoryId);
         if (orderSlot >= 0)
         {
-            _room.RemoveItem(target);
+            _room.RemoveItem(target, animate);
             bool orderCompleted = Deliver(from, orderSlot, animate);
             if (orderCompleted)
             {
@@ -583,7 +572,7 @@ public partial class StudyRound : Node
             return false;
         }
 
-        _room.RemoveItem(target);
+        _room.RemoveItem(target, animate);
         if (animate)
         {
             _trayPresentation.Add(item);

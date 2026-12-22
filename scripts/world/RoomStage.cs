@@ -13,6 +13,7 @@ public enum RoomTheme { Study = 0, Bedroom = 1 }
 /// </summary>
 public partial class RoomStage : Node3D
 {
+    private const uint PickupLayer = 1u << 1;
     private readonly Dictionary<string, RoomItem> _pickups = new(StringComparer.Ordinal);
     private Node3D _level = null!;
     private Node3D _items = null!;
@@ -79,6 +80,11 @@ public partial class RoomStage : Node3D
             item.Activate(new TrayItem(item.ItemId, item.CategoryId, order.DisplayName), arrival);
         }
 
+        foreach (RoomItem item in _pickups.Values)
+        {
+            item.BindSupport();
+        }
+
         _items.ProcessMode = ProcessModeEnum.Inherit;
         _items.Show();
     }
@@ -87,20 +93,16 @@ public partial class RoomStage : Node3D
 
     internal RoomItem? PickItem(Vector3 start, Vector3 end)
     {
-        using PhysicsRayQueryParameters3D ray = PhysicsRayQueryParameters3D.Create(start, end);
+        using PhysicsRayQueryParameters3D ray = PhysicsRayQueryParameters3D.Create(start, end, PickupLayer);
         var hit = GetWorld3D().DirectSpaceState.IntersectRay(ray);
         return hit.TryGetValue("collider", out Variant collider) && collider.AsGodotObject() is RoomItem item && item.IsInsideTree()
             ? item
             : null;
     }
 
-    internal void RemoveItem(RoomItem item)
+    internal void RemoveItem(RoomItem item, bool animate)
     {
-        if (item.CoveredItem is { } covered)
-        {
-            covered.BlockedBy = null;
-        }
-
+        item.ReleaseSupport(animate);
         _pickups.Remove(item.ItemId);
         _items.RemoveChild(item);
         item.QueueFree();

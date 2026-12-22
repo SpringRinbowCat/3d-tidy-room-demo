@@ -41,6 +41,7 @@ _surfaces = [{
 size = Vector2(1.1656001, 0.9639)
 
 [node name="Pillow" type="StaticBody3D" unique_id=892331894]
+collision_layer = 2
 script = ExtResource("item")
 CategoryId = "pillow"
 

@@ -29,6 +29,11 @@ window/stretch/aspect.windows="expand"
 
 project/assembly_name="3D Tidy Room"
 
+[layer_names]
+
+3d_physics/layer_1="Furniture"
+3d_physics/layer_2="Pickups"
+
 [rendering]
 
 renderer/rendering_method="gl_compatibility"

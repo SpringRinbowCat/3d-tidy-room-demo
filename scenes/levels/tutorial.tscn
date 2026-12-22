@@ -46,22 +46,22 @@ transform = Transform3D(0.99026807, 0, -0.1391731, 0, 1, 0, 0.1391731, 0, 0.9902
 ItemId = "book_7"
 ArrivalDelay = 0
 
-[node name="Item_folder_7_top" parent="RoomItems" node_paths=PackedStringArray("CoveredItem") instance=ExtResource("folder")]
+[node name="Item_folder_7_top" parent="RoomItems" node_paths=PackedStringArray("Support") instance=ExtResource("folder")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.725, 1.79951, -1.245)
 ItemId = "folder_7_top"
 ArrivalDelay = 0
-CoveredItem = NodePath("../Item_book_7")
+Support = NodePath("../Item_book_7")
 
 [node name="Item_folder_8" parent="RoomItems" instance=ExtResource("folder")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.61, 1.66, -1.19)
 ItemId = "folder_8"
 ArrivalDelay = 0.025
 
-[node name="Item_mug_8_top" parent="RoomItems" node_paths=PackedStringArray("CoveredItem") instance=ExtResource("mug")]
+[node name="Item_mug_8_top" parent="RoomItems" node_paths=PackedStringArray("Support") instance=ExtResource("mug")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.505, 1.7175, -1.115)
 ItemId = "mug_8_top"
 ArrivalDelay = 0.025
-CoveredItem = NodePath("../Item_folder_8")
+Support = NodePath("../Item_folder_8")
 
 [node name="Item_folder_9" parent="RoomItems" instance=ExtResource("folder")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.61, 1.66, -1.32)

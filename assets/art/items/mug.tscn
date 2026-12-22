@@ -47,6 +47,7 @@ ring_segments = 10
 size = Vector2(0.58404, 0.39032003)
 
 [node name="Mug" type="StaticBody3D" unique_id=1889805208]
+collision_layer = 2
 script = ExtResource("item")
 CategoryId = "mug"
 

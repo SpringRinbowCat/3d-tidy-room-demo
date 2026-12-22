@@ -89,6 +89,7 @@ _surfaces = [{
 size = Vector2(0.77872, 0.79730004)
 
 [node name="Slippers" type="StaticBody3D" unique_id=530209093]
+collision_layer = 2
 script = ExtResource("item")
 CategoryId = "slippers"
 

@@ -79,6 +79,7 @@ _surfaces = [{
 size = Vector2(0.74648, 0.9401001)
 
 [node name="Book" type="StaticBody3D" unique_id=1155473666]
+collision_layer = 2
 script = ExtResource("item")
 CategoryId = "book"
 

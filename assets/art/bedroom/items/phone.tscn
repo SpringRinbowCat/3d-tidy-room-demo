@@ -57,6 +57,7 @@ _surfaces = [{
 size = Vector2(0.49599996, 0.79730004)
 
 [node name="Phone" type="StaticBody3D" unique_id=1342420291]
+collision_layer = 2
 script = ExtResource("item")
 CategoryId = "phone"
 

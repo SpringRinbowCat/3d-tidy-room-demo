@@ -93,6 +93,7 @@ _surfaces = [{
 size = Vector2(0.68425906, 0.289064)
 
 [node name="Clock" type="StaticBody3D" unique_id=951859152]
+collision_layer = 2
 script = ExtResource("item")
 CategoryId = "clock"
 

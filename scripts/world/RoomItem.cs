@@ -11,6 +11,10 @@ public partial class RoomItem : StaticBody3D
     private Node3D _model = null!;
     private Aabb _bounds;
     private Tween? _highlight;
+    private RoomItem? _above;
+    private Tween? _fall;
+    private float _landingY;
+    private Aabb _collisionBounds;
 
     /// <summary>Stable per-level identifier used by checkpoints and tutorial steps.</summary>
     [Export] public string ItemId { get; set; } = "";
@@ -21,11 +25,10 @@ public partial class RoomItem : StaticBody3D
     /// <summary>Time in seconds before this item starts to drop into the level.</summary>
     [Export] public float ArrivalDelay { get; set; }
 
-    /// <summary>The lower pickup that is inaccessible until this one is taken.</summary>
-    [Export] public RoomItem? CoveredItem { get; set; }
+    /// <summary>Immediate physical support, independent of which surfaces can be picked.</summary>
+    [Export] public RoomItem? Support { get; set; }
 
     public TrayItem Item { get; private set; } = null!;
-    public RoomItem? BlockedBy { get; internal set; }
 
     public Vector3 FocusPosition => _model.ToGlobal(_bounds.GetCenter());
 
@@ -33,26 +36,107 @@ public partial class RoomItem : StaticBody3D
     {
         Item = item;
         _model = GetNode<Node3D>("ItemModel");
-        _bounds = _model.GetChildren().OfType<MeshInstance3D>()
-            .Select(mesh => mesh.Transform * mesh.GetAabb())
-            .Aggregate((bounds, part) => bounds.Merge(part));
-
-        if (CoveredItem is { } lower)
-        {
-            if (lower.GetParent() != GetParent() || lower == this || lower.BlockedBy != null || lower.CoveredItem != null)
-            {
-                throw new InvalidOperationException($"Invalid two-item stack at '{GetPath()}'.");
-            }
-            lower.BlockedBy = this;
-        }
+        MeasureCollision();
+        _landingY = Position.Y;
 
         // Only the bottom item casts a contact shadow on the furniture.
         var contact = GetNode<MeshInstance3D>("TableContact");
-        contact.Visible = CoveredItem is null;
+        contact.Visible = Support is null;
         if (arrival != null)
         {
             AnimateArrival(arrival, contact.Visible ? contact : null);
         }
+    }
+
+    private void MeasureCollision()
+    {
+        var collision = GetNode<CollisionShape3D>("Collision");
+        if (collision.Shape is not ConcavePolygonShape3D shape || shape.GetFaces() is not { Length: > 0 } vertices)
+        {
+            throw new InvalidOperationException($"Missing pickup collision mesh at '{GetPath()}'.");
+        }
+
+        // Transform the actual vertices so a tilted pickup lands on its lowest point.
+        Transform3D local = collision.Transform;
+        Basis basis = Basis;
+        Vector3 first = local * vertices[0];
+        _bounds = new Aabb(first, Vector3.Zero);
+        _collisionBounds = new Aabb(basis * first, Vector3.Zero);
+        foreach (Vector3 vertex in vertices)
+        {
+            Vector3 point = local * vertex;
+            _bounds = _bounds.Expand(point);
+            _collisionBounds = _collisionBounds.Expand(basis * point);
+        }
+    }
+
+    internal void BindSupport()
+    {
+        if (Support is not { } lower)
+        {
+            return;
+        }
+
+        if (lower.GetParent() != GetParent() || lower._above != null || lower.Support?.Support != null
+            || Mathf.Abs(Bottom - lower.Top) > 0.01f || !LandingBounds.Grow(0.01f).Intersects(lower.LandingBounds))
+        {
+            throw new InvalidOperationException($"Invalid pickup support at '{GetPath()}'.");
+        }
+
+        lower._above = this;
+    }
+
+    private float Bottom => _landingY + _collisionBounds.Position.Y;
+    private float Top => _landingY + _collisionBounds.End.Y;
+    private Aabb LandingBounds => new(_collisionBounds.Position + new Vector3(Position.X, _landingY, Position.Z), _collisionBounds.Size);
+
+    internal void ReleaseSupport(bool animate)
+    {
+        _fall?.Kill();
+        if (Support is { } lower)
+        {
+            lower._above = _above;
+        }
+
+        if (_above is null)
+        {
+            return;
+        }
+
+        // Resolve the full stack immediately. A second pickup during the tween
+        // must use the final surface, never an intermediate animation frame.
+        _above.Support = Support;
+        float surface = Support?.Top ?? Bottom;
+        float drop = _above.Position.Y + _above._collisionBounds.Position.Y - surface;
+        float duration = animate && drop > 0 ? Mathf.Clamp(Mathf.Sqrt(2f * drop / 9.8f), 0.12f, 0.32f) : 0f;
+        for (RoomItem? item = _above; item != null; item = item._above)
+        {
+            item.LandOn(surface, duration);
+            surface = item.Top;
+        }
+    }
+
+    private void LandOn(float surface, float duration)
+    {
+        _fall?.Kill();
+        _landingY = surface - _collisionBounds.Position.Y;
+        if (duration == 0)
+        {
+            FinishLanding();
+            return;
+        }
+
+        _fall = CreateTween();
+        _fall.TweenProperty(this, "position:y", _landingY, duration)
+            .SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.In);
+        _fall.TweenCallback(Callable.From(FinishLanding));
+    }
+
+    private void FinishLanding()
+    {
+        Position = new Vector3(Position.X, _landingY, Position.Z);
+        GetNode<MeshInstance3D>("TableContact").Visible = Support is null;
+        _fall = null;
     }
 
     public float GetFocusRadius(Camera3D camera, Vector2 center)

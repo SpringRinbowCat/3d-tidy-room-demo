@@ -71,6 +71,7 @@ ring_segments = 12
 size = Vector2(0.9424, 0.79968005)
 
 [node name="Shirt" type="StaticBody3D" unique_id=354189458]
+collision_layer = 2
 script = ExtResource("item")
 CategoryId = "shirt"
 
