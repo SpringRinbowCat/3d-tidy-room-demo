@@ -455,7 +455,21 @@ _surfaces = [{
 }]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_j37er"]
-size = Vector3(8, 0.26, 1.52)
+size = Vector3(5.2, 0.26, 2.318)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_seat"]
+size = Vector3(1.44, 0.2, 1.353)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_backrest"]
+size = Vector3(1.415, 0.52, 0.217)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_sideboard"]
+size = Vector3(3.04, 0.26, 1.733)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_chair"]
+shader = ExtResource("2_0awho")
+shader_parameter/tint = Color(0.344, 0.535, 0.483, 1)
+shader_parameter/finish = 2
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_hqxpa"]
 render_priority = 0
@@ -1293,60 +1307,151 @@ shadow_blur = 1.25
 omni_range = 2.55
 omni_attenuation = 1.25
 
-[node name="Steps" type="Node3D" parent="." unique_id=1162776162]
+[node name="WritingDesk" type="StaticBody3D" parent="."]
+position = Vector3(-0.68, 0.0865, -1.68)
 
-[node name="Front" type="Node3D" parent="Steps" unique_id=237494181]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1.5)
-
-[node name="Surface" type="MeshInstance3D" parent="Steps/Front" unique_id=1599567597]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.32999998, 0)
+[node name="Top" type="MeshInstance3D" parent="WritingDesk"]
+position = Vector3(0, 1.5435, 0)
+scale = Vector3(0.65, 1, 1.525)
 material_override = SubResource("ShaderMaterial_4fwrf")
 mesh = SubResource("ArrayMesh_lil1b")
 
-[node name="Body" type="StaticBody3D" parent="Steps/Front/Surface" unique_id=649630437]
-
-[node name="Collision" type="CollisionShape3D" parent="Steps/Front/Surface/Body" unique_id=631233240]
+[node name="TopCollision" type="CollisionShape3D" parent="WritingDesk"]
+position = Vector3(0, 1.5435, 0)
 shape = SubResource("BoxShape3D_j37er")
 
-[node name="Support" type="MeshInstance3D" parent="Steps/Front" unique_id=1407539993]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.15249997, 0)
-material_override = SubResource("ShaderMaterial_hqxpa")
-mesh = SubResource("ArrayMesh_bjf3p")
+[node name="DrawerUnit" type="MeshInstance3D" parent="WritingDesk"]
+position = Vector3(-1.8, 0.70675, 0)
+scale = Vector3(0.16, 1.06, 1.63)
+material_override = SubResource("ShaderMaterial_2u4d0")
+mesh = SubResource("ArrayMesh_cd56p")
 
-[node name="Middle" type="Node3D" parent="Steps" unique_id=1046085560]
-
-[node name="Surface" type="MeshInstance3D" parent="Steps/Middle" unique_id=1651665268]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.92999995, 0)
+[node name="UpperDrawer" type="MeshInstance3D" parent="WritingDesk"]
+position = Vector3(-1.8, 1.067, 1.006)
+scale = Vector3(0.15, 0.84, 0.092)
 material_override = SubResource("ShaderMaterial_vmkix")
-mesh = SubResource("ArrayMesh_lil1b")
-
-[node name="Body" type="StaticBody3D" parent="Steps/Middle/Surface" unique_id=2066870591]
-
-[node name="Collision" type="CollisionShape3D" parent="Steps/Middle/Surface/Body" unique_id=1050483678]
-shape = SubResource("BoxShape3D_j37er")
-
-[node name="Support" type="MeshInstance3D" parent="Steps/Middle" unique_id=1316318656]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4525, 0)
-material_override = SubResource("ShaderMaterial_hqxpa")
 mesh = SubResource("ArrayMesh_lyknv")
 
-[node name="Back" type="Node3D" parent="Steps" unique_id=983279694]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1.5)
+[node name="LowerDrawer" type="MeshInstance3D" parent="WritingDesk"]
+position = Vector3(-1.8, 0.392, 1.006)
+scale = Vector3(0.15, 0.84, 0.092)
+material_override = SubResource("ShaderMaterial_vmkix")
+mesh = SubResource("ArrayMesh_lyknv")
 
-[node name="Surface" type="MeshInstance3D" parent="Steps/Back" unique_id=1812330305]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.53, 0)
-material_override = SubResource("ShaderMaterial_m1b7t")
+[node name="UpperPull" type="MeshInstance3D" parent="WritingDesk"]
+position = Vector3(-1.8, 1.067, 1.101)
+scale = Vector3(0.052, 0.76, 0.088)
+material_override = SubResource("ShaderMaterial_2u4d0")
+mesh = SubResource("ArrayMesh_bjf3p")
+
+[node name="LowerPull" type="MeshInstance3D" parent="WritingDesk"]
+position = Vector3(-1.8, 0.392, 1.101)
+scale = Vector3(0.052, 0.76, 0.088)
+material_override = SubResource("ShaderMaterial_2u4d0")
+mesh = SubResource("ArrayMesh_bjf3p")
+
+[node name="Side" type="MeshInstance3D" parent="WritingDesk"]
+position = Vector3(2.31, 0.70675, 0)
+scale = Vector3(0.92, 0.397, 2.85)
+material_override = SubResource("ShaderMaterial_kuraa")
+mesh = SubResource("ArrayMesh_arduk")
+
+[node name="Apron" type="MeshInstance3D" parent="WritingDesk"]
+position = Vector3(0.51, 1.156, -0.94)
+scale = Vector3(0.45, 0.72, 0.114)
+material_override = SubResource("ShaderMaterial_kuraa")
+mesh = SubResource("ArrayMesh_lyknv")
+
+[node name="DeskChair" type="StaticBody3D" parent="."]
+position = Vector3(0.12, 0.0865, 0.63)
+rotation = Vector3(0, -0.43, 0)
+
+[node name="Seat" type="MeshInstance3D" parent="DeskChair"]
+position = Vector3(0, 0.7735, 0)
+scale = Vector3(0.18, 0.76923, 0.89)
 mesh = SubResource("ArrayMesh_lil1b")
+material_override = SubResource("ShaderMaterial_chair")
 
-[node name="Body" type="StaticBody3D" parent="Steps/Back/Surface" unique_id=1503958359]
+[node name="SeatCollision" type="CollisionShape3D" parent="DeskChair"]
+position = Vector3(0, 0.7735, 0)
+shape = SubResource("BoxShape3D_seat")
 
-[node name="Collision" type="CollisionShape3D" parent="Steps/Back/Surface/Body" unique_id=1139547666]
-shape = SubResource("BoxShape3D_j37er")
+[node name="LeftFrontLeg" type="MeshInstance3D" parent="DeskChair"]
+position = Vector3(-0.55, 0.34, -0.51)
+scale = Vector3(0.74, 0.192, 0.196)
+mesh = SubResource("ArrayMesh_arduk")
+material_override = SubResource("ShaderMaterial_kuraa")
 
-[node name="Support" type="MeshInstance3D" parent="Steps/Back" unique_id=693728044]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7525, 0)
-material_override = SubResource("ShaderMaterial_hqxpa")
+[node name="RightFrontLeg" type="MeshInstance3D" parent="DeskChair"]
+position = Vector3(0.55, 0.34, -0.51)
+scale = Vector3(0.74, 0.192, 0.196)
+mesh = SubResource("ArrayMesh_arduk")
+material_override = SubResource("ShaderMaterial_kuraa")
+
+[node name="LeftUpright" type="MeshInstance3D" parent="DeskChair"]
+position = Vector3(-0.55, 0.89, 0.584)
+scale = Vector3(0.74, 0.50, 0.196)
+mesh = SubResource("ArrayMesh_arduk")
+material_override = SubResource("ShaderMaterial_kuraa")
+
+[node name="RightUpright" type="MeshInstance3D" parent="DeskChair"]
+position = Vector3(0.55, 0.89, 0.584)
+scale = Vector3(0.74, 0.50, 0.196)
+mesh = SubResource("ArrayMesh_arduk")
+material_override = SubResource("ShaderMaterial_kuraa")
+
+[node name="Backrest" type="MeshInstance3D" parent="DeskChair"]
+position = Vector3(0, 1.615, 0.594)
+scale = Vector3(0.185, 0.708, 0.178)
+mesh = SubResource("ArrayMesh_lyknv")
+material_override = SubResource("ShaderMaterial_chair")
+
+[node name="BackrestCollision" type="CollisionShape3D" parent="DeskChair"]
+position = Vector3(0, 1.615, 0.594)
+shape = SubResource("BoxShape3D_backrest")
+
+[node name="Sideboard" type="StaticBody3D" parent="."]
+position = Vector3(3.92, -0.039, -3.18)
+
+[node name="Frame" type="MeshInstance3D" parent="Sideboard"]
+position = Vector3(0, 0.6, 0)
+scale = Vector3(0.369, 0.9, 1.29)
 mesh = SubResource("ArrayMesh_cd56p")
+material_override = SubResource("ShaderMaterial_hqxpa")
+
+[node name="Top" type="MeshInstance3D" parent="Sideboard"]
+position = Vector3(0, 1.329, 0)
+scale = Vector3(0.38, 1, 1.14)
+mesh = SubResource("ArrayMesh_lil1b")
+material_override = SubResource("ShaderMaterial_m1b7t")
+
+[node name="TopCollision" type="CollisionShape3D" parent="Sideboard"]
+position = Vector3(0, 1.329, 0)
+shape = SubResource("BoxShape3D_sideboard")
+
+[node name="LeftDoor" type="MeshInstance3D" parent="Sideboard"]
+position = Vector3(-0.687, 0.63, 0.804)
+scale = Vector3(0.173, 0.792, 0.072)
+mesh = SubResource("ArrayMesh_cd56p")
+material_override = SubResource("ShaderMaterial_chair")
+
+[node name="RightDoor" type="MeshInstance3D" parent="Sideboard"]
+position = Vector3(0.687, 0.63, 0.804)
+scale = Vector3(0.173, 0.792, 0.072)
+mesh = SubResource("ArrayMesh_cd56p")
+material_override = SubResource("ShaderMaterial_chair")
+
+[node name="LeftPull" type="MeshInstance3D" parent="Sideboard"]
+position = Vector3(-0.18, 0.75, 0.892)
+scale = Vector3(0.018, 2.04, 0.093)
+mesh = SubResource("ArrayMesh_bjf3p")
+material_override = SubResource("ShaderMaterial_kuraa")
+
+[node name="RightPull" type="MeshInstance3D" parent="Sideboard"]
+position = Vector3(0.18, 0.75, 0.892)
+scale = Vector3(0.018, 2.04, 0.093)
+mesh = SubResource("ArrayMesh_bjf3p")
+material_override = SubResource("ShaderMaterial_kuraa")
 
 [node name="WallArt" type="Node3D" parent="." unique_id=276885856]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.45, 3.36, -4.36)

@@ -14,105 +14,126 @@
 [node name="RoomItems" type="Node3D" parent="."]
 
 [node name="Item_book_1" parent="RoomItems" instance=ExtResource("book")]
-transform = Transform3D(0.99026807, 0, -0.1391731, 0, 1, 0, 0.1391731, 0, 0.99026807, -3.05, 0.46, 1.68)
+position = Vector3(-2.12, 1.76, -1.27)
+rotation = Vector3(0, -0.21, 0)
 ItemId = "book_1"
-ArrivalDelay = 0.46
+ArrivalDelay = 0.12
 
 [node name="Item_folder_1_top" parent="RoomItems" node_paths=PackedStringArray("Support") instance=ExtResource("folder")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.945, 0.59951, 1.755)
+position = Vector3(-2.055, 1.8995, -1.409)
+rotation = Vector3(0, 0.12, 0)
 ItemId = "folder_1_top"
-ArrivalDelay = 0.46
 Support = NodePath("../Item_book_1")
+ArrivalDelay = 0.16
 
 [node name="Item_notebook_2" parent="RoomItems" instance=ExtResource("notebook")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.83, 0.46, 1.81)
+position = Vector3(-3.24, 0.0865, 1.52)
+rotation = Vector3(0, 0.36, 0)
 ItemId = "notebook_2"
-ArrivalDelay = 0.485
+ArrivalDelay = 0.425
 
 [node name="Item_mug_3" parent="RoomItems" instance=ExtResource("mug")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.61, 0.46, 1.68)
+position = Vector3(-2.82, 1.76, -2.38)
+rotation = Vector3(0, -0.68, 0)
 ItemId = "mug_3"
-ArrivalDelay = 0.51
+ArrivalDelay = 0.08
 
 [node name="Item_book_4" parent="RoomItems" instance=ExtResource("book")]
-transform = Transform3D(0.99026807, 0, -0.1391731, 0, 1, 0, 0.1391731, 0, 0.99026807, 0.61, 0.46, 1.81)
+position = Vector3(3.27, 1.42, -3.07)
+rotation = Vector3(0, 0.32, 0)
 ItemId = "book_4"
-ArrivalDelay = 0.535
+ArrivalDelay = 0.03
 
 [node name="Item_mug_4_top" parent="RoomItems" node_paths=PackedStringArray("Support") instance=ExtResource("mug")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.715, 0.59951, 1.885)
+position = Vector3(3.23, 1.5595, -3.21)
+rotation = Vector3(0, 2.85, 0)
 ItemId = "mug_4_top"
-ArrivalDelay = 0.535
 Support = NodePath("../Item_book_4")
+ArrivalDelay = 0.065
 
 [node name="Item_pen_5" parent="RoomItems" instance=ExtResource("pen")]
-transform = Transform3D(0.81915205, 0, -0.57357643, 0, 1, 0, 0.57357643, 0, 0.81915205, 1.83, 0.46, 1.68)
+position = Vector3(-2.53, 0.0865, 2.05)
+rotation = Vector3(0, 0.91, 0)
 ItemId = "pen_5"
-ArrivalDelay = 0.56
+ArrivalDelay = 0.48
 
 [node name="Item_folder_6" parent="RoomItems" instance=ExtResource("folder")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.05, 0.46, 1.81)
+position = Vector3(-3.68, 0.0865, 0.43)
+rotation = Vector3(0, -0.33, 0)
 ItemId = "folder_6"
-ArrivalDelay = 0.585
+ArrivalDelay = 0.365
 
 [node name="Item_notebook_7" parent="RoomItems" instance=ExtResource("notebook")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.05, 1.06, 0.18)
+position = Vector3(0.15, 0.96, 0.43)
+rotation = Vector3(0, 0.14, 0)
 ItemId = "notebook_7"
-ArrivalDelay = 0.23
+ArrivalDelay = 0.33
 
 [node name="Item_book_8" parent="RoomItems" instance=ExtResource("book")]
-transform = Transform3D(0.99026807, 0, -0.1391731, 0, 1, 0, 0.1391731, 0, 0.99026807, -1.83, 1.06, 0.31)
+position = Vector3(2.92, 0.0865, 1.62)
+rotation = Vector3(0, 0.58, 0)
 ItemId = "book_8"
-ArrivalDelay = 0.255
+ArrivalDelay = 0.39
 
 [node name="Item_folder_8_top" parent="RoomItems" node_paths=PackedStringArray("Support") instance=ExtResource("folder")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.725, 1.19951, 0.385)
+position = Vector3(2.79, 0.226, 1.54)
+rotation = Vector3(0, 0.25, 0)
 ItemId = "folder_8_top"
-ArrivalDelay = 0.255
 Support = NodePath("../Item_book_8")
+ArrivalDelay = 0.43
 
 [node name="Item_pen_9" parent="RoomItems" instance=ExtResource("pen")]
-transform = Transform3D(0.81915205, 0, -0.57357643, 0, 1, 0, 0.57357643, 0, 0.81915205, -0.61, 1.06, 0.18)
+position = Vector3(-0.38, 1.76, -1.1)
+rotation = Vector3(0, -1.29, 0)
 ItemId = "pen_9"
-ArrivalDelay = 0.28
+ArrivalDelay = 0.235
 
 [node name="Item_folder_10" parent="RoomItems" instance=ExtResource("folder")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.61, 1.06, 0.31)
+position = Vector3(-0.86, 1.76, -2.15)
+rotation = Vector3(0, 0.47, 0)
 ItemId = "folder_10"
-ArrivalDelay = 0.305
+ArrivalDelay = 0.095
 
 [node name="Item_book_11" parent="RoomItems" instance=ExtResource("book")]
-transform = Transform3D(0.99026807, 0, -0.1391731, 0, 1, 0, 0.1391731, 0, 0.99026807, 1.83, 1.06, 0.18)
+position = Vector3(1.02, 1.76, -1.73)
+rotation = Vector3(0, -0.29, 0)
 ItemId = "book_11"
-ArrivalDelay = 0.33
+ArrivalDelay = 0.165
 
 [node name="Item_mug_11_top" parent="RoomItems" node_paths=PackedStringArray("Support") instance=ExtResource("mug")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.935, 1.19951, 0.255)
+position = Vector3(1, 1.8995, -1.83)
+rotation = Vector3(0, -0.24, 0)
 ItemId = "mug_11_top"
-ArrivalDelay = 0.33
 Support = NodePath("../Item_book_11")
+ArrivalDelay = 0.20
 
 [node name="Item_notebook_12" parent="RoomItems" instance=ExtResource("notebook")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.05, 1.06, 0.31)
+position = Vector3(4.63, 1.42, -3.38)
+rotation = Vector3(0, -0.57, 0)
 ItemId = "notebook_12"
-ArrivalDelay = 0.355
+ArrivalDelay = 0.045
 
 [node name="Item_mug_13" parent="RoomItems" instance=ExtResource("mug")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.83, 1.66, -1.32)
+position = Vector3(-1.41, 0.0865, 1.43)
+rotation = Vector3(0, 2.56, 0)
 ItemId = "mug_13"
-ArrivalDelay = 0
+ArrivalDelay = 0.46
 
-[node name="Item_pen_14" parent="RoomItems" instance=ExtResource("pen")]
-transform = Transform3D(0.81915205, 0, -0.57357643, 0, 1, 0, 0.57357643, 0, 0.81915205, -0.61, 1.66, -1.19)
+[node name="Item_pen_14" parent="RoomItems" node_paths=PackedStringArray("Support") instance=ExtResource("pen")]
+position = Vector3(-2.043, 1.957, -1.438)
+rotation = Vector3(0, 1.62, 0)
 ItemId = "pen_14"
-ArrivalDelay = 0.025
+Support = NodePath("../Item_folder_1_top")
+ArrivalDelay = 0.205
 
 [node name="Item_notebook_15" parent="RoomItems" instance=ExtResource("notebook")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.61, 1.66, -1.32)
+position = Vector3(2.01, 0.0865, -0.14)
+rotation = Vector3(0, -0.37, 0)
 ItemId = "notebook_15"
-ArrivalDelay = 0.05
+ArrivalDelay = 0.285
 
 [node name="Item_pen_16" parent="RoomItems" instance=ExtResource("pen")]
-transform = Transform3D(0.81915205, 0, -0.57357643, 0, 1, 0, 0.57357643, 0, 0.81915205, 1.83, 1.66, -1.19)
+position = Vector3(1.85, 0.0865, 2.24)
+rotation = Vector3(0, 0.34, 0)
 ItemId = "pen_16"
-ArrivalDelay = 0.075
+ArrivalDelay = 0.54

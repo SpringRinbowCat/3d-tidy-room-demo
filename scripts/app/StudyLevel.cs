@@ -40,8 +40,8 @@ internal sealed class StudyLevel
             tutorial:
             [
                 new("book_1", "点击光圈里的课本，把它放进订单箱。"),
-                new("folder_7_top", "移开后排挡住课本的文件夹，它会先进入暂存格。"),
-                new("book_7", "现在可以拾取露出来的课本了。"),
+                new("folder_7_top", "点击书桌上压着课本的文件夹，它会先进入暂存格。"),
+                new("book_7", "收下这本课本。"),
                 new("book_3", "继续收课本，收满后会出现新订单。"),
                 new("book_5", "收下最后一本课本，看看暂存里的文件夹。")
             ]),
