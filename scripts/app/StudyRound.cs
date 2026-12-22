@@ -43,7 +43,7 @@ public partial class StudyRound : Node
     private Camera3D _camera = null!;
     private StudyCameraControls _cameraControls = null!;
     private HomeRoomPreview _homePreview = null!;
-    private StudyRoom _room = null!;
+    private RoomStage _room = null!;
     private TrayPanel _trayPanel = null!;
     private OrderPanel _orderPanel = null!;
     private HomePanel _home = null!;
@@ -63,14 +63,14 @@ public partial class StudyRound : Node
 
     private StudyLevel CurrentLevel { get; set; } = null!;
 
-    public void Start(Camera3D camera, StudyRoom room, TrayPanel trayPanel, OrderPanel orderPanel, HomePanel home,
+    public void Start(Camera3D camera, RoomStage room, TrayPanel trayPanel, OrderPanel orderPanel, HomePanel home,
         SettingsPanel settings, ItemImageCatalog itemImages, StudyAudio audio)
     {
         _camera = camera;
         _cameraControls = new StudyCameraControls(camera);
         GetViewport().SizeChanged += _cameraControls.ResizeViewport;
         _cameraControls.ResizeViewport();
-        _homePreview = new HomeRoomPreview(camera, room);
+        _homePreview = new HomeRoomPreview(camera, room.Interior);
         _room = room;
         _trayPanel = trayPanel;
         _orderPanel = orderPanel;
@@ -191,14 +191,13 @@ public partial class StudyRound : Node
     private void ShowHome()
     {
         StopPicking();
-        _room.ClearItems();
         _tray.Clear();
         ClearCollectionFeedback();
         _orderPanel.Hide();
         _trayPanel.Hide();
         _homePreview.Reset();
         _cameraControls.ResetView(HomeZoom);
-        ShowRoom(StudyLevel.ForNumber(_progress.LevelIndex).Theme);
+        ShowRoom(StudyLevel.ForNumber(_progress.LevelIndex));
         _home.ShowLevel(_progress.LevelIndex);
         _settings.ShowOnHome();
     }
@@ -236,9 +235,7 @@ public partial class StudyRound : Node
 
     private void EnterFromHome(int index, RoundCheckpoint? checkpoint = null)
     {
-        RoomTheme theme = !_progress.TutorialCompleted ? RoomTheme.Study :
-            checkpoint?.Theme ?? StudyLevel.ForNumber(index).Theme;
-        ShowRoom(theme);
+        ShowRoom(checkpoint is null ? StudyLevel.ForNumber(index) : StudyLevel.ForCheckpoint(index, checkpoint.Theme));
         _home.Hide();
         _settings.Hide();
         _homePreview.EndDrag();
@@ -266,7 +263,7 @@ public partial class StudyRound : Node
         PrepareRound(index, level);
         if (checkpoint is not null)
         {
-            _room.ResetItems(CurrentLevel.Rows);
+            _room.ShowItems(CurrentLevel.Orders);
             if (RestoreRound(checkpoint.Pickups))
             {
                 BeginPicking();
@@ -286,7 +283,7 @@ public partial class StudyRound : Node
         _orderPanel.Hide();
         _trayPanel.Hide();
         var arrival = CreateTween().SetParallel();
-        _room.ResetItems(CurrentLevel.Rows, arrival);
+        _room.ShowItems(CurrentLevel.Orders, arrival);
         arrival.Chain().TweenCallback(Callable.From(BeginPicking));
     }
 
@@ -294,7 +291,7 @@ public partial class StudyRound : Node
     {
         _home.Hide();
         PrepareRound(0, StudyLevel.ForNumber(0));
-        _room.ResetItems(CurrentLevel.Rows);
+        _room.ShowItems(CurrentLevel.Orders);
         BeginPicking();
     }
 
@@ -324,7 +321,15 @@ public partial class StudyRound : Node
         StopPicking();
         _homePreview.Reset();
         _cameraControls.ResetView();
-        ShowRoom(level.Theme);
+        ShowRoom(level);
+        foreach (var step in level.GuidedPickups)
+        {
+            if (_room.FindItem(step.ItemId) is null)
+            {
+                throw new InvalidOperationException($"Missing tutorial target '{step.ItemId}' in '{level.ScenePath}'.");
+            }
+        }
+
         _levelIndex = index;
         CurrentLevel = level;
         _guidedPickupIndex = 0;
@@ -334,16 +339,13 @@ public partial class StudyRound : Node
         _orders = new OrderQueue(CurrentLevel.Orders);
     }
 
-    private void ShowRoom(RoomTheme theme)
+    private void ShowRoom(StudyLevel level)
     {
-        if (_room.Theme == theme)
+        if (_room.PrepareLevel(level.ScenePath))
         {
-            return;
+            _homePreview.Reset();
+            _homePreview = new HomeRoomPreview(_camera, _room.Interior);
         }
-
-        _homePreview.Reset();
-        _room.SetTheme(theme);
-        _homePreview = new HomeRoomPreview(_camera, _room);
     }
 
     private void BeginPicking()
@@ -638,7 +640,7 @@ public partial class StudyRound : Node
         if (_guidedPickupIndex < steps.Count)
         {
             StudyLevel.GuidedPickup step = steps[_guidedPickupIndex];
-            _guidedItem = _room.FindItem(step.Item.ItemId);
+            _guidedItem = _room.FindItem(step.ItemId);
             _orderPanel.SetTutorialHint(step.Hint);
             return;
         }

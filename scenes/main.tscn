@@ -1,6 +1,19 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3]
 
-[ext_resource type="Script" path="res://scripts/app/GameRoot.cs" id="1_game_root"]
+[ext_resource type="Script" path="res://scripts/app/GameRoot.cs" id="game"]
+[ext_resource type="Script" path="res://scripts/world/RoomStage.cs" id="stage"]
+[ext_resource type="PackedScene" path="res://scenes/levels/study.tscn" id="study"]
 
 [node name="GameRoot" type="Node3D"]
-script = ExtResource("1_game_root")
+script = ExtResource("game")
+
+[node name="Camera3D" type="Camera3D" parent="."]
+transform = Transform3D(0.9202657, -0.20520702, 0.33316836, 0, 0.8514526, 0.52443165, -0.3912941, -0.48261648, 0.78356254, 5.28098, 9.993842, 12.420082)
+projection = 1
+current = true
+size = 12.95
+
+[node name="RoomStage" type="Node3D" parent="."]
+script = ExtResource("stage")
+
+[node name="Level" parent="RoomStage" instance=ExtResource("study")]

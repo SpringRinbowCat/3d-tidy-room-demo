@@ -1,5 +1,4 @@
 using Godot;
-using TidyRoom.World;
 
 namespace TidyRoom.App;
 
@@ -23,12 +22,12 @@ internal sealed class HomeRoomPreview
     private Vector2 _lastPoint;
     private int? _pointer;
 
-    public HomeRoomPreview(Camera3D camera, StudyRoom room)
+    public HomeRoomPreview(Camera3D camera, Node3D interior)
     {
         _camera = camera;
         _restPose = camera.GlobalTransform;
-        _roomBounds = new Aabb(room.GlobalPosition, Vector3.Zero);
-        foreach (Node child in room.GetChildren())
+        _roomBounds = new Aabb(interior.GlobalPosition, Vector3.Zero);
+        foreach (Node child in interior.FindChildren("*", "MeshInstance3D", recursive: true, owned: false))
         {
             if (child is MeshInstance3D { Mesh: not null } mesh)
             {

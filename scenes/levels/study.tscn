@@ -1,0 +1,118 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/rooms/study.tscn" id="room"]
+[ext_resource type="PackedScene" path="res://assets/art/items/book.tscn" id="book"]
+[ext_resource type="PackedScene" path="res://assets/art/items/folder.tscn" id="folder"]
+[ext_resource type="PackedScene" path="res://assets/art/items/notebook.tscn" id="notebook"]
+[ext_resource type="PackedScene" path="res://assets/art/items/mug.tscn" id="mug"]
+[ext_resource type="PackedScene" path="res://assets/art/items/pen.tscn" id="pen"]
+
+[node name="Study" type="Node3D"]
+
+[node name="Interior" parent="." instance=ExtResource("room")]
+
+[node name="RoomItems" type="Node3D" parent="."]
+
+[node name="Item_book_1" parent="RoomItems" instance=ExtResource("book")]
+transform = Transform3D(0.99026807, 0, -0.1391731, 0, 1, 0, 0.1391731, 0, 0.99026807, -3.05, 0.46, 1.68)
+ItemId = "book_1"
+ArrivalDelay = 0.46
+
+[node name="Item_folder_1_top" parent="RoomItems" node_paths=PackedStringArray("CoveredItem") instance=ExtResource("folder")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.945, 0.59951, 1.755)
+ItemId = "folder_1_top"
+ArrivalDelay = 0.46
+CoveredItem = NodePath("../Item_book_1")
+
+[node name="Item_notebook_2" parent="RoomItems" instance=ExtResource("notebook")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.83, 0.46, 1.81)
+ItemId = "notebook_2"
+ArrivalDelay = 0.485
+
+[node name="Item_mug_3" parent="RoomItems" instance=ExtResource("mug")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.61, 0.46, 1.68)
+ItemId = "mug_3"
+ArrivalDelay = 0.51
+
+[node name="Item_book_4" parent="RoomItems" instance=ExtResource("book")]
+transform = Transform3D(0.99026807, 0, -0.1391731, 0, 1, 0, 0.1391731, 0, 0.99026807, 0.61, 0.46, 1.81)
+ItemId = "book_4"
+ArrivalDelay = 0.535
+
+[node name="Item_mug_4_top" parent="RoomItems" node_paths=PackedStringArray("CoveredItem") instance=ExtResource("mug")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.715, 0.59951, 1.885)
+ItemId = "mug_4_top"
+ArrivalDelay = 0.535
+CoveredItem = NodePath("../Item_book_4")
+
+[node name="Item_pen_5" parent="RoomItems" instance=ExtResource("pen")]
+transform = Transform3D(0.81915205, 0, -0.57357643, 0, 1, 0, 0.57357643, 0, 0.81915205, 1.83, 0.46, 1.68)
+ItemId = "pen_5"
+ArrivalDelay = 0.56
+
+[node name="Item_folder_6" parent="RoomItems" instance=ExtResource("folder")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.05, 0.46, 1.81)
+ItemId = "folder_6"
+ArrivalDelay = 0.585
+
+[node name="Item_notebook_7" parent="RoomItems" instance=ExtResource("notebook")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.05, 1.06, 0.18)
+ItemId = "notebook_7"
+ArrivalDelay = 0.23
+
+[node name="Item_book_8" parent="RoomItems" instance=ExtResource("book")]
+transform = Transform3D(0.99026807, 0, -0.1391731, 0, 1, 0, 0.1391731, 0, 0.99026807, -1.83, 1.06, 0.31)
+ItemId = "book_8"
+ArrivalDelay = 0.255
+
+[node name="Item_folder_8_top" parent="RoomItems" node_paths=PackedStringArray("CoveredItem") instance=ExtResource("folder")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.725, 1.19951, 0.385)
+ItemId = "folder_8_top"
+ArrivalDelay = 0.255
+CoveredItem = NodePath("../Item_book_8")
+
+[node name="Item_pen_9" parent="RoomItems" instance=ExtResource("pen")]
+transform = Transform3D(0.81915205, 0, -0.57357643, 0, 1, 0, 0.57357643, 0, 0.81915205, -0.61, 1.06, 0.18)
+ItemId = "pen_9"
+ArrivalDelay = 0.28
+
+[node name="Item_folder_10" parent="RoomItems" instance=ExtResource("folder")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.61, 1.06, 0.31)
+ItemId = "folder_10"
+ArrivalDelay = 0.305
+
+[node name="Item_book_11" parent="RoomItems" instance=ExtResource("book")]
+transform = Transform3D(0.99026807, 0, -0.1391731, 0, 1, 0, 0.1391731, 0, 0.99026807, 1.83, 1.06, 0.18)
+ItemId = "book_11"
+ArrivalDelay = 0.33
+
+[node name="Item_mug_11_top" parent="RoomItems" node_paths=PackedStringArray("CoveredItem") instance=ExtResource("mug")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.935, 1.19951, 0.255)
+ItemId = "mug_11_top"
+ArrivalDelay = 0.33
+CoveredItem = NodePath("../Item_book_11")
+
+[node name="Item_notebook_12" parent="RoomItems" instance=ExtResource("notebook")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.05, 1.06, 0.31)
+ItemId = "notebook_12"
+ArrivalDelay = 0.355
+
+[node name="Item_mug_13" parent="RoomItems" instance=ExtResource("mug")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.83, 1.66, -1.32)
+ItemId = "mug_13"
+ArrivalDelay = 0
+
+[node name="Item_pen_14" parent="RoomItems" instance=ExtResource("pen")]
+transform = Transform3D(0.81915205, 0, -0.57357643, 0, 1, 0, 0.57357643, 0, 0.81915205, -0.61, 1.66, -1.19)
+ItemId = "pen_14"
+ArrivalDelay = 0.025
+
+[node name="Item_notebook_15" parent="RoomItems" instance=ExtResource("notebook")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.61, 1.66, -1.32)
+ItemId = "notebook_15"
+ArrivalDelay = 0.05
+
+[node name="Item_pen_16" parent="RoomItems" instance=ExtResource("pen")]
+transform = Transform3D(0.81915205, 0, -0.57357643, 0, 1, 0, 0.57357643, 0, 0.81915205, 1.83, 1.66, -1.19)
+ItemId = "pen_16"
+ArrivalDelay = 0.075
