@@ -465,6 +465,7 @@ public partial class StudyRound : Node
         FlyPickup(_itemImages.GetImage(delivery.Order.CategoryId), from,
             _orderPanel.GetSlotCenter(delivery.Slot), fromTray, () =>
         {
+            _orderPanel.PulseOrder(delivery.Slot);
             if (fromTray)
             {
                 _arrivingFromTray[delivery.Slot]--;

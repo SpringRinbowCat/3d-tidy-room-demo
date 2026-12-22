@@ -16,6 +16,7 @@ public partial class OrderPanel : CanvasLayer
     private static readonly Color Paper = new("fffdf7");
 
     private readonly PanelContainer[] _cards = new PanelContainer[OrderQueue.SlotCount];
+    private readonly Tween?[] _pulses = new Tween?[OrderQueue.SlotCount];
     private readonly TextureRect[] _icons = new TextureRect[OrderQueue.SlotCount];
     private readonly Label[] _names = new Label[OrderQueue.SlotCount];
     private readonly Label[] _counts = new Label[OrderQueue.SlotCount];
@@ -36,7 +37,7 @@ public partial class OrderPanel : CanvasLayer
         root.OffsetBottom = TopMargin + CardHeight;
 
         var row = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
-        row.AddThemeConstantOverride("separation", 12);
+        row.AddThemeConstantOverride("separation", 16);
         root.AddChild(row);
         for (int slot = 0; slot < OrderQueue.SlotCount; slot++)
         {
@@ -58,7 +59,26 @@ public partial class OrderPanel : CanvasLayer
         }
     }
 
-    public Vector2 GetSlotCenter(int slot) => _icons[slot].GetGlobalRect().GetCenter();
+    public Vector2 GetSlotCenter(int slot)
+    {
+        // Aim at the resting icon even if the previous pickup is still pulsing.
+        PanelContainer card = _cards[slot];
+        Vector2 iconCenter = _icons[slot].GetGlobalRect().GetCenter();
+        return card.GetParent<Control>().GlobalPosition + card.GetGlobalTransform().AffineInverse() * iconCenter;
+    }
+
+    public void PulseOrder(int slot)
+    {
+        PanelContainer card = _cards[slot];
+        _pulses[slot]?.Kill();
+        card.PivotOffset = card.Size * 0.5f;
+        var pulse = card.CreateTween();
+        _pulses[slot] = pulse;
+        pulse.TweenProperty(card, "scale", Vector2.One * 1.09f, 0.09)
+            .SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.Out);
+        pulse.TweenProperty(card, "scale", Vector2.One, 0.18)
+            .SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
+    }
 
     public void SetTutorialHint(string? text)
     {
@@ -116,6 +136,13 @@ public partial class OrderPanel : CanvasLayer
 
     public void ClearFlights()
     {
+        for (int slot = 0; slot < _cards.Length; slot++)
+        {
+            _pulses[slot]?.Kill();
+            _pulses[slot] = null;
+            _cards[slot].Scale = Vector2.One;
+        }
+
         foreach (Node icon in _flights.GetChildren())
         {
             _flights.RemoveChild(icon);
@@ -125,7 +152,7 @@ public partial class OrderPanel : CanvasLayer
 
     public void CelebrateOrder(int slot, Action finished)
     {
-        Rect2 card = _cards[slot].GetGlobalRect();
+        Rect2 card = _cards[slot].GetParent<Control>().GetGlobalRect();
         var effect = new Control
         {
             Name = "OrderCelebration",
