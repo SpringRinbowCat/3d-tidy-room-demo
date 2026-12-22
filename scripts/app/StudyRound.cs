@@ -61,7 +61,7 @@ public partial class StudyRound : Node
     private int _trayFlights;
     private Action? _pendingResult;
 
-    private StudyLevel CurrentLevel => StudyLevel.ForNumber(_levelIndex);
+    private StudyLevel CurrentLevel { get; set; } = null!;
 
     public void Start(Camera3D camera, StudyRoom room, TrayPanel trayPanel, OrderPanel orderPanel, HomePanel home,
         SettingsPanel settings, ItemImageCatalog itemImages, StudyAudio audio)
@@ -198,6 +198,7 @@ public partial class StudyRound : Node
         _trayPanel.Hide();
         _homePreview.Reset();
         _cameraControls.ResetView(HomeZoom);
+        ShowRoom(StudyLevel.ForNumber(_progress.LevelIndex).Theme);
         _home.ShowLevel(_progress.LevelIndex);
         _settings.ShowOnHome();
     }
@@ -229,26 +230,29 @@ public partial class StudyRound : Node
                 return;
             }
 
-            EnterFromHome(checkpoint.LevelIndex, checkpoint.Pickups);
+            EnterFromHome(checkpoint.LevelIndex, checkpoint);
         });
     }
 
-    private void EnterFromHome(int index, string[]? pickups = null)
+    private void EnterFromHome(int index, RoundCheckpoint? checkpoint = null)
     {
+        RoomTheme theme = !_progress.TutorialCompleted ? RoomTheme.Study :
+            checkpoint?.Theme ?? StudyLevel.ForNumber(index).Theme;
+        ShowRoom(theme);
         _home.Hide();
         _settings.Hide();
         _homePreview.EndDrag();
         var zoom = CreateTween();
         zoom.TweenMethod(Callable.From<float>(_cameraControls.SetViewSize), _cameraControls.ViewSize, _playingCameraSize, 0.36)
             .SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.Out);
-        zoom.TweenCallback(Callable.From(() => EnterSelectedLevel(index, pickups)));
+        zoom.TweenCallback(Callable.From(() => EnterSelectedLevel(index, checkpoint)));
     }
 
-    private void EnterSelectedLevel(int index, string[]? pickups)
+    private void EnterSelectedLevel(int index, RoundCheckpoint? checkpoint)
     {
         if (_progress.TutorialCompleted)
         {
-            StartChallenge(index, pickups);
+            StartChallenge(index, checkpoint);
         }
         else
         {
@@ -256,13 +260,14 @@ public partial class StudyRound : Node
         }
     }
 
-    private void StartChallenge(int index, string[]? pickups = null)
+    private void StartChallenge(int index, RoundCheckpoint? checkpoint = null)
     {
-        PrepareRound(index);
-        if (pickups is not null)
+        StudyLevel level = checkpoint is null ? StudyLevel.ForNumber(index) : StudyLevel.ForCheckpoint(index, checkpoint.Theme);
+        PrepareRound(index, level);
+        if (checkpoint is not null)
         {
             _room.ResetItems(CurrentLevel.Rows);
-            if (RestoreRound(pickups))
+            if (RestoreRound(checkpoint.Pickups))
             {
                 BeginPicking();
                 return;
@@ -270,9 +275,14 @@ public partial class StudyRound : Node
 
             _progress.Checkpoint = null;
             _progress.Save();
-            PrepareRound(index);
+            PrepareRound(index, level);
         }
 
+        AnimateChallengeArrival();
+    }
+
+    private void AnimateChallengeArrival()
+    {
         _orderPanel.Hide();
         _trayPanel.Hide();
         var arrival = CreateTween().SetParallel();
@@ -283,7 +293,7 @@ public partial class StudyRound : Node
     private void StartTutorial()
     {
         _home.Hide();
-        PrepareRound(0);
+        PrepareRound(0, StudyLevel.ForNumber(0));
         _room.ResetItems(CurrentLevel.Rows);
         BeginPicking();
     }
@@ -309,17 +319,31 @@ public partial class StudyRound : Node
         return true;
     }
 
-    private void PrepareRound(int index)
+    private void PrepareRound(int index, StudyLevel level)
     {
         StopPicking();
         _homePreview.Reset();
         _cameraControls.ResetView();
+        ShowRoom(level.Theme);
         _levelIndex = index;
+        CurrentLevel = level;
         _guidedPickupIndex = 0;
         _roundPickups.Clear();
         _tray.Clear();
         ClearCollectionFeedback();
         _orders = new OrderQueue(CurrentLevel.Orders);
+    }
+
+    private void ShowRoom(RoomTheme theme)
+    {
+        if (_room.Theme == theme)
+        {
+            return;
+        }
+
+        _homePreview.Reset();
+        _room.SetTheme(theme);
+        _homePreview = new HomeRoomPreview(_camera, _room);
     }
 
     private void BeginPicking()
@@ -361,7 +385,7 @@ public partial class StudyRound : Node
         else if (!CurrentLevel.IsTutorial)
         {
             _roundPickups.Add(target.Item.ItemId);
-            _progress.Checkpoint = new RoundCheckpoint(_levelIndex, _roundPickups.ToArray());
+            _progress.Checkpoint = new RoundCheckpoint(_levelIndex, _roundPickups.ToArray(), CurrentLevel.Theme);
             _progress.Save();
         }
 
@@ -650,9 +674,16 @@ public partial class StudyRound : Node
         }
 
         _progress.Save();
+        StudyLevel playedLevel = CurrentLevel;
         return cleared
             ? () => ShowResult(true, $"第 {currentLevel} 关完成", "下一关", () => StartChallenge(nextLevel), ShowHome)
-            : () => ShowResult(false, "暂存格已满", "重新开始", () => StartChallenge(currentLevel), ShowHome);
+            : () => ShowResult(false, "暂存格已满", "重新开始", () => RestartChallenge(currentLevel, playedLevel), ShowHome);
+    }
+
+    private void RestartChallenge(int number, StudyLevel level)
+    {
+        PrepareRound(number, level);
+        AnimateChallengeArrival();
     }
 
     private void ShowResult(bool cleared, string title, string button, Action action, Action? returnHome = null)

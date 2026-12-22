@@ -15,6 +15,11 @@ internal sealed class StudyLevel
     private const string Pen = "pen";
     private const string Mug = "mug";
     private const string Folder = "folder";
+    private const string Pillow = "pillow";
+    private const string Shirt = "shirt";
+    private const string Slippers = "slippers";
+    private const string Clock = "clock";
+    private const string Phone = "phone";
 
     private static readonly Dictionary<string, string> CategoryNames = new(StringComparer.Ordinal)
     {
@@ -22,7 +27,12 @@ internal sealed class StudyLevel
         [Notebook] = "笔记本",
         [Pen] = "钢笔",
         [Mug] = "马克杯",
-        [Folder] = "文件夹"
+        [Folder] = "文件夹",
+        [Pillow] = "枕头",
+        [Shirt] = "上衣",
+        [Slippers] = "拖鞋",
+        [Clock] = "闹钟",
+        [Phone] = "手机"
     };
 
     public static IReadOnlyList<StudyLevel> Sequence { get; } =
@@ -50,7 +60,16 @@ internal sealed class StudyLevel
                 [new(Notebook), new(Book, Folder), new(Pen), new(Folder), new(Book, Mug), new(Notebook)],
                 [new(Mug), new(Pen), new(Notebook), new(Pen)]
             ],
-            orders: [(Book, 4), (Notebook, 4), (Folder, 4), (Mug, 4), (Pen, 4)])
+            orders: [(Book, 4), (Notebook, 4), (Folder, 4), (Mug, 4), (Pen, 4)]),
+        new StudyLevel(
+            layout:
+            [
+                [new(Phone), new(Pillow, Clock), new(Slippers), new(Shirt), new(Phone), new(Clock)],
+                [new(Slippers), new(Pillow, Phone), new(Shirt), new(Clock), new(Slippers)],
+                [new(Pillow, Shirt), new(Shirt, Clock), new(Pillow, Phone), new(Slippers)]
+            ],
+            orders: [(Pillow, 4), (Slippers, 4), (Phone, 4), (Clock, 4), (Shirt, 4)],
+            theme: RoomTheme.Bedroom)
     ];
 
     public bool IsTutorial => GuidedPickups.Count > 0;
@@ -58,15 +77,24 @@ internal sealed class StudyLevel
     public static StudyLevel ForNumber(int number) =>
         Sequence[number == 0 ? 0 : 1 + (number - 1) % (Sequence.Count - 1)];
 
+    public static StudyLevel ForCheckpoint(int number, RoomTheme theme)
+    {
+        StudyLevel scheduled = ForNumber(number);
+        return scheduled.Theme == theme ? scheduled : Sequence.First(level => !level.IsTutorial && level.Theme == theme);
+    }
+
     public IReadOnlyList<IReadOnlyList<RoomStack>> Rows { get; }
     public IReadOnlyList<OrderProgress> Orders { get; }
     public IReadOnlyList<GuidedPickup> GuidedPickups { get; }
+    public RoomTheme Theme { get; }
 
     private StudyLevel(
         IReadOnlyList<IReadOnlyList<StackPlacement>> layout,
         IReadOnlyList<(string Category, int Quantity)> orders,
-        IReadOnlyList<TutorialStep>? tutorial = null)
+        IReadOnlyList<TutorialStep>? tutorial = null,
+        RoomTheme theme = RoomTheme.Study)
     {
+        Theme = theme;
         var rows = new List<IReadOnlyList<RoomStack>>(layout.Count);
         var stacks = new List<RoomStack>();
         foreach (IReadOnlyList<StackPlacement> placements in layout)

@@ -6,6 +6,8 @@ namespace TidyRoom.World;
 
 public sealed record RoomStack(TrayItem Bottom, TrayItem? Top);
 
+public enum RoomTheme { Study, Bedroom }
+
 /// <summary>
 /// Builds the study room and handles ray picking against its furniture and stacked items.
 /// </summary>
@@ -43,18 +45,55 @@ public partial class StudyRoom : Node3D
         }
     };
 
+    public RoomTheme Theme { get; private set; }
+
     /// <inheritdoc />
     public override void _Ready()
     {
         _surfaceShader = GD.Load<Shader>(ArtFolder + "study_surface.gdshader");
         _models = new StudyItemModels();
+        BuildStudy();
+        AddChild(_items);
+    }
+
+    public void SetTheme(RoomTheme theme)
+    {
+        if (Theme == theme)
+        {
+            return;
+        }
+
+        ClearItems();
+        foreach (Node child in GetChildren())
+        {
+            if (child == _items)
+            {
+                continue;
+            }
+
+            RemoveChild(child);
+            child.QueueFree();
+        }
+
+        Theme = theme;
+        if (theme == RoomTheme.Bedroom)
+        {
+            BuildBedroom();
+        }
+        else
+        {
+            BuildStudy();
+        }
+    }
+
+    private void BuildStudy()
+    {
         CreateFloorAndWalls();
         CreateBookshelf();
         CreateWindow();
         CreateFloorLamp();
         CreateDisplaySteps();
         CreateWallPrint();
-        AddChild(_items);
     }
 
     private void CreateFloorAndWalls()
@@ -264,7 +303,9 @@ public partial class StudyRoom : Node3D
                 float x = (column - (row.Count - 1) / 2.0f) * 1.22f;
                 float stepHeight = 0.46f + rowIndex * 0.60f;
                 float z = 1.68f - rowIndex * 1.50f + (column % 2) * 0.13f;
-                Vector3 position = new(x, stepHeight, z);
+                Vector3 position = Theme == RoomTheme.Bedroom
+                    ? BedroomPlacement(rowIndex, column, row.Count)
+                    : new Vector3(x, stepHeight, z);
                 StudyItemModels.Model bottomModel = _models.Get(stack.Bottom.CategoryId);
                 RoomItem bottom = PlaceItem(stack.Bottom, bottomModel, position);
                 if (stack.Top is { } topItem)
@@ -317,6 +358,7 @@ public partial class StudyRoom : Node3D
             {
                 "book" => Mathf.DegToRad(-8.0f),
                 "pen" => Mathf.DegToRad(-35.0f),
+                "phone" => Mathf.DegToRad(-12.0f),
                 _ => 0.0f
             }, 0.0f)
         };

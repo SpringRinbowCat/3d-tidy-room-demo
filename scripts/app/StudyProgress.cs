@@ -1,8 +1,9 @@
 using Godot;
+using TidyRoom.World;
 
 namespace TidyRoom.App;
 
-internal sealed record RoundCheckpoint(int LevelIndex, string[] Pickups);
+internal sealed record RoundCheckpoint(int LevelIndex, string[] Pickups, RoomTheme Theme);
 
 internal sealed class StudyProgress
 {
@@ -11,7 +12,7 @@ internal sealed class StudyProgress
     private const string TutorialSection = "tutorial";
     private const string PlayerSection = "player";
     private const string RoundSection = "round";
-    private const int RoundVersion = 1;
+    private const int RoundVersion = 2;
 
     public bool TutorialCompleted { get; set; }
     public int LevelIndex { get; set; } = 1;
@@ -43,15 +44,17 @@ internal sealed class StudyProgress
         progress.Coins = Math.Max(0L, config.GetValue(PlayerSection, "coins", 0L).AsInt64());
 
         int roundLevel = config.GetValue(RoundSection, "level_index", 0).AsInt32();
+        int version = config.GetValue(RoundSection, "version", 0).AsInt32();
+        int theme = version == 1 ? (int)RoomTheme.Study : config.GetValue(RoundSection, "theme", -1).AsInt32();
         Variant pickups = config.GetValue(RoundSection, "pickups", Variant.From(Array.Empty<string>()));
         if (progress.TutorialCompleted && roundLevel >= 1 && roundLevel <= progress.LevelIndex &&
-            config.GetValue(RoundSection, "version", 0).AsInt32() == RoundVersion &&
+            version is 1 or RoundVersion && Enum.IsDefined(typeof(RoomTheme), theme) &&
             pickups.VariantType == Variant.Type.PackedStringArray)
         {
             string[] history = pickups.AsStringArray();
             if (history.Length > 0)
             {
-                progress.Checkpoint = new RoundCheckpoint(roundLevel, history);
+                progress.Checkpoint = new RoundCheckpoint(roundLevel, history, (RoomTheme)theme);
             }
         }
 
@@ -69,6 +72,7 @@ internal sealed class StudyProgress
         {
             config.SetValue(RoundSection, "version", RoundVersion);
             config.SetValue(RoundSection, "level_index", round.LevelIndex);
+            config.SetValue(RoundSection, "theme", (int)round.Theme);
             config.SetValue(RoundSection, "pickups", round.Pickups);
         }
 

@@ -9,6 +9,7 @@ namespace DTidyRoom.Items;
 public sealed class ItemImageCatalog
 {
     private const string ArtFolder = "res://assets/art/items/";
+    private const string BedroomArt = "res://assets/art/bedroom/items/";
     private const int TextureSize = 256;
 
     private readonly Dictionary<string, Texture2D> _images;
@@ -30,7 +31,12 @@ public sealed class ItemImageCatalog
             ["notebook"] = ArtTexture.Load(ArtFolder + "notebook-ochre-study.png", TextureSize),
             ["pen"] = ArtTexture.Load(ArtFolder + "fountain-pen-sage-study.png", TextureSize),
             ["mug"] = ArtTexture.Load(ArtFolder + "mug-lilac-study.png", TextureSize),
-            ["folder"] = ArtTexture.Load(ArtFolder + "folder-terracotta-study.png", TextureSize)
+            ["folder"] = ArtTexture.Load(ArtFolder + "folder-terracotta-study.png", TextureSize),
+            ["pillow"] = ArtTexture.Load(BedroomArt + "pillow.png", TextureSize),
+            ["shirt"] = ArtTexture.Load(BedroomArt + "shirt.png", TextureSize),
+            ["slippers"] = ArtTexture.Load(BedroomArt + "slippers.png", TextureSize),
+            ["clock"] = ArtTexture.Load(BedroomArt + "clock.png", TextureSize),
+            ["phone"] = ArtTexture.Load(BedroomArt + "phone.png", TextureSize)
         };
 
         return new ItemImageCatalog(images);

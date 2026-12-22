@@ -2,7 +2,7 @@ using Godot;
 
 namespace DTidyRoom.Art;
 
-internal sealed class StudyItemModels
+internal sealed partial class StudyItemModels
 {
     private sealed record Part(Mesh Mesh, Material Material, Transform3D Transform, Shape3D Shape);
 
@@ -42,7 +42,12 @@ internal sealed class StudyItemModels
         ["notebook"] = MakeNotebook(),
         ["folder"] = MakeFolder(),
         ["mug"] = MakeMug(),
-        ["pen"] = MakePen()
+        ["pen"] = MakePen(),
+        ["pillow"] = MakePillow(),
+        ["shirt"] = MakeShirt(),
+        ["slippers"] = MakeSlippers(),
+        ["clock"] = MakeClock(),
+        ["phone"] = MakePhone()
     };
 
     public Model Get(string category) => _models[category];
