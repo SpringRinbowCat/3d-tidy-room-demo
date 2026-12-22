@@ -112,7 +112,7 @@ public partial class OrderPanel : CanvasLayer
         }
     }
 
-    public void ShowResult(string titleText, string buttonText, Action onPressed)
+    public void ShowResult(string titleText, string buttonText, Action onPressed, Action? returnHome = null)
     {
         var overlay = new ColorRect
         {
@@ -142,14 +142,29 @@ public partial class OrderPanel : CanvasLayer
         var button = new Button { Name = "RoundAction", Text = buttonText };
         button.CustomMinimumSize = new Vector2(0.0f, 40.0f);
         button.AddThemeFontSizeOverride("font_size", 16);
-        button.Pressed += () =>
+        button.Pressed += () => CloseResult(onPressed);
+        content.AddChild(button);
+        button.GrabFocus();
+
+        if (returnHome is not null)
+        {
+            var home = new Button
+            {
+                Name = "ReturnHome",
+                Text = "返回主页",
+                CustomMinimumSize = new Vector2(0.0f, 40.0f)
+            };
+            home.AddThemeFontSizeOverride("font_size", 16);
+            home.Pressed += () => CloseResult(returnHome);
+            content.AddChild(home);
+        }
+
+        void CloseResult(Action action)
         {
             overlay.Hide();
             overlay.QueueFree();
-            onPressed();
-        };
-        content.AddChild(button);
-        button.GrabFocus();
+            action();
+        }
     }
 
     private void BuildTutorialSpotlight()

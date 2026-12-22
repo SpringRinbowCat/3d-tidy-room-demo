@@ -243,14 +243,18 @@ public partial class StudyRoom : Node3D
         });
     }
 
-    public void ResetItems(IReadOnlyList<IReadOnlyList<RoomStack>> rows)
+    public void ClearItems()
     {
         foreach (Node child in _items.GetChildren())
         {
             _items.RemoveChild(child);
             child.QueueFree();
         }
+    }
 
+    public void ResetItems(IReadOnlyList<IReadOnlyList<RoomStack>> rows, Tween? arrival = null)
+    {
+        ClearItems();
         for (int rowIndex = 0; rowIndex < rows.Count; rowIndex++)
         {
             IReadOnlyList<RoomStack> row = rows[rowIndex];
@@ -269,11 +273,18 @@ public partial class StudyRoom : Node3D
                     Vector3 topPosition = position + new Vector3(0.105f, bottomModel.Bounds.End.Y, 0.075f);
                     bottom.BlockedBy = PlaceItem(topItem, _models.Get(topItem.CategoryId), topPosition, bottom);
                 }
+
+                if (arrival is not null)
+                {
+                    float delay = (rows.Count - 1 - rowIndex) * 0.23f + column * 0.025f;
+                    bottom.AnimateArrival(arrival, delay);
+                    bottom.BlockedBy?.AnimateArrival(arrival, delay);
+                }
             }
         }
     }
 
-    public RoomItem GetItem(string itemId) => _items.GetNode<RoomItem>($"Item_{itemId}");
+    public RoomItem? FindItem(string itemId) => _items.GetNodeOrNull<RoomItem>($"Item_{itemId}");
 
     public RoomItem? PickItem(Camera3D camera, Vector2 position)
     {

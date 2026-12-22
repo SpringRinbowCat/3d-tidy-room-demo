@@ -31,9 +31,12 @@ public partial class GameRoot : Node3D
         var orderPanel = new OrderPanel();
         AddChild(orderPanel);
 
-        var round = new StudyRound();
+        var homePanel = new HomePanel { Name = "HomePanel" };
+        AddChild(homePanel);
+
+        var round = new StudyRound { Name = "StudyRound" };
         AddChild(round);
-        round.Start(camera, room, trayPanel, orderPanel, itemImages);
+        round.Start(camera, room, trayPanel, orderPanel, homePanel, itemImages);
     }
 
     private void CreateEnvironment()
@@ -44,7 +47,7 @@ public partial class GameRoot : Node3D
             Environment = new Godot.Environment
             {
                 BackgroundMode = Godot.Environment.BGMode.Color,
-                BackgroundColor = new Color("efe1ca"),
+                BackgroundColor = new Color("eef1e8"),
                 AmbientLightSource = Godot.Environment.AmbientSource.Color,
                 AmbientLightColor = new Color("f1e2cf"),
                 AmbientLightEnergy = 0.55f

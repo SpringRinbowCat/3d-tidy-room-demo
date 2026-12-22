@@ -43,4 +43,21 @@ public partial class RoomItem : StaticBody3D
         _highlight.TweenProperty(_model, "scale", Vector3.One, 0.24)
             .SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.Out);
     }
+
+    internal void AnimateArrival(Tween arrival, float delay)
+    {
+        const float fallTime = 0.30f;
+        Vector3 landing = Position;
+        Position += Vector3.Up * 0.67f;
+        Hide();
+        MeshInstance3D? contact = GetNodeOrNull<MeshInstance3D>("TableContact");
+        contact?.Hide();
+        arrival.TweenCallback(Callable.From(Show)).SetDelay(delay);
+        arrival.TweenProperty(this, "position", landing, fallTime)
+            .SetDelay(delay).SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.In);
+        if (contact is not null)
+        {
+            arrival.TweenCallback(Callable.From(contact.Show)).SetDelay(delay + fallTime);
+        }
+    }
 }

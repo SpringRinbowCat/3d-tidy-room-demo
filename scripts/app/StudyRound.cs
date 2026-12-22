@@ -8,11 +8,12 @@ using TidyRoom.World;
 namespace TidyRoom.App;
 
 /// <summary>
-/// Runs picking and order delivery across the study room levels.
+/// Runs the home transition and study room rounds.
 /// </summary>
 public partial class StudyRound : Node
 {
     private const float SpotlightPadding = 10.0f;
+    private const float HomeZoom = 0.85f;
 
     private readonly TrayInventory _tray = new();
     private readonly Queue<Vector2> _pendingPicks = new();
@@ -21,8 +22,10 @@ public partial class StudyRound : Node
     private StudyRoom _room = null!;
     private TrayPanel _trayPanel = null!;
     private OrderPanel _orderPanel = null!;
+    private HomePanel _home = null!;
     private ItemImageCatalog _itemImages = null!;
     private OrderQueue _orders = null!;
+    private float _playingCameraSize;
     private int _levelIndex;
     private int _guidedPickupIndex;
     private RoomItem? _guidedItem;
@@ -30,14 +33,25 @@ public partial class StudyRound : Node
 
     private StudyLevel CurrentLevel => StudyLevel.Sequence[_levelIndex];
 
-    public void Start(Camera3D camera, StudyRoom room, TrayPanel trayPanel, OrderPanel orderPanel, ItemImageCatalog itemImages)
+    public void Start(Camera3D camera, StudyRoom room, TrayPanel trayPanel, OrderPanel orderPanel, HomePanel home, ItemImageCatalog itemImages)
     {
         _camera = camera;
         _room = room;
         _trayPanel = trayPanel;
         _orderPanel = orderPanel;
+        _home = home;
         _itemImages = itemImages;
-        StartLevel(0);
+        _playingCameraSize = camera.Size;
+        _home.PlayRequested += StartFromHome;
+        StartTutorial();
+    }
+
+    public override void _ExitTree()
+    {
+        if (_home is not null)
+        {
+            _home.PlayRequested -= StartFromHome;
+        }
     }
 
     public override void _UnhandledInput(InputEvent @event)
@@ -83,91 +97,169 @@ public partial class StudyRound : Node
         }
     }
 
-    private void StartLevel(int index)
+    private void ShowHome()
     {
-        _levelIndex = index;
-        _guidedPickupIndex = 0;
-        _pendingPicks.Clear();
+        StopPicking();
+        _room.ClearItems();
         _tray.Clear();
         _orderPanel.ClearFlights();
+        _orderPanel.Hide();
+        _trayPanel.Hide();
+        _camera.Size = _playingCameraSize / HomeZoom;
+        _home.ShowLevel(1);
+    }
 
-        _orders = new OrderQueue(CurrentLevel.Orders);
+    private void StartFromHome()
+    {
+        _home.Hide();
+        var zoom = CreateTween();
+        zoom.TweenProperty(_camera, "size", _playingCameraSize, 0.36)
+            .SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.Out);
+        zoom.TweenCallback(Callable.From(() => StartChallenge(1)));
+    }
+
+    private void StartChallenge(int index)
+    {
+        PrepareRound(index);
+        _orderPanel.Hide();
+        _trayPanel.Hide();
+        var arrival = CreateTween().SetParallel();
+        _room.ResetItems(CurrentLevel.Rows, arrival);
+        arrival.Chain().TweenCallback(Callable.From(BeginPicking));
+    }
+
+    private void StartTutorial()
+    {
+        _home.Hide();
+        PrepareRound(0);
         _room.ResetItems(CurrentLevel.Rows);
+        BeginPicking();
+    }
+
+    private void PrepareRound(int index)
+    {
+        StopPicking();
+        _levelIndex = index;
+        _guidedPickupIndex = 0;
+        _tray.Clear();
+        _orderPanel.ClearFlights();
+        _orders = new OrderQueue(CurrentLevel.Orders);
+    }
+
+    private void BeginPicking()
+    {
         UpdateHud();
         ShowTutorialStep();
+        _orderPanel.Show();
+        _trayPanel.Show();
         _playing = true;
+    }
+
+    private void StopPicking()
+    {
+        _playing = false;
+        _pendingPicks.Clear();
+        _guidedItem = null;
+        _orderPanel.ClearTutorialFocus();
+        _orderPanel.SetTutorialHint(null);
     }
 
     private void PickUp(RoomItem target)
     {
-        if (target.BlockedBy is { } blocker)
+        if (!TryCollect(target, animate: true))
         {
-            blocker.Highlight();
             return;
         }
 
+        AdvanceTutorialStep();
+        UpdateHud();
+        ShowTutorialStep();
+
+        bool cleared = _orders.IsComplete;
+
+        if (cleared || _tray.IsFull)
+        {
+            EndRound(cleared);
+        }
+    }
+
+    private bool TryCollect(RoomItem target, bool animate)
+    {
+        if (target.BlockedBy is { } blocker)
+        {
+            if (animate)
+            {
+                blocker.Highlight();
+            }
+
+            return false;
+        }
+
         TrayItem item = target.Item;
-        Vector2 from = _camera.UnprojectPosition(target.FocusPosition);
+        Vector2 from = animate ? _camera.UnprojectPosition(target.FocusPosition) : Vector2.Zero;
         int orderSlot = _orders.FindSlot(item.CategoryId);
         if (orderSlot >= 0)
         {
             _room.RemoveItem(target);
-            if (Deliver(item, from, orderSlot))
+            if (Deliver(item, from, orderSlot, animate))
             {
-                DrainMatchingTrayItems();
+                DrainMatchingTrayItems(animate);
             }
 
-            UpdateHud();
-            AdvanceTutorial();
-            if (_orders.IsComplete)
-            {
-                EndRound(true);
-            }
-
-            return;
+            return true;
         }
 
         if (_tray.TryStore(item, out int traySlot) != TrayStoreResult.Stored)
         {
-            return;
+            return false;
         }
 
         _room.RemoveItem(target);
-        _orderPanel.FlyItem(_itemImages.GetImage(item.CategoryId), from, _trayPanel.GetSlotCenter(traySlot));
-        _trayPanel.Render(_tray.GetSnapshot());
-        _trayPanel.PlayStoredFeedback(traySlot);
-        AdvanceTutorial();
-        if (_tray.IsFull)
+        if (animate)
         {
-            _trayPanel.PlayFullFeedback();
-            EndRound(false);
+            _orderPanel.FlyItem(_itemImages.GetImage(item.CategoryId), from, _trayPanel.GetSlotCenter(traySlot));
+            _trayPanel.PlayStoredFeedback(traySlot);
+            if (_tray.IsFull)
+            {
+                _trayPanel.PlayFullFeedback();
+            }
         }
+
+        return true;
     }
 
-    private bool Deliver(TrayItem item, Vector2 from, int orderSlot)
+    private bool Deliver(TrayItem item, Vector2 from, int orderSlot, bool animate)
     {
-        _orderPanel.FlyItem(_itemImages.GetImage(item.CategoryId), from, _orderPanel.GetSlotCenter(orderSlot));
+        if (animate)
+        {
+            _orderPanel.FlyItem(_itemImages.GetImage(item.CategoryId), from, _orderPanel.GetSlotCenter(orderSlot));
+        }
+
         return _orders.Deliver(orderSlot);
     }
 
-    private void DrainMatchingTrayItems()
+    private void DrainMatchingTrayItems(bool animate)
     {
         IReadOnlyDictionary<string, int> remaining = _orders.GetRemainingByCategory();
         while (_tray.TryRemoveFirstOrderMatch(remaining) is { } match)
         {
             int orderSlot = _orders.FindSlot(match.Item.CategoryId);
-            Deliver(match.Item, _trayPanel.GetSlotCenter(match.SlotIndex), orderSlot);
-            _trayPanel.PlayMatchedFeedback(match.SlotIndex);
+            Vector2 from = animate ? _trayPanel.GetSlotCenter(match.SlotIndex) : Vector2.Zero;
+            Deliver(match.Item, from, orderSlot, animate);
+            if (animate)
+            {
+                _trayPanel.PlayMatchedFeedback(match.SlotIndex);
+            }
+
             remaining = _orders.GetRemainingByCategory();
         }
     }
 
-    private void AdvanceTutorial()
+    private void AdvanceTutorialStep()
     {
-        if (_guidedItem is not null)
+        if (_guidedPickupIndex < CurrentLevel.GuidedPickups.Count)
         {
             _guidedPickupIndex++;
-            ShowTutorialStep();
         }
     }
 
@@ -177,7 +269,7 @@ public partial class StudyRound : Node
         if (_guidedPickupIndex < steps.Count)
         {
             StudyLevel.GuidedPickup step = steps[_guidedPickupIndex];
-            _guidedItem = _room.GetItem(step.Item.ItemId);
+            _guidedItem = _room.FindItem(step.Item.ItemId);
             _orderPanel.SetTutorialHint(step.Hint);
             return;
         }
@@ -189,24 +281,29 @@ public partial class StudyRound : Node
 
     private void EndRound(bool cleared)
     {
-        _playing = false;
-        _pendingPicks.Clear();
-        _guidedItem = null;
-        _orderPanel.ClearTutorialFocus();
-        _orderPanel.SetTutorialHint(null);
+        StopPicking();
 
-        int nextLevel = _levelIndex + 1;
-        if (cleared && nextLevel < StudyLevel.Sequence.Count)
+        if (CurrentLevel.IsTutorial)
         {
-            _orderPanel.ShowResult("教学完成", "下一关", () => StartLevel(nextLevel));
+            if (cleared)
+            {
+                _orderPanel.ShowResult("教学完成", "返回主页", ShowHome);
+            }
+            else
+            {
+                _orderPanel.ShowResult("暂存格已满", "重新开始", StartTutorial);
+            }
+
+            return;
         }
-        else
-        {
-            string title = cleared ? "书房整理完成" : "暂存格已满";
-            string action = cleared ? "再玩一次" : "重新开始";
-            int currentLevel = _levelIndex;
-            _orderPanel.ShowResult(title, action, () => StartLevel(currentLevel));
-        }
+
+        int currentLevel = _levelIndex;
+
+        _orderPanel.ShowResult(
+            cleared ? "书房整理完成" : "暂存格已满",
+            cleared ? "再玩一次" : "重新开始",
+            () => StartChallenge(currentLevel),
+            ShowHome);
     }
 
     private void UpdateHud()
