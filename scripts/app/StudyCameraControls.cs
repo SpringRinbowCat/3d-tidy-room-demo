@@ -14,7 +14,10 @@ internal sealed class StudyCameraControls(Camera3D camera)
 
     private readonly Vector3 _defaultPosition = camera.GlobalPosition;
     private readonly float _defaultSize = camera.Size;
+    private readonly float _referenceAspect = AspectRatio(camera.GetWindow().ContentScaleSize);
     private readonly Dictionary<int, Vector2> _touches = new();
+    private float _viewportAspect = 1.0f;
+    private float _projectionScale = 1.0f;
     private Vector2 _touchStart;
     private bool _touchGesture;
     private Vector2 _mouseStart;
@@ -23,15 +26,37 @@ internal sealed class StudyCameraControls(Camera3D camera)
     private bool _mouseDragged;
     private Tween? _returnTween;
 
+    public float ViewSize { get; private set; } = camera.Size;
+
     private bool AtDefaultScaleOrWider =>
-        camera.Size >= _defaultSize || Mathf.IsEqualApprox(camera.Size, _defaultSize);
+        ViewSize >= _defaultSize || Mathf.IsEqualApprox(ViewSize, _defaultSize);
+
+    public void ResizeViewport()
+    {
+        Vector2 viewportSize = camera.GetViewport().GetVisibleRect().Size;
+        if (viewportSize.X <= 0.0f || viewportSize.Y <= 0.0f)
+        {
+            return;
+        }
+
+        _viewportAspect = AspectRatio(viewportSize);
+        // Keep the reference width visible as extra space is added above and below.
+        _projectionScale = Mathf.Max(1.0f, _referenceAspect / _viewportAspect);
+        SetViewSize(ViewSize);
+    }
+
+    public void SetViewSize(float size)
+    {
+        ViewSize = size;
+        camera.Size = size * _projectionScale;
+    }
 
     public void ResetView(float zoom = 1.0f)
     {
         ClearPointers();
         StopReturn();
         camera.GlobalPosition = _defaultPosition;
-        camera.Size = _defaultSize / zoom;
+        SetViewSize(_defaultSize / zoom);
     }
 
     public void CancelGesture()
@@ -176,7 +201,7 @@ internal sealed class StudyCameraControls(Camera3D camera)
         Vector3 anchor = camera.ProjectPosition(previous, projectionDepth);
         if (sizeScale is { } scale)
         {
-            camera.Size = Mathf.Clamp(camera.Size * scale, _defaultSize * 0.5f, _defaultSize * 1.15f);
+            SetViewSize(Mathf.Clamp(ViewSize * scale, _defaultSize * 0.5f, _defaultSize * 1.15f));
             if (AtDefaultScaleOrWider)
             {
                 camera.GlobalPosition = _defaultPosition;
@@ -187,10 +212,8 @@ internal sealed class StudyCameraControls(Camera3D camera)
         Vector3 desiredPosition = camera.GlobalPosition + anchor - camera.ProjectPosition(current, projectionDepth);
         Vector3 offset = desiredPosition - _defaultPosition;
         Basis basis = camera.GlobalBasis;
-        Vector2 viewport = camera.GetViewport().GetVisibleRect().Size;
-        float aspect = viewport.X / Mathf.Max(1.0f, viewport.Y);
-        float extraTravel = Mathf.Max(0.0f, _defaultSize - camera.Size) * 0.5f;
-        float limitX = 1.6f + extraTravel * aspect;
+        float extraTravel = Mathf.Max(0.0f, _defaultSize - ViewSize) * _projectionScale * 0.5f;
+        float limitX = 1.6f + extraTravel * _viewportAspect;
         float limitY = 1.25f + extraTravel;
         float x = Mathf.Clamp(offset.Dot(basis.X), -limitX, limitX);
         float y = Mathf.Clamp(offset.Dot(basis.Y), -limitY, limitY);
@@ -218,4 +241,6 @@ internal sealed class StudyCameraControls(Camera3D camera)
 
     private static bool IsTap(Vector2 start, Vector2 end) =>
         start.DistanceSquaredTo(end) < DragThreshold * DragThreshold;
+
+    private static float AspectRatio(Vector2 size) => size.X / Mathf.Max(1.0f, size.Y);
 }

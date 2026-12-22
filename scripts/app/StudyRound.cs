@@ -41,6 +41,8 @@ public partial class StudyRound : Node
     {
         _camera = camera;
         _cameraControls = new StudyCameraControls(camera);
+        GetViewport().SizeChanged += _cameraControls.ResizeViewport;
+        _cameraControls.ResizeViewport();
         _homePreview = new HomeRoomPreview(camera, room);
         _room = room;
         _trayPanel = trayPanel;
@@ -48,7 +50,7 @@ public partial class StudyRound : Node
         _home = home;
         _settings = settings;
         _itemImages = itemImages;
-        _playingCameraSize = camera.Size;
+        _playingCameraSize = _cameraControls.ViewSize;
         _progress = StudyProgress.Load();
 
         _home.PlayRequested += StartFromHome;
@@ -67,6 +69,7 @@ public partial class StudyRound : Node
     {
         if (_home is not null)
         {
+            GetViewport().SizeChanged -= _cameraControls.ResizeViewport;
             _home.PlayRequested -= StartFromHome;
             _settings.ExitLevelRequested -= ShowHome;
         }
@@ -170,7 +173,7 @@ public partial class StudyRound : Node
         _settings.Hide();
         _homePreview.EndDrag();
         var zoom = CreateTween();
-        zoom.TweenProperty(_camera, "size", _playingCameraSize, 0.36)
+        zoom.TweenMethod(Callable.From<float>(_cameraControls.SetViewSize), _cameraControls.ViewSize, _playingCameraSize, 0.36)
             .SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.Out);
         zoom.TweenCallback(Callable.From(EnterSelectedLevel));
     }
