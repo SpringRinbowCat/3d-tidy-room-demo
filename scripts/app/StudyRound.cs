@@ -28,6 +28,7 @@ public partial class StudyRound : Node
     private HomePanel _home = null!;
     private SettingsPanel _settings = null!;
     private ItemImageCatalog _itemImages = null!;
+    private StudyAudio _audio = null!;
     private StudyProgress _progress = null!;
     private OrderQueue _orders = null!;
     private float _playingCameraSize;
@@ -38,7 +39,8 @@ public partial class StudyRound : Node
 
     private StudyLevel CurrentLevel => StudyLevel.Sequence[_levelIndex];
 
-    public void Start(Camera3D camera, StudyRoom room, TrayPanel trayPanel, OrderPanel orderPanel, HomePanel home, SettingsPanel settings, ItemImageCatalog itemImages)
+    public void Start(Camera3D camera, StudyRoom room, TrayPanel trayPanel, OrderPanel orderPanel, HomePanel home,
+        SettingsPanel settings, ItemImageCatalog itemImages, StudyAudio audio)
     {
         _camera = camera;
         _cameraControls = new StudyCameraControls(camera);
@@ -51,6 +53,7 @@ public partial class StudyRound : Node
         _home = home;
         _settings = settings;
         _itemImages = itemImages;
+        _audio = audio;
         _playingCameraSize = _cameraControls.ViewSize;
         _progress = StudyProgress.Load();
 
@@ -343,6 +346,7 @@ public partial class StudyRound : Node
             if (animate)
             {
                 blocker.Highlight();
+                _audio.Play(StudySound.Blocked);
             }
 
             return false;
@@ -354,9 +358,15 @@ public partial class StudyRound : Node
         if (orderSlot >= 0)
         {
             _room.RemoveItem(target);
-            if (Deliver(item, from, orderSlot, animate))
+            bool orderCompleted = Deliver(item, from, orderSlot, animate);
+            if (orderCompleted)
             {
                 DrainMatchingTrayItems(animate);
+            }
+
+            if (animate && !_orders.IsComplete)
+            {
+                _audio.Play(orderCompleted ? StudySound.OrderCompleted : StudySound.Delivered);
             }
 
             return true;
@@ -375,6 +385,10 @@ public partial class StudyRound : Node
             if (_tray.IsFull)
             {
                 _trayPanel.PlayFullFeedback();
+            }
+            else
+            {
+                _audio.Play(StudySound.Stored);
             }
         }
 
@@ -435,6 +449,7 @@ public partial class StudyRound : Node
     private void EndRound(bool cleared)
     {
         StopPicking();
+        _audio.Play(cleared ? StudySound.RoundCleared : StudySound.RoundEnded);
 
         if (CurrentLevel.IsTutorial)
         {

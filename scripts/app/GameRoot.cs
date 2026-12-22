@@ -37,9 +37,12 @@ public partial class GameRoot : Node3D
         var settings = new SettingsPanel { Name = "SettingsPanel" };
         AddChild(settings);
 
+        var audio = new StudyAudio { Name = "StudyAudio" };
+        AddChild(audio);
+
         var round = new StudyRound { Name = "StudyRound" };
         AddChild(round);
-        round.Start(camera, room, trayPanel, orderPanel, homePanel, settings, itemImages);
+        round.Start(camera, room, trayPanel, orderPanel, homePanel, settings, itemImages, audio);
     }
 
     private void CreateEnvironment()
