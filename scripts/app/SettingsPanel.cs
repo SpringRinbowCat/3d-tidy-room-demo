@@ -1,0 +1,412 @@
+using DTidyRoom.Art;
+using Godot;
+
+namespace TidyRoom.App;
+
+public partial class SettingsPanel : CanvasLayer
+{
+    private const string SavePath = "user://settings.cfg";
+    private const string AudioSection = "audio";
+    private const string VolumeKey = "master_volume";
+    private const int MasterBus = 0;
+    private const float ButtonSize = 48.0f;
+    private static readonly Color Ink = new("2c4536");
+    private static readonly Color MutedInk = new("526451");
+
+    private Button _gear = null!;
+    private ColorRect _overlay = null!;
+    private PanelContainer _dialog = null!;
+    private PanelContainer _confirmExit = null!;
+    private Button _close = null!;
+    private Label _exitMessage = null!;
+    private HSlider _volume = null!;
+    private Label _volumePercent = null!;
+    private CheckButton _fullScreen = null!;
+    private Button _exitLevel = null!;
+    private bool _volumeChanged;
+
+    public event Action? ExitLevelRequested;
+
+    public bool IsOpen => _overlay.IsVisibleInTree();
+
+    public override void _Ready()
+    {
+        Layer = 11;
+        BuildEntrance();
+        BuildDialogs();
+        Hide();
+    }
+
+    public override void _ExitTree() => SaveVolume();
+
+    public override void _UnhandledInput(InputEvent @event)
+    {
+        if (IsOpen && @event.IsActionPressed("ui_cancel"))
+        {
+            GetViewport().SetInputAsHandled();
+            CloseDialog();
+        }
+    }
+
+    public void ShowOnHome()
+    {
+        _gear.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.TopRight);
+        _gear.OffsetLeft = -64.0f - ButtonSize;
+        _gear.OffsetRight = -64.0f;
+        _gear.OffsetTop = 64.0f;
+        _gear.OffsetBottom = 64.0f + ButtonSize;
+        _fullScreen.Show();
+        _exitLevel.Hide();
+        Show();
+    }
+
+    public void ShowInLevel(bool tutorial)
+    {
+        _gear.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.TopLeft);
+        _gear.OffsetLeft = 24.0f;
+        _gear.OffsetRight = 24.0f + ButtonSize;
+        _gear.OffsetTop = 24.0f;
+        _gear.OffsetBottom = 24.0f + ButtonSize;
+        _fullScreen.Hide();
+        _exitLevel.Show();
+        _exitMessage.Text = tutorial
+            ? "返回主页后，引导进度会保留。再次开始时将继续引导。"
+            : "返回主页后，本次关卡内的进度将清空。";
+        Show();
+    }
+
+    private void BuildEntrance()
+    {
+        var root = new Control { Name = "SettingsRoot", MouseFilter = Control.MouseFilterEnum.Ignore };
+        AddChild(root);
+        root.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+
+        _gear = new Button
+        {
+            Name = "SettingsButton",
+            Icon = ArtTexture.Load("res://assets/art/ui/settings-gear.svg", 24),
+            IconAlignment = HorizontalAlignment.Center,
+            CustomMinimumSize = new Vector2(ButtonSize, ButtonSize),
+            AccessibilityName = "设置"
+        };
+        _gear.AddThemeStyleboxOverride("normal", CreateGearStyle(new Color("f9faf3")));
+        _gear.AddThemeStyleboxOverride("hover", CreateGearStyle(new Color("e9f0e5")));
+        _gear.AddThemeStyleboxOverride("pressed", CreateGearStyle(new Color("e0e9dc")));
+        _gear.Pressed += OpenSettings;
+        root.AddChild(_gear);
+    }
+
+    private void BuildDialogs()
+    {
+        _overlay = new ColorRect
+        {
+            Name = "SettingsOverlay",
+            Color = new Color("27382e77"),
+            MouseFilter = Control.MouseFilterEnum.Stop,
+            MouseForcePassScrollEvents = false,
+            Visible = false
+        };
+        AddChild(_overlay);
+        _overlay.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+
+        var center = new CenterContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
+        _overlay.AddChild(center);
+        center.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+
+        _dialog = CreateCard();
+        _dialog.Name = "SettingsDialog";
+        center.AddChild(_dialog);
+        _confirmExit = CreateCard();
+        _confirmExit.Name = "ConfirmExitLevel";
+        _confirmExit.Hide();
+        center.AddChild(_confirmExit);
+        BuildSettingsContent();
+        BuildExitContent();
+    }
+
+    private void BuildSettingsContent()
+    {
+        var content = new VBoxContainer();
+        content.AddThemeConstantOverride("separation", 18);
+        _dialog.AddChild(content);
+
+        var header = new HBoxContainer();
+        header.AddThemeConstantOverride("separation", 12);
+        content.AddChild(header);
+
+        var iconTile = new PanelContainer { CustomMinimumSize = new Vector2(44.0f, 44.0f) };
+        iconTile.AddThemeStyleboxOverride("panel", RoundedStyle(new Color("e7eddd"), new Color("d3dec8"), 13));
+        header.AddChild(iconTile);
+        var icon = new TextureRect
+        {
+            Texture = _gear.Icon,
+            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+            StretchMode = TextureRect.StretchModeEnum.KeepCentered,
+            MouseFilter = Control.MouseFilterEnum.Ignore
+        };
+        iconTile.AddChild(icon);
+
+        Label title = CreateLabel("设置", 27, Ink);
+        title.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        header.AddChild(title);
+
+        _close = MakeButton("×", "CloseSettings", new Color("f2ead9"), new Color("dccdb4"), Ink);
+        _close.AccessibilityName = "关闭设置";
+        _close.CustomMinimumSize = new Vector2(42.0f, 42.0f);
+        _close.AddThemeFontSizeOverride("font_size", 24);
+        _close.Pressed += CloseDialog;
+        header.AddChild(_close);
+
+        var volumeCard = new PanelContainer();
+        var volumeStyle = RoundedStyle(new Color("edf0e5"), new Color("dbe3d1"), 16);
+        volumeStyle.ContentMarginLeft = volumeStyle.ContentMarginRight = 18.0f;
+        volumeStyle.ContentMarginTop = 13.0f;
+        volumeStyle.ContentMarginBottom = 15.0f;
+        volumeCard.AddThemeStyleboxOverride("panel", volumeStyle);
+        content.AddChild(volumeCard);
+
+        var volumeContent = new VBoxContainer();
+        volumeContent.AddThemeConstantOverride("separation", 9);
+        volumeCard.AddChild(volumeContent);
+
+        var volumeHeader = new HBoxContainer();
+        volumeContent.AddChild(volumeHeader);
+        Label volumeTitle = CreateLabel("游戏音量", 18, Ink);
+        volumeTitle.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        volumeHeader.AddChild(volumeTitle);
+        _volumePercent = CreateLabel(string.Empty, 16, MutedInk);
+        volumeHeader.AddChild(_volumePercent);
+
+        _volume = new HSlider
+        {
+            Name = "GameVolume",
+            AccessibilityName = "游戏音量",
+            CustomMinimumSize = new Vector2(0.0f, 28.0f),
+            MaxValue = 100.0,
+            Step = 1.0,
+            Value = LoadVolume()
+        };
+        Texture2D thumb = ArtTexture.Load("res://assets/art/ui/settings-slider-thumb.svg", 22);
+        _volume.AddThemeIconOverride("grabber", thumb);
+        _volume.AddThemeIconOverride("grabber_highlight", thumb);
+        _volume.AddThemeStyleboxOverride("slider", SliderTrack(new Color("ced8c7")));
+        _volume.AddThemeStyleboxOverride("grabber_area", SliderTrack(new Color("65836a")));
+        _volume.AddThemeStyleboxOverride("grabber_area_highlight", SliderTrack(new Color("4c7055")));
+        _volume.AddThemeStyleboxOverride("focus", FocusStyle());
+        volumeContent.AddChild(_volume);
+        ApplyVolume(_volume.Value);
+        _volume.ValueChanged += value =>
+        {
+            ApplyVolume(value);
+            _volumeChanged = true;
+        };
+
+        _fullScreen = new CheckButton { Text = "全屏", CustomMinimumSize = new Vector2(0.0f, 46.0f) };
+        ApplyButtonStyle(_fullScreen, new Color("f5eddd"), new Color("e3d5bb"), Ink);
+        Texture2D toggleOff = ArtTexture.Load("res://assets/art/ui/settings-toggle-off.svg", 42);
+        Texture2D toggleOn = ArtTexture.Load("res://assets/art/ui/settings-toggle-on.svg", 42);
+        _fullScreen.AddThemeIconOverride("unchecked", toggleOff);
+        _fullScreen.AddThemeIconOverride("checked", toggleOn);
+        _fullScreen.Toggled += enabled => GetWindow().Mode = enabled ? Window.ModeEnum.Fullscreen : Window.ModeEnum.Windowed;
+        content.AddChild(_fullScreen);
+
+        _exitLevel = MakeButton("退出关卡", "ExitLevel", new Color("f6e7dc"), new Color("e2c4b0"), new Color("805441"));
+        content.AddChild(_exitLevel);
+    }
+
+    private void BuildExitContent()
+    {
+        var content = new VBoxContainer();
+        content.AddThemeConstantOverride("separation", 16);
+        _confirmExit.AddChild(content);
+        content.AddChild(CreateLabel("退出关卡", 27, Ink));
+
+        _exitMessage = CreateLabel(string.Empty, 17, MutedInk);
+        _exitMessage.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        _exitMessage.CustomMinimumSize = new Vector2(0.0f, 48.0f);
+        content.AddChild(_exitMessage);
+
+        var actions = new HBoxContainer();
+        actions.AddThemeConstantOverride("separation", 12);
+        content.AddChild(actions);
+        Button keepPlaying = MakeButton("继续游戏", "KeepPlaying", new Color("41654e"), new Color("385742"), new Color("fff9ec"));
+        keepPlaying.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        keepPlaying.Pressed += CloseDialog;
+        actions.AddChild(keepPlaying);
+        Button returnHome = MakeButton("返回主页", "ExitToHome", new Color("f6e7dc"), new Color("e2c4b0"), new Color("805441"));
+        returnHome.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        returnHome.Pressed += () =>
+        {
+            CloseDialog();
+            ExitLevelRequested?.Invoke();
+        };
+        actions.AddChild(returnHome);
+        SetFocusLoop(keepPlaying, returnHome);
+        _exitLevel.Pressed += () =>
+        {
+            bool hideFocus = !_exitLevel.HasFocus(ignoreHiddenFocus: true);
+            _dialog.Hide();
+            _confirmExit.Show();
+            keepPlaying.GrabFocus(hideFocus);
+        };
+    }
+
+    private void OpenSettings()
+    {
+        _fullScreen.SetPressedNoSignal(GetWindow().Mode == Window.ModeEnum.Fullscreen);
+        _confirmExit.Hide();
+        _dialog.Show();
+        _overlay.Show();
+        SetFocusLoop(_close, _volume, _fullScreen.Visible ? _fullScreen : _exitLevel);
+        _close.GrabFocus(hideFocus: !_gear.HasFocus(ignoreHiddenFocus: true));
+    }
+
+    private void CloseDialog()
+    {
+        Control? focus = GetViewport().GuiGetFocusOwner();
+        bool hideFocus = focus is null || !focus.HasFocus(ignoreHiddenFocus: true);
+        _overlay.Hide();
+        SaveVolume();
+        _gear.GrabFocus(hideFocus);
+    }
+
+    private static PanelContainer CreateCard()
+    {
+        var paper = RoundedStyle(new Color("fff9ec"), new Color("e3d3b5"), 24);
+        paper.SetBorderWidthAll(2);
+        paper.ContentMarginLeft = paper.ContentMarginRight = 24.0f;
+        paper.ContentMarginTop = paper.ContentMarginBottom = 22.0f;
+        paper.ShadowColor = new Color("221c1266");
+        paper.ShadowOffset = new Vector2(0.0f, 8.0f);
+        paper.ShadowSize = 16;
+        var card = new PanelContainer { CustomMinimumSize = new Vector2(435.0f, 0.0f) };
+        card.AddThemeStyleboxOverride("panel", paper);
+        return card;
+    }
+
+    private static Label CreateLabel(string text, int size, Color color)
+    {
+        var label = new Label { Text = text };
+        label.AddThemeFontSizeOverride("font_size", size);
+        label.AddThemeColorOverride("font_color", color);
+        return label;
+    }
+
+    private static Button MakeButton(string text, string name, Color background, Color border, Color foreground)
+    {
+        var button = new Button { Name = name, Text = text, CustomMinimumSize = new Vector2(0.0f, 46.0f) };
+        ApplyButtonStyle(button, background, border, foreground);
+        return button;
+    }
+
+    private static void ApplyButtonStyle(Button button, Color background, Color border, Color foreground)
+    {
+        button.AddThemeFontSizeOverride("font_size", 17);
+        button.AddThemeColorOverride("font_color", foreground);
+        button.AddThemeColorOverride("font_focus_color", foreground);
+        button.AddThemeColorOverride("font_hover_color", foreground);
+        button.AddThemeColorOverride("font_pressed_color", foreground);
+        button.AddThemeColorOverride("font_hover_pressed_color", foreground);
+        button.AddThemeStyleboxOverride("normal", RoundedStyle(background, border, 13));
+        button.AddThemeStyleboxOverride("hover", RoundedStyle(background.Lightened(0.09f), border, 13));
+        button.AddThemeStyleboxOverride("pressed", RoundedStyle(background.Darkened(0.045f), border, 13));
+        button.AddThemeStyleboxOverride("hover_pressed", RoundedStyle(background.Darkened(0.045f), border, 13));
+        button.AddThemeStyleboxOverride("focus", FocusStyle());
+    }
+
+    private static StyleBoxFlat RoundedStyle(Color background, Color border, int radius)
+    {
+        var style = new StyleBoxFlat { BgColor = background, BorderColor = border };
+        style.SetBorderWidthAll(1);
+        style.SetCornerRadiusAll(radius);
+        style.ContentMarginLeft = style.ContentMarginRight = 12.0f;
+        return style;
+    }
+
+    private static StyleBoxFlat SliderTrack(Color color)
+    {
+        var track = new StyleBoxFlat { BgColor = color };
+        track.SetCornerRadiusAll(4);
+        track.ContentMarginTop = track.ContentMarginBottom = 3.5f;
+        return track;
+    }
+
+    private static StyleBoxFlat FocusStyle()
+    {
+        var outline = new StyleBoxFlat { BorderColor = new Color("789179"), DrawCenter = false };
+        outline.SetBorderWidthAll(2);
+        outline.SetCornerRadiusAll(12);
+        outline.SetExpandMarginAll(3.0f);
+        return outline;
+    }
+
+    private static void SetFocusLoop(params Control[] controls)
+    {
+        for (int index = 0; index < controls.Length; index++)
+        {
+            Control control = controls[index];
+            NodePath previous = control.GetPathTo(controls[(index + controls.Length - 1) % controls.Length]);
+            NodePath next = control.GetPathTo(controls[(index + 1) % controls.Length]);
+            control.FocusPrevious = control.FocusNeighborTop = control.FocusNeighborLeft = previous;
+            control.FocusNext = control.FocusNeighborBottom = control.FocusNeighborRight = next;
+        }
+    }
+
+    private void ApplyVolume(double percent)
+    {
+        _volumePercent.Text = $"{percent:0}%";
+        AudioServer.SetBusMute(MasterBus, percent == 0.0);
+        AudioServer.SetBusVolumeLinear(MasterBus, Math.Max(0.0001f, (float)(percent / 100.0)));
+    }
+
+    private static double LoadVolume()
+    {
+        using var config = new ConfigFile();
+        if (config.Load(SavePath) != Error.Ok)
+        {
+            return 100.0;
+        }
+
+        double savedVolume = config.GetValue(AudioSection, VolumeKey, 100.0).AsDouble();
+        return double.IsFinite(savedVolume) ? Math.Clamp(savedVolume, 0.0, 100.0) : 100.0;
+    }
+
+    private void SaveVolume()
+    {
+        if (!_volumeChanged)
+        {
+            return;
+        }
+
+        using var config = new ConfigFile();
+        config.SetValue(AudioSection, VolumeKey, _volume.Value);
+        string temporary = SavePath + ".tmp";
+        Error result = config.Save(temporary);
+        if (result == Error.Ok)
+        {
+            result = DirAccess.RenameAbsolute(temporary, SavePath);
+        }
+
+        _volumeChanged = result != Error.Ok;
+        if (_volumeChanged)
+        {
+            GD.PushWarning($"Could not save game volume: {result}");
+        }
+    }
+
+    private static StyleBoxFlat CreateGearStyle(Color background)
+    {
+        var border = new Color("bbcab8");
+        var style = new StyleBoxFlat
+        {
+            BgColor = background,
+            BorderColor = border,
+            ShadowColor = border,
+            ShadowOffset = new Vector2(0.0f, 2.0f),
+            ShadowSize = 2
+        };
+        style.SetBorderWidthAll(1);
+        style.SetCornerRadiusAll(13);
+        return style;
+    }
+}

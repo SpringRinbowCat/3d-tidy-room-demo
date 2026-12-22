@@ -23,6 +23,7 @@ public partial class StudyRound : Node
     private TrayPanel _trayPanel = null!;
     private OrderPanel _orderPanel = null!;
     private HomePanel _home = null!;
+    private SettingsPanel _settings = null!;
     private ItemImageCatalog _itemImages = null!;
     private StudyProgress _progress = null!;
     private OrderQueue _orders = null!;
@@ -34,18 +35,20 @@ public partial class StudyRound : Node
 
     private StudyLevel CurrentLevel => StudyLevel.Sequence[_levelIndex];
 
-    public void Start(Camera3D camera, StudyRoom room, TrayPanel trayPanel, OrderPanel orderPanel, HomePanel home, ItemImageCatalog itemImages)
+    public void Start(Camera3D camera, StudyRoom room, TrayPanel trayPanel, OrderPanel orderPanel, HomePanel home, SettingsPanel settings, ItemImageCatalog itemImages)
     {
         _camera = camera;
         _room = room;
         _trayPanel = trayPanel;
         _orderPanel = orderPanel;
         _home = home;
+        _settings = settings;
         _itemImages = itemImages;
         _playingCameraSize = camera.Size;
         _progress = StudyProgress.Load();
 
         _home.PlayRequested += StartFromHome;
+        _settings.ExitLevelRequested += ShowHome;
         if (_progress.TutorialCompleted)
         {
             ShowHome();
@@ -61,12 +64,13 @@ public partial class StudyRound : Node
         if (_home is not null)
         {
             _home.PlayRequested -= StartFromHome;
+            _settings.ExitLevelRequested -= ShowHome;
         }
     }
 
     public override void _UnhandledInput(InputEvent @event)
     {
-        if (!_playing || @event.Device == InputEvent.DeviceIdEmulation)
+        if (!_playing || _settings.IsOpen || @event.Device == InputEvent.DeviceIdEmulation)
         {
             return;
         }
@@ -84,6 +88,12 @@ public partial class StudyRound : Node
 
     public override void _PhysicsProcess(double delta)
     {
+        if (_settings.IsOpen)
+        {
+            _pendingPicks.Clear();
+            return;
+        }
+
         while (_playing && _pendingPicks.TryDequeue(out Vector2 position))
         {
             RoomItem? item = _room.PickItem(_camera, position);
@@ -117,15 +127,29 @@ public partial class StudyRound : Node
         _trayPanel.Hide();
         _camera.Size = _playingCameraSize / HomeZoom;
         _home.ShowLevel(_progress.LevelIndex);
+        _settings.ShowOnHome();
     }
 
     private void StartFromHome()
     {
         _home.Hide();
+        _settings.Hide();
         var zoom = CreateTween();
         zoom.TweenProperty(_camera, "size", _playingCameraSize, 0.36)
             .SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.Out);
-        zoom.TweenCallback(Callable.From(() => StartChallenge(_progress.LevelIndex)));
+        zoom.TweenCallback(Callable.From(EnterSelectedLevel));
+    }
+
+    private void EnterSelectedLevel()
+    {
+        if (_progress.TutorialCompleted)
+        {
+            StartChallenge(_progress.LevelIndex);
+        }
+        else
+        {
+            StartTutorial();
+        }
     }
 
     private void StartChallenge(int index)
@@ -189,12 +213,14 @@ public partial class StudyRound : Node
         ShowTutorialStep();
         _orderPanel.Show();
         _trayPanel.Show();
+        _settings.ShowInLevel(CurrentLevel.IsTutorial);
         _playing = true;
     }
 
     private void StopPicking()
     {
         _playing = false;
+        _settings.Hide();
         _pendingPicks.Clear();
         _guidedItem = null;
         _orderPanel.ClearTutorialFocus();

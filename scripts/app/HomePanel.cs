@@ -6,7 +6,6 @@ public partial class HomePanel : CanvasLayer
 {
     private static readonly Color Ink = new("2c4536");
     private Button _play = null!;
-    private AcceptDialog? _settings;
 
     public event Action? PlayRequested;
 
@@ -39,48 +38,12 @@ public partial class HomePanel : CanvasLayer
         _play.OffsetTop = -131.0f;
         _play.OffsetBottom = -68.0f;
         _play.Pressed += () => PlayRequested?.Invoke();
-
-        var settingsButton = new Button { Name = "SettingsButton", Text = "设置", CustomMinimumSize = new Vector2(60.0f, 44.0f) };
-        settingsButton.AddThemeFontSizeOverride("font_size", 15);
-        settingsButton.AddThemeColorOverride("font_color", Ink);
-        settingsButton.AddThemeColorOverride("font_hover_color", Ink);
-        settingsButton.AddThemeColorOverride("font_pressed_color", Ink);
-        settingsButton.AddThemeStyleboxOverride("normal", CreateButtonStyle(new Color("f9faf3"), new Color("bbcab8")));
-        settingsButton.AddThemeStyleboxOverride("hover", CreateButtonStyle(new Color("e9f0e5"), new Color("bbcab8")));
-        settingsButton.AddThemeStyleboxOverride("pressed", CreateButtonStyle(new Color("e0e9dc"), new Color("bbcab8")));
-        root.AddChild(settingsButton);
-        settingsButton.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.TopRight);
-        settingsButton.OffsetLeft = -124.0f;
-        settingsButton.OffsetRight = -64.0f;
-        settingsButton.OffsetTop = 66.0f;
-        settingsButton.OffsetBottom = 110.0f;
-        settingsButton.Pressed += OpenSettings;
     }
 
     public void ShowLevel(int number)
     {
         _play.Text = $"第 {number} 关";
         Show();
-    }
-
-    private void OpenSettings()
-    {
-        _settings ??= CreateSettings();
-        _settings.PopupCentered(new Vector2I(280, 120));
-    }
-
-    private AcceptDialog CreateSettings()
-    {
-        var dialog = new AcceptDialog { Title = "设置", OkButtonText = "关闭" };
-        var fullScreen = new CheckButton
-        {
-            Text = "全屏",
-            ButtonPressed = GetWindow().Mode == Window.ModeEnum.Fullscreen
-        };
-        fullScreen.Toggled += enabled => GetWindow().Mode = enabled ? Window.ModeEnum.Fullscreen : Window.ModeEnum.Windowed;
-        dialog.AddChild(fullScreen);
-        AddChild(dialog);
-        return dialog;
     }
 
     private static StyleBoxFlat CreateButtonStyle(Color background, Color border)
