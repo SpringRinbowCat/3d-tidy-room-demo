@@ -95,12 +95,13 @@ public partial class RoomStage : Node3D
 
     internal RoomItem? FindItem(string itemId) => _pickups.GetValueOrDefault(itemId);
 
-    internal RoomItem? PickItem(Camera3D camera, Vector3 start, Vector3 end, bool isTouch)
+    internal RoomItem? PickItem(Camera3D camera, Vector3 start, Vector3 end, bool isTouch, RoomItem? guidedItem)
     {
         var space = GetWorld3D().DirectSpaceState;
         using var ray = PhysicsRayQueryParameters3D.Create(start, end, PickupLayer);
         RoomItem? direct = RaycastPickup(space, ray);
-        if (direct is { HasItemAbove: false })
+        // A nearby upper item's tap margin must not steal the exposed tutorial target.
+        if (direct != null && (direct == guidedItem || !direct.HasItemAbove))
         {
             return direct;
         }

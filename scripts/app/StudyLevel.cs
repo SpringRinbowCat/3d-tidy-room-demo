@@ -5,7 +5,7 @@ namespace TidyRoom.App;
 
 internal sealed class StudyLevel
 {
-    public sealed record GuidedPickup(string ItemId, string Hint);
+    public sealed record TutorialStep(string ItemId, string Hint);
 
     private const string Book = "book";
     private const string Notebook = "notebook";
@@ -39,11 +39,11 @@ internal sealed class StudyLevel
             orders: [(Book, 4), (Mug, 4), (Folder, 4)],
             tutorial:
             [
-                new("book_1", "点击光圈里的课本，把它放进订单箱。"),
-                new("folder_7_top", "点击书桌上压着课本的文件夹，它会先进入暂存格。"),
-                new("book_7", "收下这本课本。"),
-                new("book_3", "继续收课本，收满后会出现新订单。"),
-                new("book_5", "收下最后一本课本，看看暂存里的文件夹。")
+                new("folder_8", "暂时没有文件夹订单，点击文件夹放入下方暂存区。"),
+                new("book_1", "点击第一本课本，把它放进上方的订单箱。"),
+                new("book_3", "点击矮柜上的第二本课本。"),
+                new("book_5", "点击地毯上的第三本课本。"),
+                new("book_7", "点击文件夹下方露出的课本，完成订单。")
             ]),
         new StudyLevel(
             scenePath: "res://scenes/levels/study.tscn",
@@ -54,7 +54,7 @@ internal sealed class StudyLevel
             theme: RoomTheme.Bedroom)
     ];
 
-    public bool IsTutorial => GuidedPickups.Count > 0;
+    public bool IsTutorial => TutorialSteps.Count > 0;
 
     public static StudyLevel ForNumber(int number) =>
         Sequence[number == 0 ? 0 : 1 + (number - 1) % (Sequence.Count - 1)];
@@ -67,18 +67,18 @@ internal sealed class StudyLevel
 
     public string ScenePath { get; }
     public IReadOnlyList<OrderProgress> Orders { get; }
-    public IReadOnlyList<GuidedPickup> GuidedPickups { get; }
+    public IReadOnlyList<TutorialStep> TutorialSteps { get; }
     public RoomTheme Theme { get; }
 
     private StudyLevel(
         string scenePath,
         IReadOnlyList<(string Category, int Quantity)> orders,
-        IReadOnlyList<GuidedPickup>? tutorial = null,
+        IReadOnlyList<TutorialStep>? tutorial = null,
         RoomTheme theme = RoomTheme.Study)
     {
         ScenePath = scenePath;
         Theme = theme;
         Orders = orders.Select(order => new OrderProgress(order.Category, CategoryNames[order.Category], order.Quantity)).ToArray();
-        GuidedPickups = tutorial ?? [];
+        TutorialSteps = tutorial ?? [];
     }
 }

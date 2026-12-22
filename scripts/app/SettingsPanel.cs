@@ -9,6 +9,7 @@ public partial class SettingsPanel : CanvasLayer
     private const string AudioSection = "audio";
     private const string VolumeKey = "master_volume";
     private const int MasterBus = 0;
+    private const int DialogLayer = 11;
     private const float ButtonSize = 48.0f;
     private static readonly Color Ink = new("2c4536");
     private static readonly Color MutedInk = new("526451");
@@ -39,13 +40,21 @@ public partial class SettingsPanel : CanvasLayer
 
     public override void _Ready()
     {
-        Layer = 11;
+        Layer = DialogLayer;
         BuildEntrance();
         BuildDialogs();
         Hide();
     }
 
     public override void _ExitTree() => SaveVolume();
+
+    internal void SetTutorialBlocked(bool blocked)
+    {
+        // The tutorial mask is on layer 7. Its transparent holes only guide room taps.
+        Layer = blocked ? 6 : DialogLayer;
+        _gear.Disabled = blocked;
+        _gear.FocusMode = blocked ? Control.FocusModeEnum.None : Control.FocusModeEnum.All;
+    }
 
     public override void _UnhandledInput(InputEvent @event)
     {
@@ -131,7 +140,9 @@ public partial class SettingsPanel : CanvasLayer
             CustomMinimumSize = new Vector2(ButtonSize, ButtonSize),
             AccessibilityName = "设置"
         };
-        _gear.AddThemeStyleboxOverride("normal", CreateGearStyle(new Color("f9faf3")));
+        var gearStyle = CreateGearStyle(new Color("f9faf3"));
+        _gear.AddThemeStyleboxOverride("normal", gearStyle);
+        _gear.AddThemeStyleboxOverride("disabled", gearStyle);
         _gear.AddThemeStyleboxOverride("hover", CreateGearStyle(new Color("e9f0e5")));
         _gear.AddThemeStyleboxOverride("pressed", CreateGearStyle(new Color("e0e9dc")));
         _gear.Pressed += OpenSettings;
@@ -315,6 +326,11 @@ public partial class SettingsPanel : CanvasLayer
 
     private void OpenSettings()
     {
+        if (_gear.Disabled)
+        {
+            return;
+        }
+
         _fullScreen.SetPressedNoSignal(GetWindow().Mode == Window.ModeEnum.Fullscreen);
         _choiceDialog.Hide();
         _dialog.Show();

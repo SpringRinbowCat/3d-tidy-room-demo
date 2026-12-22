@@ -197,7 +197,10 @@ public partial class OrderPanel : CanvasLayer
             Material = _spotlightMaterial,
             MouseFilter = Control.MouseFilterEnum.Ignore
         };
-        AddChild(_spotlight);
+        // Keep the tray and order counters visible while the room is dimmed.
+        var backdrop = new CanvasLayer { Name = "TutorialBackdrop", Layer = 7 };
+        AddChild(backdrop);
+        backdrop.AddChild(_spotlight);
         _spotlight.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
     }
 

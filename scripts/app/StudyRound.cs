@@ -54,8 +54,9 @@ public partial class StudyRound : Node
     private OrderQueue _orders = null!;
     private float _playingCameraSize;
     private int _levelIndex;
-    private int _guidedPickupIndex;
+    private int _tutorialStepIndex;
     private RoomItem? _guidedItem;
+    private Marker3D? _tutorialFocus;
     private bool _playing;
     private int _activeFeedback;
     private int _trayFlights;
@@ -165,7 +166,7 @@ public partial class StudyRound : Node
 
         while (_playing && !WaitingForLastTraySlot && _pendingPicks.TryDequeue(out var tap))
         {
-            RoomItem? item = _room.PickItem(_camera, tap.Start, tap.End, tap.IsTouch);
+            RoomItem? item = _room.PickItem(_camera, tap.Start, tap.End, tap.IsTouch, _guidedItem);
             if (_guidedItem is { } guided && item != guided)
             {
                 guided.Highlight();
@@ -182,11 +183,21 @@ public partial class StudyRound : Node
 
     public override void _Process(double delta)
     {
-        if (_guidedItem is { } target)
+        if (_guidedItem is not { } target)
         {
-            Vector2 center = _camera.UnprojectPosition(target.FocusPosition);
-            _orderPanel.FocusTutorial(center, target.GetFocusRadius(_camera, center) + SpotlightPadding);
+            return;
         }
+
+        Vector2 center = _camera.UnprojectPosition(target.FocusPosition);
+        float radius = target.GetFocusRadius(_camera, center);
+        if (_tutorialFocus is { } marker)
+        {
+            // A covered item's center may point at the pickup resting on top of it.
+            _orderPanel.FocusTutorial(_camera.UnprojectPosition(marker.GlobalPosition), radius * 0.38f);
+            return;
+        }
+
+        _orderPanel.FocusTutorial(center, radius + SpotlightPadding);
     }
 
     private void ShowHome()
@@ -323,17 +334,9 @@ public partial class StudyRound : Node
         _homePreview.Reset();
         _cameraControls.ResetView();
         ShowRoom(level);
-        foreach (var step in level.GuidedPickups)
-        {
-            if (_room.FindItem(step.ItemId) is null)
-            {
-                throw new InvalidOperationException($"Missing tutorial target '{step.ItemId}' in '{level.ScenePath}'.");
-            }
-        }
-
         _levelIndex = index;
         CurrentLevel = level;
-        _guidedPickupIndex = 0;
+        _tutorialStepIndex = 0;
         _roundPickups.Clear();
         _tray.Clear();
         ClearCollectionFeedback();
@@ -366,9 +369,16 @@ public partial class StudyRound : Node
         _settings.Hide();
         _cameraControls.CancelGesture();
         _pendingPicks.Clear();
+        ClearTutorial();
+    }
+
+    private void ClearTutorial()
+    {
         _guidedItem = null;
+        _tutorialFocus = null;
         _orderPanel.ClearTutorialFocus();
         _orderPanel.SetTutorialHint(null);
+        _settings.SetTutorialBlocked(false);
     }
 
     private void PickUp(RoomItem target)
@@ -379,7 +389,12 @@ public partial class StudyRound : Node
             return;
         }
 
-        AdvanceTutorialStep();
+        if (_guidedItem == target)
+        {
+            _tutorialStepIndex++;
+            ShowTutorialStep();
+        }
+
         bool cleared = _orders.IsComplete;
         if (cleared || _tray.IsFull)
         {
@@ -390,11 +405,6 @@ public partial class StudyRound : Node
             _roundPickups.Add(target.Item.ItemId);
             _progress.Checkpoint = new RoundCheckpoint(_levelIndex, _roundPickups.ToArray(), CurrentLevel.Theme);
             _progress.Save();
-        }
-
-        if (_playing)
-        {
-            ShowTutorialStep();
         }
 
         OrderCelebration? preceding = null;
@@ -616,28 +626,20 @@ public partial class StudyRound : Node
         }
     }
 
-    private void AdvanceTutorialStep()
-    {
-        if (_guidedPickupIndex < CurrentLevel.GuidedPickups.Count)
-        {
-            _guidedPickupIndex++;
-        }
-    }
-
     private void ShowTutorialStep()
     {
-        IReadOnlyList<StudyLevel.GuidedPickup> steps = CurrentLevel.GuidedPickups;
-        if (_guidedPickupIndex < steps.Count)
+        if (_tutorialStepIndex >= CurrentLevel.TutorialSteps.Count)
         {
-            StudyLevel.GuidedPickup step = steps[_guidedPickupIndex];
-            _guidedItem = _room.FindItem(step.ItemId);
-            _orderPanel.SetTutorialHint(step.Hint);
+            ClearTutorial();
             return;
         }
 
-        _guidedItem = null;
-        _orderPanel.ClearTutorialFocus();
-        _orderPanel.SetTutorialHint(CurrentLevel.IsTutorial ? "暂存的文件夹已自动入箱。收齐剩下的道具即可通关。" : null);
+        StudyLevel.TutorialStep step = CurrentLevel.TutorialSteps[_tutorialStepIndex];
+        _guidedItem = _room.FindItem(step.ItemId)
+            ?? throw new InvalidOperationException($"Missing tutorial target '{step.ItemId}' in '{CurrentLevel.ScenePath}'.");
+        _tutorialFocus = _guidedItem.GetNodeOrNull<Marker3D>("TutorialFocus");
+        _settings.SetTutorialBlocked(true);
+        _orderPanel.SetTutorialHint(step.Hint);
     }
 
     private Action FinishRound(bool cleared)
