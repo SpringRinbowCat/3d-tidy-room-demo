@@ -16,6 +16,7 @@ public partial class SettingsPanel : CanvasLayer
 
     private Button _gear = null!;
     private ColorRect _overlay = null!;
+    private CenterContainer _dialogCenter = null!;
     private PanelContainer _dialog = null!;
     private PanelContainer _choiceDialog = null!;
     private Label _choiceTitle = null!;
@@ -117,7 +118,12 @@ public partial class SettingsPanel : CanvasLayer
     {
         _gear.Show();
         Show();
-        Grow(_gear, ref _gearAnimation, 0.55f, 0.25);
+        _gearAnimation?.Kill();
+        _gear.PivotOffset = _gear.Size * 0.5f;
+        _gear.Scale = Vector2.One * 0.55f;
+        _gearAnimation = _gear.CreateTween();
+        _gearAnimation.TweenProperty(_gear, "scale", Vector2.One, 0.25)
+            .SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
     }
 
     public void ShowResumePrompt(int levelNumber, Action<bool> onChoice)
@@ -162,17 +168,17 @@ public partial class SettingsPanel : CanvasLayer
         AddChild(_overlay);
         _overlay.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
 
-        var center = new CenterContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
-        _overlay.AddChild(center);
-        center.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        _dialogCenter = new CenterContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
+        _overlay.AddChild(_dialogCenter);
+        _dialogCenter.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
 
         _dialog = CreateCard();
         _dialog.Name = "SettingsDialog";
-        center.AddChild(_dialog);
+        _dialogCenter.AddChild(_dialog);
         _choiceDialog = CreateCard();
         _choiceDialog.Name = "GameChoiceDialog";
         _choiceDialog.Hide();
-        center.AddChild(_choiceDialog);
+        _dialogCenter.AddChild(_choiceDialog);
         BuildSettingsContent();
         BuildChoiceContent();
     }
@@ -286,6 +292,9 @@ public partial class SettingsPanel : CanvasLayer
         _choiceMessage = CreateLabel(string.Empty, 17, MutedInk);
         _choiceMessage.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _choiceMessage.CustomMinimumSize = new Vector2(0.0f, 48.0f);
+        // Give wrapping a real width before the first layout pass on startup.
+        float padding = _choiceDialog.GetThemeStylebox("panel").GetMinimumSize().X;
+        _choiceMessage.Size = new Vector2(_choiceDialog.CustomMinimumSize.X - padding, _choiceMessage.CustomMinimumSize.Y);
         content.AddChild(_choiceMessage);
 
         var actions = new HBoxContainer();
@@ -311,11 +320,8 @@ public partial class SettingsPanel : CanvasLayer
         _secondaryChoice.Visible = secondary is not null;
         SetFocusLoop(secondary is null ? [_primaryChoice] : [_primaryChoice, _secondaryChoice]);
         _onChoice = onChoice;
-        _dialog.Hide();
-        _choiceDialog.Show();
-        _overlay.Show();
+        DropDialog(_choiceDialog);
         _primaryChoice.GrabFocus(hideFocus);
-        Grow(_choiceDialog, ref _dialogAnimation, 0.82f, 0.27);
     }
 
     private void Choose(bool primary)
@@ -333,18 +339,17 @@ public partial class SettingsPanel : CanvasLayer
         }
 
         _fullScreen.SetPressedNoSignal(GetWindow().Mode == Window.ModeEnum.Fullscreen);
-        _choiceDialog.Hide();
-        _dialog.Show();
-        _overlay.Show();
+        DropDialog(_dialog);
         SetFocusLoop(_close, _volume, _fullScreen.Visible ? _fullScreen : _exitLevel);
         _close.GrabFocus(hideFocus: !_gear.HasFocus(ignoreHiddenFocus: true));
-        Grow(_dialog, ref _dialogAnimation, 0.82f, 0.27);
     }
 
     private void CloseDialog()
     {
         Control? focus = GetViewport().GuiGetFocusOwner();
         bool hideFocus = focus is null || !focus.HasFocus(ignoreHiddenFocus: true);
+        _dialogAnimation?.Kill();
+        _dialogAnimation = null;
         _overlay.Hide();
         _roundResult = false;
         _onChoice = null;
@@ -355,17 +360,21 @@ public partial class SettingsPanel : CanvasLayer
         }
     }
 
-    private static void Grow(Control control, ref Tween? animation, float start, double duration)
+    private void DropDialog(PanelContainer dialog)
     {
-        animation?.Kill();
-        control.PivotOffset = control.Size * 0.5f;
-        control.Scale = Vector2.One * start;
-        animation = control.CreateTween();
-        animation.TweenMethod(Callable.From<float>(scale =>
-        {
-            control.PivotOffset = control.Size * 0.5f;
-            control.Scale = Vector2.One * scale;
-        }), start, 1.0f, duration).SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
+        _dialogAnimation?.Kill();
+        _dialog.Visible = dialog == _dialog;
+        _choiceDialog.Visible = dialog == _choiceDialog;
+        _overlay.Show();
+
+        // Start with the card's bottom edge at the top of the viewport.
+        float distance = (_overlay.Size.Y + dialog.GetCombinedMinimumSize().Y) * 0.5f;
+        _dialogCenter.Position = Vector2.Up * distance;
+        _dialogAnimation = _dialogCenter.CreateTween();
+        _dialogAnimation.TweenProperty(_dialogCenter, "position:y", 10f, 0.20)
+            .SetTrans(Tween.TransitionType.Linear);
+        _dialogAnimation.TweenProperty(_dialogCenter, "position:y", 0f, 0.10)
+            .SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.Out);
     }
 
     private static PanelContainer CreateCard()
