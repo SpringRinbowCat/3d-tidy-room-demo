@@ -192,61 +192,6 @@ public partial class OrderPanel : CanvasLayer
         }));
     }
 
-    public void ShowResult(string titleText, string buttonText, Action onPressed, Action? returnHome = null)
-    {
-        var overlay = new ColorRect
-        {
-            Name = "RoundResult",
-            Color = new Color(0.08f, 0.12f, 0.14f, 0.60f),
-            MouseFilter = Control.MouseFilterEnum.Stop
-        };
-        AddChild(overlay);
-        overlay.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
-
-        var center = new CenterContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
-        overlay.AddChild(center);
-        center.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
-
-        var panel = new PanelContainer { CustomMinimumSize = new Vector2(280.0f, 0.0f) };
-        panel.AddThemeStyleboxOverride("panel", CreatePaperStyle(22.0f));
-        center.AddChild(panel);
-
-        var content = new VBoxContainer();
-        content.AddThemeConstantOverride("separation", 14);
-        panel.AddChild(content);
-
-        Label title = CreateLabel(titleText, 24, Ink);
-        title.HorizontalAlignment = HorizontalAlignment.Center;
-        content.AddChild(title);
-
-        var button = new Button { Name = "RoundAction", Text = buttonText };
-        button.CustomMinimumSize = new Vector2(0.0f, 40.0f);
-        button.AddThemeFontSizeOverride("font_size", 16);
-        button.Pressed += () => CloseResult(onPressed);
-        content.AddChild(button);
-        button.GrabFocus();
-
-        if (returnHome is not null)
-        {
-            var home = new Button
-            {
-                Name = "ReturnHome",
-                Text = "返回主页",
-                CustomMinimumSize = new Vector2(0.0f, 40.0f)
-            };
-            home.AddThemeFontSizeOverride("font_size", 16);
-            home.Pressed += () => CloseResult(returnHome);
-            content.AddChild(home);
-        }
-
-        void CloseResult(Action action)
-        {
-            overlay.Hide();
-            overlay.QueueFree();
-            action();
-        }
-    }
-
     private void BuildTutorialSpotlight()
     {
         _spotlightMaterial = new ShaderMaterial

@@ -34,18 +34,17 @@ internal sealed class StudyProgress
             return progress;
         }
 
-        int lastLevel = StudyLevel.Sequence.Count - 1;
         progress.TutorialCompleted = config.GetValue(TutorialSection, "completed",
             config.GetValue(LegacySection, "tutorial_completed", false)).AsBool();
-        progress.LevelIndex = Math.Clamp(config.GetValue(PlayerSection, "level_index",
-            config.GetValue(LegacySection, "level_index", 1)).AsInt32(), 1, lastLevel);
-        progress.HighestClearedLevel = Math.Clamp(config.GetValue(PlayerSection, "highest_cleared_level",
-            progress.LevelIndex - 1).AsInt32(), 0, lastLevel);
+        progress.LevelIndex = Math.Max(1, config.GetValue(PlayerSection, "level_index",
+            config.GetValue(LegacySection, "level_index", 1)).AsInt32());
+        progress.HighestClearedLevel = Math.Max(0, config.GetValue(PlayerSection, "highest_cleared_level",
+            progress.LevelIndex - 1).AsInt32());
         progress.Coins = Math.Max(0L, config.GetValue(PlayerSection, "coins", 0L).AsInt64());
 
         int roundLevel = config.GetValue(RoundSection, "level_index", 0).AsInt32();
         Variant pickups = config.GetValue(RoundSection, "pickups", Variant.From(Array.Empty<string>()));
-        if (progress.TutorialCompleted && roundLevel >= 1 && roundLevel <= lastLevel &&
+        if (progress.TutorialCompleted && roundLevel >= 1 && roundLevel <= progress.LevelIndex &&
             config.GetValue(RoundSection, "version", 0).AsInt32() == RoundVersion &&
             pickups.VariantType == Variant.Type.PackedStringArray)
         {

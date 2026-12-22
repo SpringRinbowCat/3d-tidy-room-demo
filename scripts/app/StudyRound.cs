@@ -44,7 +44,7 @@ public partial class StudyRound : Node
     private bool _playing;
     private bool _orderFeedback;
 
-    private StudyLevel CurrentLevel => StudyLevel.Sequence[_levelIndex];
+    private StudyLevel CurrentLevel => StudyLevel.ForNumber(_levelIndex);
 
     public void Start(Camera3D camera, StudyRoom room, TrayPanel trayPanel, OrderPanel orderPanel, HomePanel home,
         SettingsPanel settings, ItemImageCatalog itemImages, StudyAudio audio)
@@ -533,24 +533,24 @@ public partial class StudyRound : Node
         }
 
         int currentLevel = _levelIndex;
+        int nextLevel = currentLevel == int.MaxValue ? currentLevel : currentLevel + 1;
         _progress.Checkpoint = null;
         if (cleared)
         {
             _progress.HighestClearedLevel = Math.Max(_progress.HighestClearedLevel, currentLevel);
-            int nextLevel = Math.Min(currentLevel + 1, StudyLevel.Sequence.Count - 1);
             _progress.LevelIndex = Math.Max(_progress.LevelIndex, nextLevel);
         }
 
         _progress.Save();
         return cleared
-            ? () => ShowResult(true, "书房整理完成", "再玩一次", () => StartChallenge(currentLevel), ShowHome)
+            ? () => ShowResult(true, $"第 {currentLevel} 关完成", "下一关", () => StartChallenge(nextLevel), ShowHome)
             : () => ShowResult(false, "暂存格已满", "重新开始", () => StartChallenge(currentLevel), ShowHome);
     }
 
     private void ShowResult(bool cleared, string title, string button, Action action, Action? returnHome = null)
     {
         _audio.Play(cleared ? StudySound.RoundCleared : StudySound.RoundEnded);
-        _orderPanel.ShowResult(title, button, action, returnHome);
+        _settings.ShowRoundResult(title, button, action, returnHome);
     }
 
     private void UpdateHud()

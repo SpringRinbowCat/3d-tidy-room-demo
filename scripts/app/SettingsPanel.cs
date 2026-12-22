@@ -29,6 +29,7 @@ public partial class SettingsPanel : CanvasLayer
     private CheckButton _fullScreen = null!;
     private Button _exitLevel = null!;
     private bool _volumeChanged;
+    private bool _roundResult;
     private Tween? _gearAnimation;
     private Tween? _dialogAnimation;
 
@@ -51,7 +52,10 @@ public partial class SettingsPanel : CanvasLayer
         if (IsOpen && @event.IsActionPressed("ui_cancel"))
         {
             GetViewport().SetInputAsHandled();
-            CloseDialog();
+            if (!_roundResult)
+            {
+                CloseDialog();
+            }
         }
     }
 
@@ -80,6 +84,24 @@ public partial class SettingsPanel : CanvasLayer
             ? "退出后，下次进入时将重新开始教学。"
             : "返回主页后，可以继续这个关卡。";
         ShowGear();
+    }
+
+    public void ShowRoundResult(string title, string primary, Action onPrimary, Action? returnHome = null)
+    {
+        _gear.Hide();
+        Show();
+        _roundResult = true;
+        ShowChoice(title, string.Empty, primary, returnHome is null ? null : "返回主页", advance =>
+        {
+            if (advance)
+            {
+                onPrimary();
+            }
+            else
+            {
+                returnHome?.Invoke();
+            }
+        }, hideFocus: true);
     }
 
     private void ShowGear()
@@ -267,13 +289,15 @@ public partial class SettingsPanel : CanvasLayer
         actions.AddChild(_secondaryChoice);
     }
 
-    private void ShowChoice(string title, string message, string primary, string secondary, Action<bool> onChoice, bool hideFocus)
+    private void ShowChoice(string title, string message, string primary, string? secondary, Action<bool> onChoice, bool hideFocus)
     {
         _choiceTitle.Text = title;
         _choiceMessage.Text = message;
+        _choiceMessage.Visible = message.Length > 0;
         _primaryChoice.Text = primary;
-        _secondaryChoice.Text = secondary;
-        SetFocusLoop(_primaryChoice, _secondaryChoice);
+        _secondaryChoice.Text = secondary ?? string.Empty;
+        _secondaryChoice.Visible = secondary is not null;
+        SetFocusLoop(secondary is null ? [_primaryChoice] : [_primaryChoice, _secondaryChoice]);
         _onChoice = onChoice;
         _dialog.Hide();
         _choiceDialog.Show();
@@ -305,9 +329,13 @@ public partial class SettingsPanel : CanvasLayer
         Control? focus = GetViewport().GuiGetFocusOwner();
         bool hideFocus = focus is null || !focus.HasFocus(ignoreHiddenFocus: true);
         _overlay.Hide();
+        _roundResult = false;
         _onChoice = null;
         SaveVolume();
-        _gear.GrabFocus(hideFocus);
+        if (_gear.IsVisibleInTree())
+        {
+            _gear.GrabFocus(hideFocus);
+        }
     }
 
     private static void Grow(Control control, ref Tween? animation, float start, double duration)

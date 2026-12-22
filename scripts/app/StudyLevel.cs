@@ -54,6 +54,10 @@ internal sealed class StudyLevel
     ];
 
     public bool IsTutorial => GuidedPickups.Count > 0;
+
+    public static StudyLevel ForNumber(int number) =>
+        Sequence[number == 0 ? 0 : 1 + (number - 1) % (Sequence.Count - 1)];
+
     public IReadOnlyList<IReadOnlyList<RoomStack>> Rows { get; }
     public IReadOnlyList<OrderProgress> Orders { get; }
     public IReadOnlyList<GuidedPickup> GuidedPickups { get; }
