@@ -11,7 +11,7 @@ namespace TidyRoom.App;
 /// </summary>
 public partial class GameRoot : Node3D
 {
-    private const float CameraSize = 12.0f;
+    private const float CameraSize = 12.45f;
 
     /// <inheritdoc />
     public override void _Ready()
@@ -45,10 +45,10 @@ public partial class GameRoot : Node3D
             Environment = new Godot.Environment
             {
                 BackgroundMode = Godot.Environment.BGMode.Color,
-                BackgroundColor = new Color("243238"),
+                BackgroundColor = new Color("303c3b"),
                 AmbientLightSource = Godot.Environment.AmbientSource.Color,
-                AmbientLightColor = new Color("c5d1d4"),
-                AmbientLightEnergy = 0.8f
+                AmbientLightColor = new Color("dce2db"),
+                AmbientLightEnergy = 0.62f
             }
         };
 
@@ -67,6 +67,7 @@ public partial class GameRoot : Node3D
 
         AddChild(camera);
         camera.LookAt(new Vector3(0.0f, 1.0f, 0.0f), Vector3.Up);
+        camera.Position += camera.Basis.Y * 0.58f;
         camera.MakeCurrent();
         return camera;
     }
@@ -80,11 +81,19 @@ public partial class GameRoot : Node3D
                 Mathf.DegToRad(-45.0f),
                 Mathf.DegToRad(-30.0f),
                 Mathf.DegToRad(22.5f)),
-            LightColor = new Color("ffe0ad"),
-            LightEnergy = 1.1f,
+            LightColor = new Color("fff0dc"),
+            LightEnergy = 0.60f,
             ShadowEnabled = true
         };
 
         AddChild(keyLight);
+
+        AddChild(new DirectionalLight3D
+        {
+            Name = "CoolFill",
+            Rotation = new Vector3(Mathf.DegToRad(-26.0f), Mathf.DegToRad(132.0f), 0.0f),
+            LightColor = new Color("d4e6e5"),
+            LightEnergy = 0.18f
+        });
     }
 }

@@ -1,4 +1,5 @@
 using Godot;
+using DTidyRoom.Art;
 using DTidyRoom.Items;
 using DTidyRoom.Tray;
 
@@ -11,12 +12,12 @@ public sealed record RoomStack(TrayItem Bottom, TrayItem? Top);
 /// </summary>
 public partial class StudyRoom : Node3D
 {
+    private const string WallPrintPath = "res://assets/art/study-room/botanical-print.png";
     private const float ItemHeightAboveStep = 0.28f;
-
-    private static readonly Color FloorColor = new("9c8067");
-    private static readonly Color WallColor = new("d7c6ad");
-    private static readonly Color WoodColor = new("8b6149");
-    private static readonly Color WoodTrimColor = new("b98b67");
+    private static readonly Color FloorColor = new("806048");
+    private static readonly Color WallColor = new("ddd1bb");
+    private static readonly Color WoodColor = new("7a5741");
+    private static readonly Color WoodTrimColor = new("a77d59");
 
     private ItemImageCatalog? _itemImageCatalog;
     private readonly Node3D _items = new() { Name = "RoomItems" };
@@ -53,6 +54,7 @@ public partial class StudyRoom : Node3D
         CreateBookshelf();
         CreateWindowAndLamp();
         CreateDisplaySteps();
+        CreateWallPrint();
         AddChild(_items);
     }
 
@@ -69,15 +71,34 @@ public partial class StudyRoom : Node3D
     private void CreateFloorAndWalls()
     {
         AddBox(new Vector3(0.0f, -0.28f, 0.0f), new Vector3(12.0f, 0.45f, 9.0f), FloorColor);
-        AddBox(new Vector3(0.0f, 2.9f, -4.55f), new Vector3(12.0f, 6.0f, 0.24f), WallColor);
-        AddBox(new Vector3(-5.9f, 2.8f, 0.0f), new Vector3(0.24f, 6.0f, 9.0f), new Color("cbb79e"));
-        AddBox(new Vector3(0.0f, 0.03f, 0.0f), new Vector3(8.5f, 0.12f, 5.7f), new Color("d0b68f"));
-        AddBox(new Vector3(0.0f, 0.1f, 2.89f), new Vector3(8.8f, 0.08f, 0.08f), WoodTrimColor);
+        Color[] planks = [new("c19a73"), new("b48a65"), new("bd936d"), new("b9916e"), new("c7a17c")];
+        for (int index = 0; index < 18; index++)
+        {
+            float z = -4.25f + index * 0.5f;
+            AddBox(new Vector3(0.0f, -0.049f, z), new Vector3(11.98f, 0.02f, 0.487f), planks[index % planks.Length], collidable: false);
+        }
+
+        AddBox(new Vector3(0.0f, 2.28f, -4.55f), new Vector3(12.0f, 4.75f, 0.24f), WallColor);
+        AddBox(new Vector3(-5.9f, 2.28f, 0.0f), new Vector3(0.24f, 4.75f, 9.0f), new Color("cfc3ad"));
+
+        var wallPanel = new Color("a4aa91");
+        AddBox(new Vector3(0.0f, 0.64f, -4.41f), new Vector3(11.86f, 1.30f, 0.07f), wallPanel, collidable: false);
+        AddBox(new Vector3(-5.76f, 0.64f, 0.0f), new Vector3(0.07f, 1.30f, 8.82f), wallPanel, collidable: false);
+        AddBox(new Vector3(0.0f, 1.30f, -4.36f), new Vector3(11.88f, 0.08f, 0.10f), WoodTrimColor, collidable: false);
+        AddBox(new Vector3(-5.72f, 1.30f, 0.0f), new Vector3(0.10f, 0.08f, 8.84f), WoodTrimColor, collidable: false);
+
+        AddBox(new Vector3(0.0f, 0.025f, 0.0f), new Vector3(8.65f, 0.11f, 5.9f), new Color("6e795f"));
+        AddBox(new Vector3(0.0f, 0.079f, 0.0f), new Vector3(8.38f, 0.012f, 5.63f), new Color("8e987c"), collidable: false);
     }
 
     private void CreateBookshelf()
     {
-        AddBox(new Vector3(-4.35f, 1.55f, -3.92f), new Vector3(2.15f, 3.1f, 0.42f), WoodColor);
+        AddBox(new Vector3(-4.35f, 1.78f, -3.92f), new Vector3(2.18f, 3.56f, 0.34f), WoodColor);
+        foreach (float sideX in new[] { -5.43f, -3.27f })
+        {
+            AddBox(new Vector3(sideX, 1.78f, -3.63f), new Vector3(0.14f, 3.56f, 0.69f), WoodTrimColor);
+        }
+        AddBox(new Vector3(-4.35f, 3.61f, -3.64f), new Vector3(2.35f, 0.15f, 0.73f), WoodTrimColor);
 
         Color[] bookColors =
         [
@@ -98,7 +119,7 @@ public partial class StudyRoom : Node3D
             {
                 int colorIndex = (shelfNumber * 7 + bookNumber * 3) % bookColors.Length;
                 float bookX = -5.05f + bookNumber * 0.31f;
-                float bookHeight = 0.47f + ((bookNumber + shelfNumber) % 3) * 0.11f;
+                float bookHeight = 0.40f + ((bookNumber + shelfNumber) % 3) * 0.09f;
                 AddBox(
                     new Vector3(bookX, shelfHeight + bookHeight * 0.5f, -3.55f),
                     new Vector3(0.25f, bookHeight, 0.27f),
@@ -109,17 +130,22 @@ public partial class StudyRoom : Node3D
 
     private void CreateWindowAndLamp()
     {
-        AddBox(new Vector3(-5.72f, 3.05f, -1.9f), new Vector3(0.1f, 2.3f, 2.5f), new Color("b9ced1"));
-        AddBox(new Vector3(-5.65f, 3.05f, -1.9f), new Vector3(0.15f, 2.5f, 0.09f), new Color("efe5d5"));
-        AddBox(new Vector3(-5.65f, 3.05f, -1.9f), new Vector3(0.15f, 0.09f, 2.6f), new Color("efe5d5"));
-        AddBox(new Vector3(-5.52f, 0.25f, -2.1f), new Vector3(0.68f, 0.12f, 0.7f), WoodTrimColor);
-        AddCylinder(new Vector3(-5.52f, 0.75f, -2.1f), 0.055f, 0.92f, WoodTrimColor);
-        AddCylinder(new Vector3(-5.52f, 1.2f, -2.1f), 0.31f, 0.24f, new Color("e4c494"));
+        var frame = new Color("efe4d0");
+        AddBox(new Vector3(-5.75f, 3.05f, -1.9f), new Vector3(0.11f, 2.48f, 2.68f), frame);
+        AddBox(new Vector3(-5.68f, 3.05f, -1.9f), new Vector3(0.04f, 2.21f, 2.42f), new Color("9db8b7"));
+        AddBox(new Vector3(-5.63f, 3.05f, -1.9f), new Vector3(0.10f, 2.27f, 0.075f), frame);
+        AddBox(new Vector3(-5.63f, 3.05f, -1.9f), new Vector3(0.10f, 0.075f, 2.45f), frame);
+        AddBox(new Vector3(-5.60f, 1.83f, -1.9f), new Vector3(0.31f, 0.12f, 2.78f), WoodTrimColor);
+
+        var brass = new Color("ab8650");
+        AddCylinder(new Vector3(-5.30f, 0.06f, -1.25f), 0.33f, 0.13f, WoodColor);
+        AddCylinder(new Vector3(-5.30f, 0.98f, -1.25f), 0.045f, 1.78f, brass);
+        AddCylinder(new Vector3(-5.30f, 1.89f, -1.25f), 0.39f, 0.46f, new Color("e4c79a"), topRadius: 0.23f);
     }
 
     private void CreateDisplaySteps()
     {
-        Color[] rowColors = [new Color("c89a6f"), new Color("bd8d66"), new Color("b58460")];
+        Color[] rowColors = [new Color("c39d77"), new Color("bc956e"), new Color("b78e67")];
         float[] rowDepths = [1.5f, 0.0f, -1.5f];
         float[] rowHeights = [0.45f, 1.05f, 1.65f];
 
@@ -129,7 +155,28 @@ public partial class StudyRoom : Node3D
             float height = rowHeights[row];
             AddBox(new Vector3(0.0f, height - 0.12f, depth), new Vector3(8.0f, 0.26f, 1.52f), rowColors[row]);
             AddBox(new Vector3(0.0f, height - 0.29f, depth), new Vector3(7.65f, 0.18f, 1.22f), WoodColor);
+            AddBox(new Vector3(0.0f, height - 0.16f, depth + 0.77f), new Vector3(7.90f, 0.065f, 0.035f), WoodTrimColor, collidable: false);
         }
+    }
+
+    private void CreateWallPrint()
+    {
+        Vector3 center = new(2.45f, 3.36f, -4.36f);
+        AddBox(center, new Vector3(1.73f, 2.11f, 0.11f), WoodColor, collidable: false);
+        AddBox(center + new Vector3(0.0f, 0.0f, 0.06f), new Vector3(1.57f, 1.95f, 0.035f), new Color("eee2cb"), collidable: false);
+        AddChild(new MeshInstance3D
+        {
+            Name = "BotanicalPrint",
+            Mesh = new QuadMesh { Size = new Vector2(1.42f, 1.78f) },
+            Position = center + new Vector3(0.0f, 0.0f, 0.08f),
+            MaterialOverride = new StandardMaterial3D
+            {
+                AlbedoTexture = ArtTexture.Load(WallPrintPath, 384),
+                ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+                Roughness = 1.0f,
+                TextureFilter = BaseMaterial3D.TextureFilterEnum.LinearWithMipmaps
+            }
+        });
     }
 
     public void ResetItems(IReadOnlyList<IReadOnlyList<RoomStack>> rows, Camera3D camera)
@@ -246,7 +293,7 @@ public partial class StudyRoom : Node3D
         return body;
     }
 
-    private void AddBox(Vector3 position, Vector3 size, Color color)
+    private void AddBox(Vector3 position, Vector3 size, Color color, bool collidable = true)
     {
         var meshInstance = new MeshInstance3D
         {
@@ -256,17 +303,20 @@ public partial class StudyRoom : Node3D
         };
 
         AddChild(meshInstance);
-        AddCollision(meshInstance, new BoxShape3D { Size = size });
+        if (collidable)
+        {
+            AddCollision(meshInstance, new BoxShape3D { Size = size });
+        }
     }
 
-    private void AddCylinder(Vector3 position, float radius, float height, Color color)
+    private void AddCylinder(Vector3 position, float radius, float height, Color color, float? topRadius = null)
     {
         var meshInstance = new MeshInstance3D
         {
             Position = position,
             Mesh = new CylinderMesh
             {
-                TopRadius = radius,
+                TopRadius = topRadius ?? radius,
                 BottomRadius = radius,
                 Height = height,
                 RadialSegments = 20
