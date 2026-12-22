@@ -186,6 +186,12 @@ public partial class StudyRound : Node
 
     public override void _Process(double delta)
     {
+        if (HomePreviewActive)
+        {
+            _homePreview.UpdateIdle((float)delta);
+            return;
+        }
+
         if (_guidedItem is not { } target)
         {
             return;
@@ -263,7 +269,7 @@ public partial class StudyRound : Node
         ShowRoom(checkpoint is null ? StudyLevel.ForNumber(index) : StudyLevel.ForCheckpoint(index, checkpoint.Theme));
         _home.Hide();
         _settings.Hide();
-        _homePreview.EndDrag();
+        _homePreview.ReturnToCenter();
         // A quick tap on Play should not start two camera tweens at once.
         if (_homeZoom is { } returning)
         {

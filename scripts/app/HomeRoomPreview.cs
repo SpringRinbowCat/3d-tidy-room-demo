@@ -18,9 +18,39 @@ internal sealed class HomeRoomPreview
     private readonly Aabb _roomBounds;
     private readonly Vector3 _pivot;
     private Tween? _returnTween;
+    private IdleAxis _idleYaw;
+    private IdleAxis _idleTilt;
     private Vector2 _angles;
     private Vector2 _lastPoint;
     private int? _pointer;
+
+    // Each axis changes direction and speed on its own schedule.
+    private struct IdleAxis
+    {
+        private float _from;
+        private float _target;
+        private float _elapsed;
+        private float _duration;
+
+        public float Advance(float delta)
+        {
+            if (_elapsed >= _duration)
+            {
+                _from = _target;
+                do
+                {
+                    _target = GD.Randf() * 2f - 1f;
+                }
+                while (Mathf.Abs(_target - _from) < 0.35f);
+
+                _duration = 1.6f + GD.Randf() * 1.4f + Mathf.Abs(_target - _from) * 2f;
+                _elapsed = 0f;
+            }
+
+            _elapsed += delta;
+            return Mathf.Lerp(_from, _target, Mathf.SmoothStep(0f, _duration, _elapsed));
+        }
+    }
 
     public HomeRoomPreview(Camera3D camera, Node3D interior)
     {
@@ -37,6 +67,14 @@ internal sealed class HomeRoomPreview
 
         Vector3 back = _restPose.Basis.Z;
         _pivot = _restPose.Origin + back * (_roomBounds.GetCenter() - _restPose.Origin).Dot(back);
+    }
+
+    public void UpdateIdle(float delta)
+    {
+        if (!_pointer.HasValue && _returnTween is null)
+        {
+            ApplyAngles(new Vector2(_idleYaw.Advance(delta) * MaxYaw, _idleTilt.Advance(delta) * MaxTilt));
+        }
     }
 
     public bool Begin(InputEvent input)
@@ -78,24 +116,29 @@ internal sealed class HomeRoomPreview
 
     public void EndDrag()
     {
-        if (!_pointer.HasValue)
+        if (_pointer.HasValue)
         {
-            return;
+            ReturnToCenter();
         }
+    }
 
+    public void ReturnToCenter()
+    {
         _pointer = null;
-        // A stationary press has no camera movement to return from.
-        if (!_angles.IsZeroApprox())
+        _idleYaw = _idleTilt = default;
+        if (_returnTween is null && !_angles.IsZeroApprox())
         {
             _returnTween = _camera.CreateTween();
             _returnTween.TweenMethod(Callable.From<Vector2>(ApplyAngles), _angles, Vector2.Zero, 0.28)
                 .SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.Out);
+            _returnTween.Finished += () => _returnTween = null;
         }
     }
 
     public void Reset()
     {
         _pointer = null;
+        _idleYaw = _idleTilt = default;
         StopReturn();
         ApplyAngles(Vector2.Zero);
     }
@@ -125,22 +168,20 @@ internal sealed class HomeRoomPreview
         float height = Mathf.Max(1.0f, _camera.GetViewport().GetVisibleRect().Size.Y);
         Vector2 movement = (_lastPoint - point) * (TurnPerViewport / height);
         _lastPoint = point;
-        ApplyAngles(new Vector2(
-            Mathf.Clamp(_angles.X + movement.X, -MaxYaw, MaxYaw),
-            Mathf.Clamp(_angles.Y + movement.Y * 0.45f, -MaxTilt, MaxTilt)));
+        ApplyAngles(_angles + new Vector2(movement.X, movement.Y * 0.45f));
     }
 
     private void ApplyAngles(Vector2 angles)
     {
-        _angles = angles;
-        if (angles.IsZeroApprox())
+        _angles = angles.Clamp(new Vector2(-MaxYaw, -MaxTilt), new Vector2(MaxYaw, MaxTilt));
+        if (_angles.IsZeroApprox())
         {
             _camera.GlobalTransform = _restPose;
             return;
         }
 
-        var yaw = new Basis(Vector3.Up, Mathf.DegToRad(angles.X));
-        var tilt = new Basis(yaw * _restPose.Basis.X, Mathf.DegToRad(angles.Y));
+        var yaw = new Basis(Vector3.Up, Mathf.DegToRad(_angles.X));
+        var tilt = new Basis(yaw * _restPose.Basis.X, Mathf.DegToRad(_angles.Y));
         Basis orbit = tilt * yaw;
         _camera.GlobalTransform = new Transform3D(
             orbit * _restPose.Basis, _pivot + orbit * (_restPose.Origin - _pivot));
