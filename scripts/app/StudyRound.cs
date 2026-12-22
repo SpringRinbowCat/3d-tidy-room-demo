@@ -671,7 +671,7 @@ public partial class StudyRound : Node
         _progress.Save();
         StudyLevel playedLevel = CurrentLevel;
         return cleared
-            ? () => ShowResult(true, $"第 {currentLevel} 关完成", "下一关", () => StartChallenge(nextLevel), ShowHome)
+            ? () => ShowResult(true, "恭喜过关！", "下一关", () => StartChallenge(nextLevel), ShowHome)
             : () => ShowResult(false, "暂存格已满", "重新开始", () => RestartChallenge(currentLevel, playedLevel), ShowHome);
     }
 

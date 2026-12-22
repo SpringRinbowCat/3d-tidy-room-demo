@@ -280,6 +280,7 @@ public partial class SettingsPanel : CanvasLayer
         content.AddThemeConstantOverride("separation", 16);
         _choiceDialog.AddChild(content);
         _choiceTitle = CreateLabel(string.Empty, 27, Ink);
+        _choiceTitle.HorizontalAlignment = HorizontalAlignment.Center;
         content.AddChild(_choiceTitle);
 
         _choiceMessage = CreateLabel(string.Empty, 17, MutedInk);
