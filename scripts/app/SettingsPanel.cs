@@ -16,9 +16,14 @@ public partial class SettingsPanel : CanvasLayer
     private Button _gear = null!;
     private ColorRect _overlay = null!;
     private PanelContainer _dialog = null!;
-    private PanelContainer _confirmExit = null!;
+    private PanelContainer _choiceDialog = null!;
+    private Label _choiceTitle = null!;
+    private Label _choiceMessage = null!;
+    private Button _primaryChoice = null!;
+    private Button _secondaryChoice = null!;
     private Button _close = null!;
-    private Label _exitMessage = null!;
+    private string _exitMessage = string.Empty;
+    private Action<bool>? _onChoice;
     private HSlider _volume = null!;
     private Label _volumePercent = null!;
     private CheckButton _fullScreen = null!;
@@ -69,10 +74,16 @@ public partial class SettingsPanel : CanvasLayer
         _gear.OffsetBottom = 24.0f + ButtonSize;
         _fullScreen.Hide();
         _exitLevel.Show();
-        _exitMessage.Text = tutorial
-            ? "返回主页后，引导进度会保留。再次开始时将继续引导。"
-            : "返回主页后，本次关卡内的进度将清空。";
+        _exitMessage = tutorial
+            ? "退出后，下次进入时将重新开始教学。"
+            : "返回主页后，可以继续这个关卡。";
         Show();
+    }
+
+    public void ShowResumePrompt(int levelNumber, Action<bool> onChoice)
+    {
+        ShowChoice("继续游戏", $"第 {levelNumber} 关尚未完成。要继续上次的进度吗？",
+            "继续游戏", "重新开始", onChoice, hideFocus: true);
     }
 
     private void BuildEntrance()
@@ -116,12 +127,12 @@ public partial class SettingsPanel : CanvasLayer
         _dialog = CreateCard();
         _dialog.Name = "SettingsDialog";
         center.AddChild(_dialog);
-        _confirmExit = CreateCard();
-        _confirmExit.Name = "ConfirmExitLevel";
-        _confirmExit.Hide();
-        center.AddChild(_confirmExit);
+        _choiceDialog = CreateCard();
+        _choiceDialog.Name = "GameChoiceDialog";
+        _choiceDialog.Hide();
+        center.AddChild(_choiceDialog);
         BuildSettingsContent();
-        BuildExitContent();
+        BuildChoiceContent();
     }
 
     private void BuildSettingsContent()
@@ -211,50 +222,67 @@ public partial class SettingsPanel : CanvasLayer
         content.AddChild(_fullScreen);
 
         _exitLevel = MakeButton("退出关卡", "ExitLevel", new Color("f6e7dc"), new Color("e2c4b0"), new Color("805441"));
+        _exitLevel.Pressed += () => ShowChoice("退出关卡", _exitMessage, "继续游戏", "返回主页", stay =>
+        {
+            if (!stay)
+            {
+                ExitLevelRequested?.Invoke();
+            }
+        }, hideFocus: !_exitLevel.HasFocus(ignoreHiddenFocus: true));
         content.AddChild(_exitLevel);
     }
 
-    private void BuildExitContent()
+    private void BuildChoiceContent()
     {
         var content = new VBoxContainer();
         content.AddThemeConstantOverride("separation", 16);
-        _confirmExit.AddChild(content);
-        content.AddChild(CreateLabel("退出关卡", 27, Ink));
+        _choiceDialog.AddChild(content);
+        _choiceTitle = CreateLabel(string.Empty, 27, Ink);
+        content.AddChild(_choiceTitle);
 
-        _exitMessage = CreateLabel(string.Empty, 17, MutedInk);
-        _exitMessage.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        _exitMessage.CustomMinimumSize = new Vector2(0.0f, 48.0f);
-        content.AddChild(_exitMessage);
+        _choiceMessage = CreateLabel(string.Empty, 17, MutedInk);
+        _choiceMessage.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        _choiceMessage.CustomMinimumSize = new Vector2(0.0f, 48.0f);
+        content.AddChild(_choiceMessage);
 
         var actions = new HBoxContainer();
         actions.AddThemeConstantOverride("separation", 12);
         content.AddChild(actions);
-        Button keepPlaying = MakeButton("继续游戏", "KeepPlaying", new Color("41654e"), new Color("385742"), new Color("fff9ec"));
-        keepPlaying.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-        keepPlaying.Pressed += CloseDialog;
-        actions.AddChild(keepPlaying);
-        Button returnHome = MakeButton("返回主页", "ExitToHome", new Color("f6e7dc"), new Color("e2c4b0"), new Color("805441"));
-        returnHome.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-        returnHome.Pressed += () =>
-        {
-            CloseDialog();
-            ExitLevelRequested?.Invoke();
-        };
-        actions.AddChild(returnHome);
-        SetFocusLoop(keepPlaying, returnHome);
-        _exitLevel.Pressed += () =>
-        {
-            bool hideFocus = !_exitLevel.HasFocus(ignoreHiddenFocus: true);
-            _dialog.Hide();
-            _confirmExit.Show();
-            keepPlaying.GrabFocus(hideFocus);
-        };
+        _primaryChoice = MakeButton(string.Empty, "PrimaryChoice", new Color("41654e"), new Color("385742"), new Color("fff9ec"));
+        _primaryChoice.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        _primaryChoice.Pressed += () => Choose(true);
+        actions.AddChild(_primaryChoice);
+        _secondaryChoice = MakeButton(string.Empty, "SecondaryChoice", new Color("f6e7dc"), new Color("e2c4b0"), new Color("805441"));
+        _secondaryChoice.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        _secondaryChoice.Pressed += () => Choose(false);
+        actions.AddChild(_secondaryChoice);
+        SetFocusLoop(_primaryChoice, _secondaryChoice);
+    }
+
+    private void ShowChoice(string title, string message, string primary, string secondary, Action<bool> onChoice, bool hideFocus)
+    {
+        _choiceTitle.Text = title;
+        _choiceMessage.Text = message;
+        _primaryChoice.Text = primary;
+        _secondaryChoice.Text = secondary;
+        _onChoice = onChoice;
+        _dialog.Hide();
+        _choiceDialog.Show();
+        _overlay.Show();
+        _primaryChoice.GrabFocus(hideFocus);
+    }
+
+    private void Choose(bool primary)
+    {
+        Action<bool>? onChoice = _onChoice;
+        CloseDialog();
+        onChoice?.Invoke(primary);
     }
 
     private void OpenSettings()
     {
         _fullScreen.SetPressedNoSignal(GetWindow().Mode == Window.ModeEnum.Fullscreen);
-        _confirmExit.Hide();
+        _choiceDialog.Hide();
         _dialog.Show();
         _overlay.Show();
         SetFocusLoop(_close, _volume, _fullScreen.Visible ? _fullScreen : _exitLevel);
@@ -266,6 +294,7 @@ public partial class SettingsPanel : CanvasLayer
         Control? focus = GetViewport().GuiGetFocusOwner();
         bool hideFocus = focus is null || !focus.HasFocus(ignoreHiddenFocus: true);
         _overlay.Hide();
+        _onChoice = null;
         SaveVolume();
         _gear.GrabFocus(hideFocus);
     }

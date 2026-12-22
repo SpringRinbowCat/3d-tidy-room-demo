@@ -17,6 +17,7 @@ public partial class StudyRound : Node
 
     private readonly TrayInventory _tray = new();
     private readonly Queue<(Vector3 Start, Vector3 End)> _pendingPicks = new();
+    private readonly List<string> _roundPickups = [];
 
     private Camera3D _camera = null!;
     private StudyCameraControls _cameraControls = null!;
@@ -58,6 +59,10 @@ public partial class StudyRound : Node
         if (_progress.TutorialCompleted)
         {
             ShowHome();
+            if (_progress.Checkpoint is { } checkpoint)
+            {
+                OfferResume(checkpoint);
+            }
         }
         else
         {
@@ -169,20 +174,50 @@ public partial class StudyRound : Node
 
     private void StartFromHome()
     {
+        if (_settings.IsOpen)
+        {
+            return;
+        }
+
+        if (_progress.TutorialCompleted && _progress.Checkpoint is { } checkpoint)
+        {
+            OfferResume(checkpoint);
+            return;
+        }
+
+        EnterFromHome(_progress.LevelIndex);
+    }
+
+    private void OfferResume(RoundCheckpoint checkpoint)
+    {
+        _settings.ShowResumePrompt(checkpoint.LevelIndex, resume =>
+        {
+            if (!resume)
+            {
+                _progress.Checkpoint = null;
+                _progress.Save();
+            }
+
+            EnterFromHome(checkpoint.LevelIndex, resume ? checkpoint.Pickups : null);
+        });
+    }
+
+    private void EnterFromHome(int index, string[]? pickups = null)
+    {
         _home.Hide();
         _settings.Hide();
         _homePreview.EndDrag();
         var zoom = CreateTween();
         zoom.TweenMethod(Callable.From<float>(_cameraControls.SetViewSize), _cameraControls.ViewSize, _playingCameraSize, 0.36)
             .SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.Out);
-        zoom.TweenCallback(Callable.From(EnterSelectedLevel));
+        zoom.TweenCallback(Callable.From(() => EnterSelectedLevel(index, pickups)));
     }
 
-    private void EnterSelectedLevel()
+    private void EnterSelectedLevel(int index, string[]? pickups)
     {
         if (_progress.TutorialCompleted)
         {
-            StartChallenge(_progress.LevelIndex);
+            StartChallenge(index, pickups);
         }
         else
         {
@@ -190,9 +225,23 @@ public partial class StudyRound : Node
         }
     }
 
-    private void StartChallenge(int index)
+    private void StartChallenge(int index, string[]? pickups = null)
     {
         PrepareRound(index);
+        if (pickups is not null)
+        {
+            _room.ResetItems(CurrentLevel.Rows);
+            if (RestoreRound(pickups))
+            {
+                BeginPicking();
+                return;
+            }
+
+            _progress.Checkpoint = null;
+            _progress.Save();
+            PrepareRound(index);
+        }
+
         _orderPanel.Hide();
         _trayPanel.Hide();
         var arrival = CreateTween().SetParallel();
@@ -205,34 +254,28 @@ public partial class StudyRound : Node
         _home.Hide();
         PrepareRound(0);
         _room.ResetItems(CurrentLevel.Rows);
-        if (!RestoreTutorial())
-        {
-            // The recorded layout may come from an older version of the tutorial.
-            _progress.TutorialPickups.Clear();
-            _progress.Save();
-            PrepareRound(0);
-            _room.ResetItems(CurrentLevel.Rows);
-        }
-
         BeginPicking();
     }
 
-    private bool RestoreTutorial()
+    private bool RestoreRound(string[] pickups)
     {
-        foreach (string id in _progress.TutorialPickups)
+        // Replaying accepted picks reconstructs both order replacements and the exact tray slots.
+        if (pickups.Length >= CurrentLevel.Orders.Sum(order => order.Quantity))
         {
-            if (_room.FindItem(id) is not { } item ||
-                (_guidedPickupIndex < CurrentLevel.GuidedPickups.Count &&
-                    CurrentLevel.GuidedPickups[_guidedPickupIndex].Item.ItemId != id) ||
-                !TryCollect(item, animate: false) || _tray.IsFull)
+            return false;
+        }
+
+        foreach (string id in pickups)
+        {
+            if (_room.FindItem(id) is not { } item || !TryCollect(item, animate: false) || _tray.IsFull || _orders.IsComplete)
             {
                 return false;
             }
 
-            AdvanceTutorialStep();
+            _roundPickups.Add(id);
         }
 
-        return !_orders.IsComplete;
+        return true;
     }
 
     private void PrepareRound(int index)
@@ -242,6 +285,7 @@ public partial class StudyRound : Node
         _cameraControls.ResetView();
         _levelIndex = index;
         _guidedPickupIndex = 0;
+        _roundPickups.Clear();
         _tray.Clear();
         _orderPanel.ClearFlights();
         _orders = new OrderQueue(CurrentLevel.Orders);
@@ -280,24 +324,15 @@ public partial class StudyRound : Node
         ShowTutorialStep();
 
         bool cleared = _orders.IsComplete;
-        if (CurrentLevel.IsTutorial)
-        {
-            if (cleared)
-            {
-                _progress.TutorialCompleted = true;
-                _progress.TutorialPickups.Clear();
-            }
-            else
-            {
-                _progress.TutorialPickups.Add(target.Item.ItemId);
-            }
-
-            _progress.Save();
-        }
-
         if (cleared || _tray.IsFull)
         {
             EndRound(cleared);
+        }
+        else if (!CurrentLevel.IsTutorial)
+        {
+            _roundPickups.Add(target.Item.ItemId);
+            _progress.Checkpoint = new RoundCheckpoint(_levelIndex, _roundPickups.ToArray());
+            _progress.Save();
         }
     }
 
@@ -405,12 +440,12 @@ public partial class StudyRound : Node
         {
             if (cleared)
             {
+                _progress.TutorialCompleted = true;
+                _progress.Save();
                 _orderPanel.ShowResult("教学完成", "返回主页", ShowHome);
             }
             else
             {
-                _progress.TutorialPickups.Clear();
-                _progress.Save();
                 _orderPanel.ShowResult("暂存格已满", "重新开始", StartTutorial);
             }
 
@@ -418,12 +453,15 @@ public partial class StudyRound : Node
         }
 
         int currentLevel = _levelIndex;
-        if (cleared && currentLevel + 1 < StudyLevel.Sequence.Count)
+        _progress.Checkpoint = null;
+        if (cleared)
         {
-            _progress.LevelIndex = currentLevel + 1;
-            _progress.Save();
+            _progress.HighestClearedLevel = Math.Max(_progress.HighestClearedLevel, currentLevel);
+            int nextLevel = Math.Min(currentLevel + 1, StudyLevel.Sequence.Count - 1);
+            _progress.LevelIndex = Math.Max(_progress.LevelIndex, nextLevel);
         }
 
+        _progress.Save();
         _orderPanel.ShowResult(
             cleared ? "书房整理完成" : "暂存格已满",
             cleared ? "再玩一次" : "重新开始",
