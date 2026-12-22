@@ -20,6 +20,7 @@ public partial class StudyRound : Node
 
     private Camera3D _camera = null!;
     private StudyCameraControls _cameraControls = null!;
+    private HomeRoomPreview _homePreview = null!;
     private StudyRoom _room = null!;
     private TrayPanel _trayPanel = null!;
     private OrderPanel _orderPanel = null!;
@@ -40,6 +41,7 @@ public partial class StudyRound : Node
     {
         _camera = camera;
         _cameraControls = new StudyCameraControls(camera);
+        _homePreview = new HomeRoomPreview(camera, room);
         _room = room;
         _trayPanel = trayPanel;
         _orderPanel = orderPanel;
@@ -72,6 +74,12 @@ public partial class StudyRound : Node
 
     public override void _Input(InputEvent @event)
     {
+        if (CanOrbitHome(@event) && _homePreview.Continue(@event))
+        {
+            GetViewport().SetInputAsHandled();
+            return;
+        }
+
         if (CanControl(@event) && _cameraControls.Continue(@event, out Vector2? tap))
         {
             if (tap is { } point)
@@ -86,7 +94,8 @@ public partial class StudyRound : Node
 
     public override void _UnhandledInput(InputEvent @event)
     {
-        if (CanControl(@event) && _cameraControls.Begin(@event))
+        if ((CanOrbitHome(@event) && _homePreview.Begin(@event)) ||
+            (CanControl(@event) && _cameraControls.Begin(@event)))
         {
             GetViewport().SetInputAsHandled();
         }
@@ -96,6 +105,7 @@ public partial class StudyRound : Node
     {
         if (what == NotificationApplicationFocusOut)
         {
+            _homePreview?.EndDrag();
             _cameraControls?.CancelGesture();
             _pendingPicks.Clear();
         }
@@ -104,10 +114,14 @@ public partial class StudyRound : Node
     private bool CanControl(InputEvent input) =>
         _playing && !_settings.IsOpen && input.Device != InputEvent.DeviceIdEmulation;
 
+    private bool CanOrbitHome(InputEvent input) =>
+        _home is { Visible: true } && !_settings.IsOpen && input.Device != InputEvent.DeviceIdEmulation;
+
     public override void _PhysicsProcess(double delta)
     {
         if (_settings.IsOpen)
         {
+            _homePreview.EndDrag();
             _cameraControls.CancelGesture();
             _pendingPicks.Clear();
             return;
@@ -144,6 +158,7 @@ public partial class StudyRound : Node
         _orderPanel.ClearFlights();
         _orderPanel.Hide();
         _trayPanel.Hide();
+        _homePreview.Reset();
         _cameraControls.ResetView(HomeZoom);
         _home.ShowLevel(_progress.LevelIndex);
         _settings.ShowOnHome();
@@ -153,6 +168,7 @@ public partial class StudyRound : Node
     {
         _home.Hide();
         _settings.Hide();
+        _homePreview.EndDrag();
         var zoom = CreateTween();
         zoom.TweenProperty(_camera, "size", _playingCameraSize, 0.36)
             .SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.Out);
@@ -219,6 +235,7 @@ public partial class StudyRound : Node
     private void PrepareRound(int index)
     {
         StopPicking();
+        _homePreview.Reset();
         _cameraControls.ResetView();
         _levelIndex = index;
         _guidedPickupIndex = 0;
