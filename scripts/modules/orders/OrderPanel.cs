@@ -20,10 +20,15 @@ public partial class OrderPanel : CanvasLayer
     private readonly Label[] _names = new Label[OrderQueue.SlotCount];
     private readonly Label[] _counts = new Label[OrderQueue.SlotCount];
     private readonly Control _flights = new() { Name = "PickupFlights", MouseFilter = Control.MouseFilterEnum.Ignore };
+    private ColorRect _spotlight = null!;
+    private ShaderMaterial _spotlightMaterial = null!;
+    private CenterContainer _hintRoot = null!;
+    private Label _hint = null!;
 
     public override void _Ready()
     {
         Layer = 9;
+        BuildTutorialSpotlight();
         var root = new CenterContainer { Name = "OrderPanelRoot", MouseFilter = Control.MouseFilterEnum.Ignore };
         AddChild(root);
         root.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.TopWide);
@@ -38,6 +43,7 @@ public partial class OrderPanel : CanvasLayer
             BuildCard(row, slot);
         }
 
+        BuildTutorialHint();
         AddChild(_flights);
     }
 
@@ -57,6 +63,22 @@ public partial class OrderPanel : CanvasLayer
     }
 
     public Vector2 GetSlotCenter(int slot) => _icons[slot].GetGlobalRect().GetCenter();
+
+    public void SetTutorialHint(string? text)
+    {
+        _hint.Text = text ?? string.Empty;
+        _hintRoot.Visible = text is not null;
+    }
+
+    public void FocusTutorial(Vector2 center, float radius)
+    {
+        _spotlightMaterial.SetShaderParameter("viewport_size", _spotlight.Size);
+        _spotlightMaterial.SetShaderParameter("focus_point", center);
+        _spotlightMaterial.SetShaderParameter("focus_radius", radius);
+        _spotlight.Show();
+    }
+
+    public void ClearTutorialFocus() => _spotlight.Hide();
 
     public void FlyItem(Texture2D texture, Vector2 from, Vector2 to)
     {
@@ -127,6 +149,40 @@ public partial class OrderPanel : CanvasLayer
         };
         content.AddChild(button);
         button.GrabFocus();
+    }
+
+    private void BuildTutorialSpotlight()
+    {
+        _spotlightMaterial = new ShaderMaterial
+        {
+            Shader = GD.Load<Shader>("res://scripts/modules/orders/tutorial_spotlight.gdshader")
+        };
+        _spotlight = new ColorRect
+        {
+            Name = "TutorialSpotlight",
+            Visible = false,
+            Material = _spotlightMaterial,
+            MouseFilter = Control.MouseFilterEnum.Ignore
+        };
+        AddChild(_spotlight);
+        _spotlight.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+    }
+
+    private void BuildTutorialHint()
+    {
+        _hintRoot = new CenterContainer { Visible = false, MouseFilter = Control.MouseFilterEnum.Ignore };
+        AddChild(_hintRoot);
+        _hintRoot.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.TopWide);
+        _hintRoot.OffsetTop = TopMargin + CardHeight + 10.0f;
+        _hintRoot.OffsetBottom = _hintRoot.OffsetTop + 36.0f;
+
+        var panel = new PanelContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
+        panel.AddThemeStyleboxOverride("panel", CreatePaperStyle(8.0f));
+        _hintRoot.AddChild(panel);
+
+        _hint = CreateLabel(string.Empty, 16, Ink);
+        _hint.Name = "TutorialHint";
+        panel.AddChild(_hint);
     }
 
     private void BuildCard(HBoxContainer row, int slot)

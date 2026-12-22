@@ -7,6 +7,8 @@ namespace TidyRoom.App;
 internal sealed class StudyLevel
 {
     private readonly record struct StackPlacement(string Bottom, string? Top = null);
+    private readonly record struct TutorialStep(int StackNumber, string Hint, bool PickCover = false);
+    public sealed record GuidedPickup(TrayItem Item, string Hint);
 
     private const string Book = "book";
     private const string Notebook = "notebook";
@@ -32,7 +34,15 @@ internal sealed class StudyLevel
                 [new(Book), new(Mug)],
                 [new(Book, Folder), new(Folder, Mug), new(Folder), new(Folder)]
             ],
-            orders: [(Book, 4), (Mug, 4), (Folder, 4)]),
+            orders: [(Book, 4), (Mug, 4), (Folder, 4)],
+            tutorial:
+            [
+                new(1, "点击光圈里的课本，把它放进订单箱。"),
+                new(7, "移开后排挡住课本的文件夹，它会先进入暂存格。", PickCover: true),
+                new(7, "现在可以拾取露出来的课本了。"),
+                new(3, "继续收课本，收满后会出现新订单。"),
+                new(5, "收下最后一本课本，看看暂存里的文件夹。")
+            ]),
         new StudyLevel(
             layout:
             [
@@ -43,12 +53,15 @@ internal sealed class StudyLevel
             orders: [(Book, 4), (Notebook, 4), (Folder, 4), (Mug, 4), (Pen, 4)])
     ];
 
+    public bool IsTutorial => GuidedPickups.Count > 0;
     public IReadOnlyList<IReadOnlyList<RoomStack>> Rows { get; }
     public IReadOnlyList<OrderProgress> Orders { get; }
+    public IReadOnlyList<GuidedPickup> GuidedPickups { get; }
 
     private StudyLevel(
         IReadOnlyList<IReadOnlyList<StackPlacement>> layout,
-        IReadOnlyList<(string Category, int Quantity)> orders)
+        IReadOnlyList<(string Category, int Quantity)> orders,
+        IReadOnlyList<TutorialStep>? tutorial = null)
     {
         var rows = new List<IReadOnlyList<RoomStack>>(layout.Count);
         var stacks = new List<RoomStack>();
@@ -70,6 +83,12 @@ internal sealed class StudyLevel
 
         Rows = rows;
         Orders = orders.Select(order => new OrderProgress(order.Category, CategoryNames[order.Category], order.Quantity)).ToArray();
+        GuidedPickups = (tutorial ?? []).Select(step =>
+        {
+            RoomStack stack = stacks[step.StackNumber - 1];
+            TrayItem? item = step.PickCover ? stack.Top : stack.Bottom;
+            return new GuidedPickup(item ?? throw new InvalidOperationException("A tutorial pickup has no item."), step.Hint);
+        }).ToArray();
 
         foreach (string category in CategoryNames.Keys)
         {

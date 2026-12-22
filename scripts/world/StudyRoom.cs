@@ -157,6 +157,8 @@ public partial class StudyRoom : Node3D
         }
     }
 
+    public RoomItem GetItem(string itemId) => _items.GetNode<RoomItem>($"Item_{itemId}");
+
     public RoomItem? PickItem(Camera3D camera, Vector2 position)
     {
         Vector3 origin = camera.ProjectRayOrigin(position);

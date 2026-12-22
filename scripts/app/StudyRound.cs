@@ -12,6 +12,8 @@ namespace TidyRoom.App;
 /// </summary>
 public partial class StudyRound : Node
 {
+    private const float TutorialFocusRadius = 0.53f;
+
     private readonly TrayInventory _tray = new();
     private readonly Queue<Vector2> _pendingPicks = new();
 
@@ -22,6 +24,8 @@ public partial class StudyRound : Node
     private ItemImageCatalog _itemImages = null!;
     private OrderQueue _orders = null!;
     private int _levelIndex;
+    private int _guidedPickupIndex;
+    private RoomItem? _guidedItem;
     private bool _playing;
 
     private StudyLevel CurrentLevel => StudyLevel.Sequence[_levelIndex];
@@ -58,16 +62,33 @@ public partial class StudyRound : Node
     {
         while (_playing && _pendingPicks.TryDequeue(out Vector2 position))
         {
-            if (_room.PickItem(_camera, position) is { } item)
+            RoomItem? item = _room.PickItem(_camera, position);
+            if (_guidedItem is { } guided && item != guided)
+            {
+                guided.Highlight();
+            }
+            else if (item is not null)
             {
                 PickUp(item);
             }
         }
     }
 
+    public override void _Process(double delta)
+    {
+        if (_guidedItem is { } target)
+        {
+            Vector3 position = target.GlobalPosition;
+            Vector2 center = _camera.UnprojectPosition(position);
+            Vector2 edge = _camera.UnprojectPosition(position + _camera.GlobalBasis.X * TutorialFocusRadius);
+            _orderPanel.FocusTutorial(center, center.DistanceTo(edge));
+        }
+    }
+
     private void StartLevel(int index)
     {
         _levelIndex = index;
+        _guidedPickupIndex = 0;
         _pendingPicks.Clear();
         _tray.Clear();
         _orderPanel.ClearFlights();
@@ -75,6 +96,7 @@ public partial class StudyRound : Node
         _orders = new OrderQueue(CurrentLevel.Orders);
         _room.ResetItems(CurrentLevel.Rows, _camera);
         UpdateHud();
+        ShowTutorialStep();
         _playing = true;
     }
 
@@ -98,6 +120,7 @@ public partial class StudyRound : Node
             }
 
             UpdateHud();
+            AdvanceTutorial();
             if (_orders.IsComplete)
             {
                 EndRound(true);
@@ -115,6 +138,7 @@ public partial class StudyRound : Node
         _orderPanel.FlyItem(_itemImages.GetImage(item.CategoryId), from, _trayPanel.GetSlotCenter(traySlot));
         _trayPanel.Render(_tray.GetSnapshot());
         _trayPanel.PlayStoredFeedback(traySlot);
+        AdvanceTutorial();
         if (_tray.IsFull)
         {
             _trayPanel.PlayFullFeedback();
@@ -140,10 +164,38 @@ public partial class StudyRound : Node
         }
     }
 
+    private void AdvanceTutorial()
+    {
+        if (_guidedItem is not null)
+        {
+            _guidedPickupIndex++;
+            ShowTutorialStep();
+        }
+    }
+
+    private void ShowTutorialStep()
+    {
+        IReadOnlyList<StudyLevel.GuidedPickup> steps = CurrentLevel.GuidedPickups;
+        if (_guidedPickupIndex < steps.Count)
+        {
+            StudyLevel.GuidedPickup step = steps[_guidedPickupIndex];
+            _guidedItem = _room.GetItem(step.Item.ItemId);
+            _orderPanel.SetTutorialHint(step.Hint);
+            return;
+        }
+
+        _guidedItem = null;
+        _orderPanel.ClearTutorialFocus();
+        _orderPanel.SetTutorialHint(CurrentLevel.IsTutorial ? "暂存的文件夹已自动入箱。收齐剩下的道具即可通关。" : null);
+    }
+
     private void EndRound(bool cleared)
     {
         _playing = false;
         _pendingPicks.Clear();
+        _guidedItem = null;
+        _orderPanel.ClearTutorialFocus();
+        _orderPanel.SetTutorialHint(null);
 
         int nextLevel = _levelIndex + 1;
         if (cleared && nextLevel < StudyLevel.Sequence.Count)
