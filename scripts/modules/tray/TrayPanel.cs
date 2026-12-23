@@ -23,6 +23,8 @@ public partial class TrayPanel : CanvasLayer
 
     private ItemImageCatalog? _itemImageCatalog;
     private PanelContainer? _panel;
+    private Label _warning = null!;
+    private Tween? _warningPulse;
 
     /// <inheritdoc />
     public override void _Ready()
@@ -52,7 +54,8 @@ public partial class TrayPanel : CanvasLayer
     /// </summary>
     /// <param name="slots">The current tray contents in display order.</param>
     /// <param name="animateMoves">Whether existing items slide into their new slots.</param>
-    public void Render(IReadOnlyList<TrayItem?> slots, bool animateMoves = false)
+    /// <param name="occupied">Logical occupancy excludes items waiting for their next order animation.</param>
+    public void Render(IReadOnlyList<TrayItem?> slots, bool animateMoves = false, int? occupied = null)
     {
         ArgumentNullException.ThrowIfNull(slots);
         if (slots.Count != TrayInventory.DefaultCapacity)
@@ -72,7 +75,8 @@ public partial class TrayPanel : CanvasLayer
             }
         }
 
-        int occupiedCount = 0;
+        int occupiedCount = occupied ?? slots.Count(item => item != null);
+        int remaining = slots.Count - occupiedCount;
         for (int slotIndex = 0; slotIndex < _slotPanels.Length; slotIndex++)
         {
             TrayItem? item = slots[slotIndex];
@@ -95,7 +99,6 @@ public partial class TrayPanel : CanvasLayer
             _renderedIds[slotIndex] = item?.ItemId;
             if (item is not null)
             {
-                occupiedCount++;
                 _slotImages[slotIndex].Texture = GetItemImageCatalog().GetImage(item.CategoryId);
                 _slotImages[slotIndex].TooltipText = item.DisplayName;
                 _slotImages[slotIndex].Visible = true;
@@ -106,12 +109,33 @@ public partial class TrayPanel : CanvasLayer
                 _slotImages[slotIndex].Texture = null;
                 _slotImages[slotIndex].TooltipText = string.Empty;
                 _slotImages[slotIndex].Visible = false;
-                _slotPanels[slotIndex].AddThemeStyleboxOverride("panel", CreateSlotStyle(new Color("fbfaf5")));
+                var style = CreateSlotStyle(new Color("fbfaf5"));
+                if (remaining is 1 or 2)
+                {
+                    style.BgColor = new Color(remaining == 1 ? "ffe4da" : "fff2d1");
+                    style.BorderColor = new Color(remaining == 1 ? "d36345" : "dda651");
+                    style.SetBorderWidthAll(2);
+                }
+                _slotPanels[slotIndex].AddThemeStyleboxOverride("panel", style);
             }
         }
 
         PanelContainer panel = _panel ?? throw new InvalidOperationException("The tray panel has not been created.");
         panel.AddThemeStyleboxOverride("panel", CreatePanelStyle(occupiedCount == TrayInventory.DefaultCapacity));
+        ShowWarning(remaining == 1);
+    }
+
+    private void ShowWarning(bool visible)
+    {
+        if (_warning.Visible == visible) return;
+        _warningPulse?.Kill();
+        _warning.Visible = visible;
+        if (!visible) return;
+        _warning.PivotOffset = _warning.Size * 0.5f;
+        _warning.Scale = Vector2.One * 0.88f;
+        _warningPulse = _warning.CreateTween();
+        _warningPulse.TweenProperty(_warning, "scale", Vector2.One, 0.24)
+            .SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
     }
 
     public Vector2 GetSlotCenter(int slotIndex) => _slotPanels[slotIndex].GetGlobalRect().GetCenter();
@@ -175,6 +199,28 @@ public partial class TrayPanel : CanvasLayer
         root.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.BottomWide);
         root.OffsetTop = -(BottomMargin + SlotSize + 2.0f * PanelVerticalPadding);
         root.OffsetBottom = -BottomMargin;
+
+        _warning = new Label
+        {
+            Name = "LastSlotWarning",
+            Text = "只剩一格，放满就会失败",
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center,
+            MouseFilter = Control.MouseFilterEnum.Ignore,
+            Visible = false
+        };
+        _warning.AddThemeFontSizeOverride("font_size", 16);
+        _warning.AddThemeColorOverride("font_color", new Color("983d29"));
+        var warningStyle = new StyleBoxFlat { BgColor = new Color("fff4e6"), BorderColor = new Color("e79068") };
+        warningStyle.SetBorderWidthAll(1);
+        warningStyle.SetCornerRadiusAll(16);
+        _warning.AddThemeStyleboxOverride("normal", warningStyle);
+        AddChild(_warning);
+        _warning.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.CenterBottom);
+        _warning.OffsetLeft = -108;
+        _warning.OffsetRight = 108;
+        _warning.OffsetBottom = root.OffsetTop - 8;
+        _warning.OffsetTop = _warning.OffsetBottom - 34;
 
         var panel = new PanelContainer
         {

@@ -754,7 +754,7 @@ public partial class StudyRound : Node
         {
             slots[slot] = _trayPresentation[slot];
         }
-        _trayPanel.Render(slots, animateMoves);
+        _trayPanel.Render(slots, animateMoves, _tray.Count);
         for (int slot = 0; slot < visible; slot++)
         {
             TrayItem item = _trayPresentation[slot];
