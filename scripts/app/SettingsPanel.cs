@@ -10,10 +10,16 @@ public partial class SettingsPanel : CanvasLayer
     private const string VolumeKey = "master_volume";
     private const int MasterBus = 0;
     private const int DialogLayer = 11;
-    private const float ButtonSize = 48.0f;
+    private const float ButtonSize = 56.0f;
     private static readonly Color Ink = new("2c4536");
     private static readonly Color MutedInk = new("526451");
 
+    private PanelContainer _wallet = null!;
+    private CoinLabel _balance = null!;
+    private PanelContainer _rewardPill = null!;
+    private CoinLabel _reward = null!;
+    private Control? _coins;
+    private long _total;
     private Button _gear = null!;
     private ColorRect _overlay = null!;
     private CenterContainer _dialogCenter = null!;
@@ -24,6 +30,9 @@ public partial class SettingsPanel : CanvasLayer
     private Label _choiceMessage = null!;
     private Button _primaryChoice = null!;
     private Button _secondaryChoice = null!;
+    private Button _doubleReward = null!;
+    private HBoxContainer _doubleOffer = null!;
+    private Action? _onDoubleReward;
     private Button _close = null!;
     private string _exitMessage = string.Empty;
     private Action<bool>? _onChoice;
@@ -44,6 +53,7 @@ public partial class SettingsPanel : CanvasLayer
     {
         Layer = DialogLayer;
         BuildEntrance();
+        BuildWallet();
         BuildDialogs();
         Hide();
     }
@@ -69,6 +79,42 @@ public partial class SettingsPanel : CanvasLayer
             }
         }
     }
+
+    private void BuildWallet()
+    {
+        _wallet = new PanelContainer { Name = "Wallet", MouseFilter = Control.MouseFilterEnum.Ignore };
+        var paper = RoundedStyle(new Color("fffdf7"), new Color("e6daca"), 27);
+        paper.ShadowSize = 5;
+        paper.ShadowOffset = Vector2.Down * 4;
+        paper.ShadowColor = new Color("654d2830");
+        paper.ContentMarginLeft = 5;
+        _wallet.AddThemeStyleboxOverride("panel", paper);
+        _balance = CoinLabel.Create(23, 46, "385440");
+        _wallet.AddChild(_balance);
+        AddChild(_wallet);
+        _wallet.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.TopRight);
+        _wallet.GrowHorizontal = Control.GrowDirection.Begin;
+    }
+
+    internal void SetBalance(long coins, bool home = false)
+    {
+        _total = coins;
+        _balance.SetValue(coins);
+        _wallet.OffsetRight = home ? -138 : -43;
+        _wallet.OffsetLeft = _wallet.OffsetRight - 161;
+        _wallet.OffsetTop = home ? 66 : 36;
+        _wallet.OffsetBottom = _wallet.OffsetTop + 52;
+        _wallet.Show();
+    }
+
+    private static TextureRect VideoIcon() => new()
+    {
+        CustomMinimumSize = new Vector2(30, 30),
+        Texture = GD.Load<Texture2D>("res://assets/art/ui/video.svg"),
+        ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+        StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
+        MouseFilter = Control.MouseFilterEnum.Ignore
+    };
 
     public void ShowOnHome()
     {
@@ -97,7 +143,8 @@ public partial class SettingsPanel : CanvasLayer
         ShowGear();
     }
 
-    public void ShowRoundResult(bool cleared, string title, string primary, Action onPrimary, Action? returnHome = null)
+    public void ShowRoundResult(bool cleared, string title, string primary, Action onPrimary,
+        Action? returnHome = null, int reward = 0, Func<bool>? claimDouble = null)
     {
         _gear.Hide();
         Show();
@@ -116,7 +163,55 @@ public partial class SettingsPanel : CanvasLayer
         if (cleared)
         {
             _fireworks.Play();
+            if (reward > 0)
+            {
+                _reward.SetValue(reward);
+                _rewardPill.Show();
+                long displayed = _total - reward;
+                _balance.SetValue(displayed);
+                void Credit(int amount) => _balance.SetValue(displayed += amount);
+                MoveChild(_wallet, -1);
+                _coins = new Control { Name = "RewardFlights", MouseFilter = Control.MouseFilterEnum.Ignore };
+                AddChild(_coins);
+                CoinEffects.FlyReward(_coins, _reward, _balance, reward, Credit);
+                if (claimDouble != null)
+                {
+                    ShowDoubleOffer(() =>
+                    {
+                        if (!claimDouble()) return false;
+                        _total += reward;
+                        _reward.SetValue(2 * reward);
+                        CoinEffects.FlyReward(_coins, _reward, _balance, reward, Credit, delay: .08);
+                        return true;
+                    });
+                }
+            }
         }
+    }
+
+    private void ShowDoubleOffer(Func<bool> claim)
+    {
+        _doubleReward.Text = "";
+        _doubleReward.AccessibilityName = "观看广告双倍领取金币";
+        _doubleReward.Disabled = false;
+        _doubleOffer.Show();
+        _doubleReward.Show();
+        SetFocusLoop(_primaryChoice, _doubleReward, _secondaryChoice);
+        _onDoubleReward = () =>
+        {
+            if (_doubleReward.Disabled) return;
+            _doubleReward.Disabled = true;
+            if (!claim())
+            {
+                _doubleReward.Disabled = false;
+                return;
+            }
+            _onDoubleReward = null;
+            _doubleOffer.Hide();
+            _doubleReward.Text = _doubleReward.AccessibilityName = "已双倍领取";
+            SetFocusLoop(_primaryChoice, _secondaryChoice);
+            _primaryChoice.GrabFocus(hideFocus: true);
+        };
     }
 
     private void ShowGear()
@@ -306,21 +401,72 @@ public partial class SettingsPanel : CanvasLayer
         _choiceMessage.Size = new Vector2(_choiceDialog.CustomMinimumSize.X - padding, _choiceMessage.CustomMinimumSize.Y);
         content.AddChild(_choiceMessage);
 
+        _rewardPill = new PanelContainer
+        {
+            Name = "Reward", SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter,
+            CustomMinimumSize = new Vector2(205, 70), Visible = false
+        };
+        var gold = RoundedStyle(new Color("fff1ca"), new Color("f5d899"), 36);
+        gold.SetBorderWidthAll(2);
+        gold.ContentMarginRight = 24;
+        _rewardPill.AddThemeStyleboxOverride("panel", gold);
+        _reward = CoinLabel.Create(33, 54, "a65916", reward: true);
+        _rewardPill.AddChild(_reward);
+        content.AddChild(_rewardPill);
+
         var actions = new HBoxContainer();
-        actions.AddThemeConstantOverride("separation", 12);
+        actions.AddThemeConstantOverride("separation", 14);
         content.AddChild(actions);
         _primaryChoice = MakeButton(string.Empty, "PrimaryChoice", new Color("41654e"), new Color("385742"), new Color("fff9ec"));
         _primaryChoice.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         _primaryChoice.Pressed += () => Choose(true);
-        actions.AddChild(_primaryChoice);
+
         _secondaryChoice = MakeButton(string.Empty, "SecondaryChoice", new Color("f6e7dc"), new Color("e2c4b0"), new Color("805441"));
         _secondaryChoice.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         _secondaryChoice.Pressed += () => Choose(false);
         actions.AddChild(_secondaryChoice);
+        actions.AddChild(_primaryChoice);
+        _doubleReward = MakeButton("", "DoubleReward", new Color("ffdf91"), new Color("e7b354"), Ink);
+        _doubleReward.Visible = false;
+        _doubleReward.Pressed += () => _onDoubleReward?.Invoke();
+        _doubleReward.AddThemeStyleboxOverride("disabled", RoundedStyle(new Color("f3ecdd"), new Color("e3d9c5"), 19));
+        _doubleReward.AddThemeColorOverride("font_disabled_color", MutedInk);
+        content.AddChild(_doubleReward);
+        _doubleOffer = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center, MouseFilter = Control.MouseFilterEnum.Ignore };
+        _doubleOffer.AddThemeConstantOverride("separation", 10);
+        _doubleReward.AddChild(_doubleOffer);
+        _doubleOffer.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        _doubleOffer.AddChild(VideoIcon());
+        _doubleOffer.AddChild(CreateLabel("观看广告双倍领取金币", 21, new Color("704415")));
+        _choiceDialog.CustomMinimumSize = new Vector2(476, 0);
+        var paper = (StyleBoxFlat)_choiceDialog.GetThemeStylebox("panel");
+        paper.ContentMarginLeft = paper.ContentMarginRight = 36;
+        paper.ContentMarginTop = paper.ContentMarginBottom = 33;
+        paper.SetCornerRadiusAll(32);
+        paper.BgColor = new Color("fffaf0");
+        _choiceTitle.AddThemeFontSizeOverride("font_size", 32);
+        content.AddThemeConstantOverride("separation", 24);
+        foreach (var button in new[] { _primaryChoice, _secondaryChoice, _doubleReward })
+        {
+            button.CustomMinimumSize = new Vector2(0, 60);
+            button.AddThemeFontSizeOverride("font_size", 21);
+            foreach (string state in new[] { "normal", "hover", "pressed", "hover_pressed" })
+            {
+                var style = (StyleBoxFlat)button.GetThemeStylebox(state);
+                style.SetCornerRadiusAll(19);
+                style.ShadowColor = new Color(button == _primaryChoice ? "2d503d" : button == _doubleReward ? "d8a044" : "d7c5a7");
+                style.ShadowSize = 1;
+                style.ShadowOffset = Vector2.Down * (state.Contains("pressed") ? 1 : 4);
+            }
+        }
     }
 
     private void ShowChoice(string title, string message, string primary, string? secondary, Action<bool> onChoice, bool hideFocus)
     {
+        _rewardPill.Hide();
+        _doubleReward.Hide();
+        _primaryChoice.AccessibilityName = primary;
+        _primaryChoice.SizeFlagsStretchRatio = 1;
         _choiceTitle.Text = title;
         _choiceMessage.Text = message;
         _choiceMessage.Visible = message.Length > 0;
@@ -360,8 +506,18 @@ public partial class SettingsPanel : CanvasLayer
         _dialogAnimation?.Kill();
         _dialogAnimation = null;
         _fireworks.Stop();
+        if (_coins != null)
+        {
+            RemoveChild(_coins);
+            _coins.QueueFree();
+            _coins = null;
+            _balance.SetValue(_total);
+            _wallet.Scale = Vector2.One;
+            MoveChild(_wallet, 0);
+        }
         _overlay.Hide();
         _roundResult = false;
+        _onDoubleReward = null;
         _onChoice = null;
         SaveVolume();
         if (_gear.IsVisibleInTree())

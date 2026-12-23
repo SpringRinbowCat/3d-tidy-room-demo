@@ -13,11 +13,13 @@ internal sealed class StudyProgress
     private const string PlayerSection = "player";
     private const string RoundSection = "round";
     private const int RoundVersion = 3;
+    public const int TutorialReward = 1000;
+    public const int LevelReward = 50;
 
     public bool TutorialCompleted { get; set; }
+    public bool HiddenItemGuideCompleted { get; set; }
     public int LevelIndex { get; set; } = 1;
     public int HighestClearedLevel { get; set; }
-    public bool HiddenItemGuideCompleted { get; set; }
     public long Coins { get; set; }
     public RoundCheckpoint? Checkpoint { get; set; }
 
@@ -42,10 +44,10 @@ internal sealed class StudyProgress
             config.GetValue(LegacySection, "level_index", 1)).AsInt32());
         progress.HighestClearedLevel = Math.Max(0, config.GetValue(PlayerSection, "highest_cleared_level",
             progress.LevelIndex - 1).AsInt32());
-        progress.Coins = Math.Max(0L, config.GetValue(PlayerSection, "coins", 0L).AsInt64());
-
         progress.HiddenItemGuideCompleted = config.GetValue(TutorialSection, "hidden_item_completed",
             progress.HighestClearedLevel > 0 || progress.LevelIndex > 1).AsBool();
+        progress.Coins = Math.Max(0L, config.GetValue(PlayerSection, "coins", 0L).AsInt64());
+
         int roundLevel = config.GetValue(RoundSection, "level_index", 0).AsInt32();
         int version = config.GetValue(RoundSection, "version", 0).AsInt32();
         int theme = version == 1 ? (int)RoomTheme.Study : config.GetValue(RoundSection, "theme", -1).AsInt32();
@@ -65,6 +67,12 @@ internal sealed class StudyProgress
             }
         }
 
+        // Profiles created before coins existed also get the one-time tutorial award.
+        if (progress.TutorialCompleted && !config.HasSectionKey(PlayerSection, "tutorial_rewarded"))
+        {
+            progress.Coins += TutorialReward;
+            progress.Save();
+        }
         return progress;
     }
 
@@ -93,7 +101,7 @@ internal sealed class StudyProgress
         }
     }
 
-    public void Save()
+    public bool Save()
     {
         using var config = new ConfigFile();
         config.SetValue(TutorialSection, "completed", TutorialCompleted);
@@ -101,6 +109,7 @@ internal sealed class StudyProgress
         config.SetValue(PlayerSection, "level_index", LevelIndex);
         config.SetValue(PlayerSection, "highest_cleared_level", HighestClearedLevel);
         config.SetValue(PlayerSection, "coins", Coins);
+        config.SetValue(PlayerSection, "tutorial_rewarded", TutorialCompleted);
         if (Checkpoint is { } round)
         {
             config.SetValue(RoundSection, "version", RoundVersion);
@@ -120,5 +129,6 @@ internal sealed class StudyProgress
         {
             GD.PushWarning($"Could not save study progress: {result}");
         }
+        return result == Error.Ok;
     }
 }

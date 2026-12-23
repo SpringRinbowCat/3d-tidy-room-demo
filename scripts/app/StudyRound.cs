@@ -15,6 +15,7 @@ public partial class StudyRound : Node
     private const float SpotlightPadding = 10.0f;
     private const float HomeZoom = 0.85f;
 
+    private readonly IRewardedAds _ads = new DemoRewardedAds();
     private readonly TrayInventory _tray = new();
     private readonly Queue<string> _pendingPicks = new();
     private string? _pressedId;
@@ -238,6 +239,7 @@ public partial class StudyRound : Node
         _cameraControls.ResetView(animate ? StudyCameraControls.MaxZoom : HomeZoom);
         ShowRoom(StudyLevel.ForNumber(_progress.LevelIndex));
         _home.ShowLevel(_progress.LevelIndex);
+        _settings.SetBalance(_progress.Coins, home: true);
         _settings.ShowOnHome();
         if (animate)
         {
@@ -409,6 +411,7 @@ public partial class StudyRound : Node
         RenderTray(animateMoves: false);
         _orderPanel.Show();
         _trayPanel.Show();
+        _settings.SetBalance(_progress.Coins);
         _settings.ShowInLevel(CurrentLevel.IsTutorial);
         _playing = true;
     }
@@ -701,8 +704,9 @@ public partial class StudyRound : Node
             if (cleared)
             {
                 _progress.TutorialCompleted = true;
+                _progress.Coins += StudyProgress.TutorialReward;
                 _progress.Save();
-                return () => ShowResult(true, "教学完成", "返回主页", ShowHome);
+                return () => ShowResult(true, "恭喜过关！", "返回主页", ShowHome);
             }
 
             return () => ShowResult(false, "暂存格已满", "重新开始", StartTutorial);
@@ -713,6 +717,7 @@ public partial class StudyRound : Node
         _progress.Checkpoint = null;
         if (cleared)
         {
+            _progress.Coins += StudyProgress.LevelReward;
             _progress.HighestClearedLevel = Math.Max(_progress.HighestClearedLevel, currentLevel);
             _progress.LevelIndex = Math.Max(_progress.LevelIndex, nextLevel);
         }
@@ -745,7 +750,29 @@ public partial class StudyRound : Node
         var reveal = CreateTween();
         _cameraControls.FrameCleanRoom(reveal);
         reveal.TweenInterval(0.85);
-        reveal.TweenCallback(Callable.From(() => _settings.ShowRoundResult(true, title, button, action, returnHome)));
+        reveal.TweenCallback(Callable.From(() =>
+        {
+            _settings.SetBalance(_progress.Coins);
+            _settings.ShowRoundResult(true, title, button, action, returnHome,
+                CurrentLevel.IsTutorial ? StudyProgress.TutorialReward : StudyProgress.LevelReward,
+                CurrentLevel.IsTutorial ? null : ClaimDoubleReward);
+        }));
+    }
+
+    private bool ClaimDoubleReward()
+    {
+        if (CurrentLevel.IsTutorial || !_ads.Watch(Unlock.DoubleReward)) return false;
+
+        // FinishRound has already paid the base reward.
+        _progress.Coins += StudyProgress.LevelReward;
+        if (_progress.Save())
+        {
+            _audio.Play(StudySound.Delivered);
+            return true;
+        }
+        _progress.Coins -= StudyProgress.LevelReward;
+        _audio.Play(StudySound.Blocked);
+        return false;
     }
 
     private void RenderTray(bool animateMoves)
