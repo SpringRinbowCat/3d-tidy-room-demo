@@ -14,7 +14,20 @@ public sealed class TrayInventory
 
     public const int MaxCapacity = DefaultCapacity + 2;
 
+    public const int RevivalSlots = 3;
     private TrayItem?[] _slots;
+
+    // Temporary slots are a prefix occupied by the oldest items. Never refill one.
+    public int TemporaryCount { get; private set; }
+    public int RegularCapacity => Capacity - TemporaryCount;
+
+    public void Revive()
+    {
+        // A later permanent purchase can make the tray wider during checkpoint replay.
+        if (Count - TemporaryCount < RevivalSlots) throw new InvalidOperationException("Not enough items to move.");
+        Array.Resize(ref _slots, Capacity + RevivalSlots);
+        TemporaryCount += RevivalSlots;
+    }
 
     /// <summary>
     /// Creates an empty tray with a validated positive capacity.
@@ -34,7 +47,7 @@ public sealed class TrayInventory
 
     public void Expand()
     {
-        if (Capacity >= MaxCapacity) throw new InvalidOperationException("No more tray slots.");
+        if (RegularCapacity >= MaxCapacity) throw new InvalidOperationException("No more tray slots.");
         Array.Resize(ref _slots, Capacity + 1);
     }
 
@@ -104,6 +117,11 @@ public sealed class TrayInventory
             Array.Copy(_slots, slotIndex + 1, _slots, slotIndex, Count - slotIndex - 1);
             Count--;
             _slots[Count] = null;
+            if (slotIndex < TemporaryCount)
+            {
+                Array.Resize(ref _slots, Capacity - 1);
+                TemporaryCount--;
+            }
             return new TrayRemoval(slotIndex, item);
         }
 
@@ -115,6 +133,8 @@ public sealed class TrayInventory
     /// </summary>
     public void Clear()
     {
+        if (TemporaryCount > 0) Array.Resize(ref _slots, RegularCapacity);
+        TemporaryCount = 0;
         Array.Clear(_slots);
         Count = 0;
     }

@@ -21,6 +21,7 @@ public partial class StudyRound : Node
     private readonly Queue<string> _pendingPicks = new();
     private string? _pressedId;
     private readonly List<string> _roundPickups = [];
+    private readonly List<int> _revivals = [];
     private readonly List<OrderDelivery> _deliveries = [];
     private readonly List<TrayItem> _trayPresentation = [];
     private readonly Dictionary<TrayItem, Vector2> _pendingTrayArrivals = [];
@@ -331,6 +332,7 @@ public partial class StudyRound : Node
         {
             _room.ShowItems(CurrentLevel.Orders);
             _unlocks = checkpoint.Unlocks;
+            _revivals.AddRange(checkpoint.Revivals);
             _tray = new TrayInventory(_unlocks.Capacity);
             if (RestoreRound(checkpoint.Pickups))
             {
@@ -373,6 +375,13 @@ public partial class StudyRound : Node
 
         for (int index = 0; index <= pickups.Length; index++)
         {
+            // A full tray must be revived before an order can be bought at the same pick.
+            if (_revivals.Contains(index))
+            {
+                if (_tray.Count - _tray.TemporaryCount < TrayInventory.RevivalSlots) return false;
+                _tray.Revive();
+            }
+            if (_tray.IsFull && index < pickups.Length) return false;
             if (_unlocks.OrderAt == index)
             {
                 if (!_orders.TryExpand()) return false;
@@ -380,7 +389,7 @@ public partial class StudyRound : Node
             }
             if (index == pickups.Length) break;
             string id = pickups[index];
-            if (_room.FindItem(id) is not { } item || !TryCollect(item, animate: false) || _tray.IsFull || _orders.IsComplete)
+            if (_room.FindItem(id) is not { } item || !TryCollect(item, animate: false) || _orders.IsComplete)
             {
                 return false;
             }
@@ -401,6 +410,7 @@ public partial class StudyRound : Node
         CurrentLevel = level;
         _tutorialStepIndex = 0;
         _roundPickups.Clear();
+        _revivals.Clear();
         _unlocks = default;
         _tray = new TrayInventory();
         ClearCollectionFeedback();
@@ -418,6 +428,7 @@ public partial class StudyRound : Node
 
     private void BeginPicking()
     {
+        _trayPanel.RestoreTemporary(_tray.TemporaryCount);
         _trayPresentation.AddRange(_tray.GetSnapshot().OfType<TrayItem>());
         for (int slot = 0; slot < OrderQueue.MaxSlots; slot++)
             DisplayOrder(slot, _orders.GetOrder(slot));
@@ -430,6 +441,11 @@ public partial class StudyRound : Node
         _settings.ShowInLevel(CurrentLevel.IsTutorial);
         RefreshOffers();
         _playing = true;
+        if (_tray.IsFull)
+        {
+            StopPicking();
+            OfferRevive();
+        }
     }
 
     private void StopPicking()
@@ -471,7 +487,7 @@ public partial class StudyRound : Node
         }
 
         bool cleared = _orders.IsComplete;
-        if (cleared || _tray.IsFull)
+        if (cleared || (CurrentLevel.IsTutorial && _tray.IsFull))
         {
             _pendingResult = FinishRound(cleared);
         }
@@ -481,6 +497,11 @@ public partial class StudyRound : Node
             _progress.Checkpoint = Checkpoint(_unlocks);
             _progress.Save();
             RefreshOffers();
+            if (_tray.IsFull)
+            {
+                StopPicking();
+                _pendingResult = OfferRevive;
+            }
         }
 
         foreach (OrderDelivery delivery in _deliveries)
@@ -493,8 +514,45 @@ public partial class StudyRound : Node
     }
 
     private RoundCheckpoint Checkpoint(RoundUnlocks unlocks) =>
+        new(_levelIndex, _roundPickups.ToArray(), CurrentLevel.Theme, unlocks, _revivals.ToArray());
 
-        new(_levelIndex, _roundPickups.ToArray(), CurrentLevel.Theme, unlocks);
+    private void OfferRevive()
+    {
+        _settings.ShowRevive(accept =>
+        {
+            if (!accept)
+            {
+                FinishRound(false).Invoke();
+                return;
+            }
+
+            if (!_ads.Watch(Unlock.Revive))
+            {
+                OfferRevive();
+                return;
+            }
+
+            var previous = _progress.Checkpoint;
+            _revivals.Add(_roundPickups.Count);
+            _progress.Checkpoint = Checkpoint(_unlocks);
+            if (!_progress.Save())
+            {
+                _revivals.RemoveAt(_revivals.Count - 1);
+                _progress.Checkpoint = previous;
+                _audio.Play(StudySound.Blocked);
+                OfferRevive();
+                return;
+            }
+
+            _tray.Revive();
+            _audio.Play(StudySound.Delivered);
+            _trayPanel.AddTemporary(() => RenderTray(animateMoves: true), () =>
+            {
+                _playing = true;
+                _settings.ShowInLevel(false);
+            });
+        });
+    }
 
     private void RefreshOffers()
     {
@@ -560,7 +618,7 @@ public partial class StudyRound : Node
             foreach (OrderDelivery delivery in _deliveries) PresentDelivery(delivery);
             RenderTray(animateMoves: true);
             if (kind != Unlock.Order)
-                CoinEffects.UnlockSlot(_trayPanel.Slot(_tray.Capacity - 1));
+                CoinEffects.UnlockSlot(_trayPanel.Slot(DisplayedTrayCapacity - 1));
             _audio.Play(StudySound.Delivered);
         });
     }
@@ -611,12 +669,14 @@ public partial class StudyRound : Node
                 // A rapid pickup can be accepted before a visible tray slot is available.
                 from = pendingOrigin;
             }
-            else if (index >= 0 && index < _tray.Capacity)
+            else if (index >= 0 && index < DisplayedTrayCapacity)
             {
                 from = _trayPanel.GetItemCenter(trayItem.ItemId, index);
                 _trayPanel.PlayMatchedFeedback(index);
             }
 
+            if (index >= 0 && index < _trayPanel.TemporaryCount)
+                _trayPanel.RemoveTemporary(index);
             _trayPresentation.Remove(trayItem);
         }
 
@@ -792,7 +852,7 @@ public partial class StudyRound : Node
                 return () => ShowResult(true, "恭喜过关！", "返回主页", ShowHome);
             }
 
-            return () => ShowResult(false, "暂存格已满", "重新开始", StartTutorial);
+            return () => ShowResult(false, "游戏失败", "重新开始", StartTutorial);
         }
 
         int currentLevel = _levelIndex;
@@ -809,7 +869,7 @@ public partial class StudyRound : Node
         StudyLevel playedLevel = CurrentLevel;
         return cleared
             ? () => ShowResult(true, "恭喜过关！", "下一关", () => StartChallenge(nextLevel), ShowHome)
-            : () => ShowResult(false, "暂存格已满", "重新开始", () => RestartChallenge(currentLevel, playedLevel), ShowHome);
+            : () => ShowResult(false, "游戏失败", "重新开始", () => RestartChallenge(currentLevel, playedLevel), ShowHome);
     }
 
     private void RestartChallenge(int number, StudyLevel level)
@@ -858,10 +918,12 @@ public partial class StudyRound : Node
         return false;
     }
 
+    private int DisplayedTrayCapacity => _tray.RegularCapacity + _trayPanel.TemporaryCount;
+
     private void RenderTray(bool animateMoves)
     {
         // Keep accepted departures on screen until their flights actually begin.
-        var slots = new TrayItem?[_tray.Capacity];
+        var slots = new TrayItem?[DisplayedTrayCapacity];
         int visible = Math.Min(slots.Length, _trayPresentation.Count);
         for (int slot = 0; slot < visible; slot++)
         {

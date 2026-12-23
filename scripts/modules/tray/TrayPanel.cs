@@ -30,6 +30,7 @@ public partial class TrayPanel : CanvasLayer
 
     private readonly List<SlotView> _slots = [];
     private HBoxContainer _strip = null!;
+    internal int TemporaryCount => _slots.Count - TrayInventory.MaxCapacity;
 
     private ItemImageCatalog? _itemImageCatalog;
     private PanelContainer? _panel;
@@ -68,7 +69,7 @@ public partial class TrayPanel : CanvasLayer
     public void Render(IReadOnlyList<TrayItem?> slots, bool animateMoves = false, int? occupied = null)
     {
         ArgumentNullException.ThrowIfNull(slots);
-        if (slots.Count is < TrayInventory.DefaultCapacity or > TrayInventory.MaxCapacity)
+        if (slots.Count - TemporaryCount is < TrayInventory.DefaultCapacity or > TrayInventory.MaxCapacity)
         {
             throw new ArgumentException("Invalid tray capacity.", nameof(slots));
         }
@@ -114,7 +115,8 @@ public partial class TrayPanel : CanvasLayer
                 _slots[slotIndex].Image.Texture = GetItemImageCatalog().GetImage(item.CategoryId);
                 _slots[slotIndex].Image.TooltipText = item.DisplayName;
                 _slots[slotIndex].Image.Visible = true;
-                _slots[slotIndex].Panel.AddThemeStyleboxOverride("panel", CreateSlotStyle(Paper));
+                if (slotIndex >= TemporaryCount)
+                    _slots[slotIndex].Panel.AddThemeStyleboxOverride("panel", CreateSlotStyle(Paper));
             }
             else
             {
@@ -194,6 +196,7 @@ public partial class TrayPanel : CanvasLayer
     public void PlayMatchedFeedback(int slotIndex)
     {
         ValidateSlotIndex(slotIndex);
+        if (slotIndex < TemporaryCount) return;
         PanelContainer slot = _slots[slotIndex].Panel;
         slot.Modulate = new Color("bed2c0");
         var tween = slot.CreateTween();
@@ -301,6 +304,76 @@ public partial class TrayPanel : CanvasLayer
         imageArea.AddChild(slotImage);
         slotImage.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         return new SlotView(slotPanel, slotImage);
+    }
+
+    // Animate layout width, so the center container recenters even mid-transition.
+    private static void SetOpening(SlotView view, float amount)
+    {
+        Control wrapper = view.Panel.GetParent<Control>();
+        wrapper.CustomMinimumSize = new Vector2((SlotSize + Gap) * amount, SlotSize);
+        view.Panel.Scale = Vector2.One * amount;
+        view.Panel.Position = new Vector2(0, SlotSize * (1 - amount) / 2);
+    }
+
+    private SlotView InsertTemporary(float opening)
+    {
+        int index = TemporaryCount;
+        var wrapper = new Control { MouseFilter = Control.MouseFilterEnum.Ignore };
+        _strip.AddChild(wrapper);
+        _strip.MoveChild(wrapper, index);
+        SlotView view = CreateSlot(wrapper, _slots.Count);
+        view.Panel.Size = Vector2.One * SlotSize;
+        view.Panel.TextureFilter = Control.TextureFilterEnum.LinearWithMipmaps;
+        view.Panel.AddThemeStyleboxOverride("panel", new StyleBoxTexture
+        {
+            Texture = GD.Load<Texture2D>("res://assets/art/ui/temporary-tray.svg"),
+            ContentMarginLeft = 8, ContentMarginRight = 8, ContentMarginTop = 8, ContentMarginBottom = 8
+        });
+        _slots.Insert(index, view);
+        SetOpening(view, opening);
+        return view;
+    }
+
+    internal void RestoreTemporary(int count)
+    {
+        // The regular row is always last. Include any departing wrappers still closing.
+        while (_strip.GetChildCount() > 1)
+        {
+            Node child = _strip.GetChild(0);
+            _strip.RemoveChild(child);
+            child.QueueFree();
+        }
+        _slots.RemoveRange(0, TemporaryCount);
+        for (int i = 0; i < count; i++) InsertTemporary(1);
+    }
+
+    internal void AddTemporary(Action moveItems, Action finished)
+    {
+        ShowWarning(false);
+        _panel!.AddThemeStyleboxOverride("panel", CreatePanelStyle());
+        var added = new SlotView[TrayInventory.RevivalSlots];
+        for (int i = 0; i < added.Length; i++) added[i] = InsertTemporary(0);
+        Tween tween = CreateTween();
+        tween.TweenMethod(Callable.From<float>(opening =>
+        {
+            foreach (SlotView view in added) SetOpening(view, opening);
+        }), 0f, 1f, 0.28).SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.Out);
+        // Allow container sorting to finish before measuring slide origins.
+        tween.TweenCallback(Callable.From(moveItems)).SetDelay(0.035);
+        tween.TweenCallback(Callable.From(finished)).SetDelay(ShiftTime);
+    }
+
+    internal void RemoveTemporary(int index)
+    {
+        SlotView view = _slots[index];
+        _slots.RemoveAt(index);
+        view.Shift?.Kill();
+        view.Image.Hide();
+        var wrapper = view.Panel.GetParent<Control>();
+        Tween tween = wrapper.CreateTween();
+        tween.TweenMethod(Callable.From<float>(opening => SetOpening(view, opening)), 1f, 0f, ShiftTime)
+            .SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.InOut);
+        tween.TweenCallback(Callable.From(wrapper.QueueFree));
     }
 
     private static StyleBoxFlat CreatePanelStyle(bool isFull = false)

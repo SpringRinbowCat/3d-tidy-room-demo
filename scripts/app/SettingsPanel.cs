@@ -123,6 +123,17 @@ public partial class SettingsPanel : CanvasLayer
         ShowPayment(ad, ad ? "观看广告解锁" : "确认解锁", RoundUnlocks.Price(kind));
     }
 
+    internal void ShowRevive(Action<bool> choose)
+    {
+        _gear.Hide();
+        Show();
+        _roundResult = true;
+        ShowChoice("暂存区已满", "", "", "算了吧", choose, hideFocus: true);
+        _primaryChoice.AccessibilityName = "观看广告复活";
+        _primaryChoice.SizeFlagsStretchRatio = 2;
+        ShowPayment(true, "观看广告复活", 0);
+    }
+
     private static TextureRect VideoIcon() => new()
     {
         CustomMinimumSize = new Vector2(30, 30),

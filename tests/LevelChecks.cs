@@ -56,6 +56,7 @@ public partial class LevelChecks : Node
             CheckContacts(room, camera);
             CheckBedroomHistory(room);
             CheckUnlocks();
+            CheckRevival();
             GD.Print("Level checks passed");
             GetTree().Quit();
         }
@@ -99,6 +100,41 @@ public partial class LevelChecks : Node
             tray.TryStore(box, out _);
             if (!tray.IsFull || tray.Count != 7 || tray.GetSnapshot()[0]?.ItemId != "pen0")
                 throw new Exception("Expanded tray lost items or failed at the wrong capacity");
+        }
+    }
+
+    private static void CheckRevival()
+    {
+        for (int capacity = TrayInventory.DefaultCapacity; capacity <= TrayInventory.MaxCapacity; capacity++)
+        {
+            var tray = new TrayInventory(capacity);
+            for (int i = 0; i < capacity; i++)
+                tray.TryStore(new TrayItem($"item{i}", $"type{i}", "物件"), out _);
+            tray.Revive();
+            if (tray.TemporaryCount != 3 || tray.Capacity - tray.Count != 3 ||
+                !tray.GetSnapshot().Take(capacity).Select(item => item?.ItemId)
+                    .SequenceEqual(Enumerable.Range(0, capacity).Select(i => $"item{i}")))
+                throw new Exception("Revival must preserve the tray order and free three regular slots");
+
+            int Remove(int id) => tray.TryRemoveFirstOrderMatch(
+                new Dictionary<string, int> { [$"type{id}"] = 1 })?.SlotIndex ?? -1;
+            if (Remove(3) != 3 || tray.TemporaryCount != 3 || tray.Capacity != capacity + 3)
+                throw new Exception("A regular delivery removed a temporary slot");
+            if (Remove(1) != 1 || tray.TemporaryCount != 2 || tray.Capacity != capacity + 2 ||
+                tray.GetSnapshot()[1]?.ItemId != "item2")
+                throw new Exception("A middle temporary delivery must close just its own slot");
+
+            if (capacity < TrayInventory.MaxCapacity) tray.Expand();
+            int regular = tray.RegularCapacity;
+            for (int i = 0; !tray.IsFull; i++)
+                tray.TryStore(new TrayItem($"new{i}", "extra", "物件"), out _);
+            tray.Revive();
+            if (tray.TemporaryCount != 5 || tray.Capacity - tray.Count != 3 || Remove(0) != 0 ||
+                Remove(2) != 0 || tray.TemporaryCount != 3 || tray.RegularCapacity != regular)
+                throw new Exception("Repeated revival changed regular capacity or lost earlier temporary items");
+            tray.Clear();
+            if (tray.TemporaryCount != 0 || tray.Count != 0 || tray.Capacity != regular)
+                throw new Exception("Temporary slots survived a reset");
         }
     }
 

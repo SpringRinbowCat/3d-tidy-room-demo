@@ -2,7 +2,7 @@ using DTidyRoom.Tray;
 
 namespace TidyRoom.App;
 
-internal enum Unlock { Order, CoinTray, AdTray, DoubleReward }
+internal enum Unlock { Order, CoinTray, AdTray, Revive, DoubleReward }
 
 internal interface IRewardedAds
 {
