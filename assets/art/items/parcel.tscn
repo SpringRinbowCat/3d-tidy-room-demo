@@ -1,0 +1,48 @@
+[gd_scene format=3]
+[ext_resource type="Script" path="res://scripts/world/RoomItem.cs" id="script"]
+[ext_resource type="Material" path="res://assets/art/items/table-contact.tres" id="shade"]
+[sub_resource type="StandardMaterial3D" id="kraft"]
+albedo_color = Color(0.78,0.55,0.32,1)
+[sub_resource type="StandardMaterial3D" id="cord"]
+albedo_color = Color(0.59,0.18,0.12,1)
+[sub_resource type="BoxMesh" id="package"]
+material = SubResource("kraft")
+size = Vector3(0.87,0.218,0.506)
+[sub_resource type="BoxMesh" id="wrap"]
+material = SubResource("cord")
+size = Vector3(0.044,0.22,0.51)
+[sub_resource type="BoxMesh" id="tie"]
+material = SubResource("cord")
+size = Vector3(0.874,0.219,0.034)
+[sub_resource type="BoxMesh" id="slip"]
+size = Vector3(0.236,0.002,0.164)
+[sub_resource type="BoxShape3D" id="hull"]
+size = Vector3(0.874,0.22,0.51)
+[sub_resource type="PlaneMesh" id="shadow"]
+size = Vector2(1,0.63)
+[node name="Parcel" type="StaticBody3D"]
+collision_layer = 2
+script = ExtResource("script")
+CategoryId = "parcel"
+[node name="ItemModel" type="Node3D" parent="."]
+[node name="Package" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0,0.109,0)
+mesh = SubResource("package")
+[node name="String" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(-0.187,0.11,0)
+mesh = SubResource("wrap")
+[node name="Tie" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0,0.1095,0.109)
+mesh = SubResource("tie")
+[node name="Label" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0.15,0.219,-0.055)
+rotation = Vector3(0,-0.08,0)
+mesh = SubResource("slip")
+[node name="Collision" type="CollisionShape3D" parent="."]
+position = Vector3(0,0.11,0)
+shape = SubResource("hull")
+[node name="TableContact" type="MeshInstance3D" parent="."]
+position = Vector3(0,0.003,0)
+material_override = ExtResource("shade")
+cast_shadow = 0
+mesh = SubResource("shadow")

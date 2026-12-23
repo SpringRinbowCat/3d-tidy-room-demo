@@ -1,0 +1,73 @@
+[gd_scene format=3]
+[ext_resource type="Script" path="res://scripts/world/RoomItem.cs" id="script"]
+[ext_resource type="Material" path="res://assets/art/items/table-contact.tres" id="shade"]
+
+[sub_resource type="StandardMaterial3D" id="wood"]
+albedo_color = Color(0.71,0.31,0.12,1)
+[sub_resource type="StandardMaterial3D" id="ivory"]
+albedo_color = Color(1,0.86,0.58,1)
+[sub_resource type="StandardMaterial3D" id="mesh"]
+albedo_color = Color(0.22,0.14,0.15,1)
+[sub_resource type="BoxMesh" id="body"]
+size = Vector3(0.78,0.54,0.28)
+material = SubResource("wood")
+[sub_resource type="BoxMesh" id="face"]
+size = Vector3(0.716,0.455,0.02)
+material = SubResource("ivory")
+[sub_resource type="CylinderMesh" id="speaker"]
+material = SubResource("mesh")
+top_radius = 0.185
+bottom_radius = 0.185
+height = 0.025
+radial_segments = 24
+rings = 1
+[sub_resource type="BoxMesh" id="band"]
+size = Vector3(0.232,0.082,0.025)
+material = SubResource("mesh")
+[sub_resource type="CylinderMesh" id="dial"]
+top_radius = 0.061
+bottom_radius = 0.061
+height = 0.06
+material = SubResource("wood")
+radial_segments = 16
+rings = 1
+[sub_resource type="BoxShape3D" id="hull"]
+size = Vector3(0.78,0.54,0.34)
+[sub_resource type="PlaneMesh" id="shade"]
+size = Vector2(0.92,0.46)
+
+[node name="Radio" type="StaticBody3D"]
+collision_layer = 2
+script = ExtResource("script")
+CategoryId = "radio"
+
+[node name="ItemModel" type="Node3D" parent="."]
+[node name="Cabinet" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0,0.27,0)
+mesh = SubResource("body")
+[node name="Panel" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0,0.27,0.15)
+mesh = SubResource("face")
+[node name="Speaker" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(-0.142,0.27,0.165)
+rotation = Vector3(1.570796,0,0)
+mesh = SubResource("speaker")
+[node name="Tuner" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0.21,0.35,0.168)
+mesh = SubResource("band")
+[node name="Volume" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0.135,0.18,0.17)
+rotation = Vector3(1.570796,0,0)
+mesh = SubResource("dial")
+[node name="Channel" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0.285,0.18,0.17)
+rotation = Vector3(1.570796,0,0)
+mesh = SubResource("dial")
+[node name="Collision" type="CollisionShape3D" parent="."]
+position = Vector3(0,0.27,0.03)
+shape = SubResource("hull")
+[node name="TableContact" type="MeshInstance3D" parent="."]
+position = Vector3(0,0.003,0)
+material_override = ExtResource("shade")
+cast_shadow = 0
+mesh = SubResource("shade")

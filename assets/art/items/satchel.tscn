@@ -1,0 +1,61 @@
+[gd_scene format=3]
+[ext_resource type="Script" path="res://scripts/world/RoomItem.cs" id="script"]
+[ext_resource type="Material" path="res://assets/art/items/table-contact.tres" id="shade"]
+[sub_resource type="StandardMaterial3D" id="berry"]
+albedo_color = Color(0.55,0.14,0.17,1)
+[sub_resource type="StandardMaterial3D" id="leather"]
+albedo_color = Color(0.78,0.27,0.21,1)
+[sub_resource type="StandardMaterial3D" id="brass"]
+albedo_color = Color(1,0.73,0.27,1)
+metallic = 0.32
+[sub_resource type="BoxMesh" id="body"]
+size = Vector3(0.836,0.48,0.26)
+material = SubResource("berry")
+[sub_resource type="BoxMesh" id="flap"]
+size = Vector3(0.86,0.246,0.29)
+material = SubResource("leather")
+[sub_resource type="BoxMesh" id="latch"]
+size = Vector3(0.128,0.09,0.035)
+material = SubResource("brass")
+[sub_resource type="BoxMesh" id="strap"]
+size = Vector3(0.06,0.12,0.056)
+material = SubResource("berry")
+[sub_resource type="BoxMesh" id="grip"]
+size = Vector3(0.32,0.045,0.056)
+material = SubResource("berry")
+[sub_resource type="BoxShape3D" id="hull"]
+size = Vector3(0.86,0.636,0.32)
+[sub_resource type="PlaneMesh" id="shadow"]
+size = Vector2(0.98,0.42)
+
+[node name="Satchel" type="StaticBody3D"]
+collision_layer = 2
+script = ExtResource("script")
+CategoryId = "satchel"
+[node name="ItemModel" type="Node3D" parent="."]
+[node name="Bag" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0,0.24,0)
+mesh = SubResource("body")
+[node name="Flap" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0,0.371,0)
+mesh = SubResource("flap")
+[node name="Clasp" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0,0.248,0.155)
+mesh = SubResource("latch")
+[node name="Left" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(-0.13,0.554,0)
+mesh = SubResource("strap")
+[node name="Right" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0.13,0.554,0)
+mesh = SubResource("strap")
+[node name="Handle" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0,0.614,0)
+mesh = SubResource("grip")
+[node name="Collision" type="CollisionShape3D" parent="."]
+position = Vector3(0,0.318,0.015)
+shape = SubResource("hull")
+[node name="TableContact" type="MeshInstance3D" parent="."]
+position = Vector3(0,0.003,0)
+material_override = ExtResource("shade")
+cast_shadow = 0
+mesh = SubResource("shadow")

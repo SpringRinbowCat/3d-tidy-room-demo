@@ -1,0 +1,53 @@
+[gd_scene format=3]
+[ext_resource type="Script" path="res://scripts/world/RoomItem.cs" id="script"]
+[ext_resource type="Material" path="res://assets/art/items/table-contact.tres" id="shade"]
+[sub_resource type="StandardMaterial3D" id="cloth"]
+albedo_color = Color(0.42,0.25,0.59,1)
+[sub_resource type="StandardMaterial3D" id="pages"]
+albedo_color = Color(0.96,0.84,0.63,1)
+[sub_resource type="StandardMaterial3D" id="gold"]
+albedo_color = Color(0.97,0.68,0.22,1)
+[sub_resource type="BoxMesh" id="cover"]
+material = SubResource("cloth")
+size = Vector3(0.91,0.023,0.534)
+[sub_resource type="BoxMesh" id="spine"]
+material = SubResource("cloth")
+size = Vector3(0.065,0.148,0.534)
+[sub_resource type="BoxMesh" id="leaves"]
+material = SubResource("pages")
+size = Vector3(0.82,0.148,0.498)
+[sub_resource type="BoxMesh" id="plate"]
+material = SubResource("gold")
+size = Vector3(0.255,0.002,0.17)
+[sub_resource type="BoxShape3D" id="hull"]
+size = Vector3(0.91,0.194,0.534)
+[sub_resource type="PlaneMesh" id="shadow"]
+size = Vector2(1,0.66)
+[node name="Album" type="StaticBody3D"]
+collision_layer = 2
+script = ExtResource("script")
+CategoryId = "album"
+[node name="ItemModel" type="Node3D" parent="."]
+[node name="Lower" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0,0.0115,0)
+mesh = SubResource("cover")
+[node name="Upper" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0,0.1825,0)
+mesh = SubResource("cover")
+[node name="Spine" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(-0.4225,0.097,0)
+mesh = SubResource("spine")
+[node name="Pages" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0.02,0.097,0)
+mesh = SubResource("leaves")
+[node name="Plate" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0.036,0.195,0)
+mesh = SubResource("plate")
+[node name="Collision" type="CollisionShape3D" parent="."]
+position = Vector3(0,0.097,0)
+shape = SubResource("hull")
+[node name="TableContact" type="MeshInstance3D" parent="."]
+position = Vector3(0,0.003,0)
+material_override = ExtResource("shade")
+cast_shadow = 0
+mesh = SubResource("shadow")

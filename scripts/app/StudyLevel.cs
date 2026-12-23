@@ -28,6 +28,12 @@ internal sealed class StudyLevel
 
     private static readonly Dictionary<string, string> CategoryNames = new(StringComparer.Ordinal)
     {
+        ["radio"] = "收音机",
+        ["album"] = "相册",
+        ["tin"] = "铁盒",
+        ["parcel"] = "包裹",
+        ["satchel"] = "手提包",
+        ["landscape"] = "画框",
         ["photo"] = "照片",
         ["stamp"] = "印章",
         ["sticky"] = "便签",

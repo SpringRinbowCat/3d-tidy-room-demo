@@ -33,8 +33,8 @@ public partial class RoomItem : StaticBody3D
     /// <summary>Immediate physical support, independent of which surfaces can be picked.</summary>
     [Export] public RoomItem? Support { get; set; }
 
-    // This independent pickup sits behind the silhouette of this two-piece stack.
-    // Removing either piece breaks the sight line, even when the upper one survives.
+    // Either a standing object or a stack blocks this independent pickup.
+    // Removing either layer breaks the sight line.
     [Export] public RoomItem? BehindStack { get; set; }
     private RoomItem? _occluder;
     internal bool IsConcealed => _occluder != null;
@@ -146,12 +146,13 @@ public partial class RoomItem : StaticBody3D
     {
         if (Support is not { } lower)
         {
-            if (BehindStack != null || RestPose != null || SecondarySupport != null) throw InvalidSupport();
+            if (RestPose != null || SecondarySupport != null) throw InvalidSupport();
+            BindSightLine();
             return;
         }
 
         if (lower == this || lower.GetParent() != GetParent() || lower.Support == this ||
-            lower.Support?.Support != null || lower.RestPose != null || lower.IsConcealed)
+            lower.Support?.Support != null || lower.RestPose != null || lower.IsConcealed || lower.BehindStack != null)
         {
             throw InvalidSupport();
         }
@@ -175,14 +176,20 @@ public partial class RoomItem : StaticBody3D
             throw InvalidSupport();
         }
 
+        BindSightLine();
+        lower._above.Add(this);
+    }
+
+    private void BindSightLine()
+    {
         if (BehindStack is { } behind)
         {
-            if (RestPose != null || lower.Support != null || behind.Support != null || behind._above.Count != 0 ||
-                behind == lower || behind == this || behind.GetParent() != GetParent() || behind.IsConcealed)
+            if (RestPose != null || Support?.Support != null || behind.Support != null || behind.BehindStack != null ||
+                behind._above.Count != 0 ||
+                behind == Support || behind == this || behind.GetParent() != GetParent() || behind.IsConcealed)
                 throw InvalidSupport();
             behind.SetOccluder(this);
         }
-        lower._above.Add(this);
     }
 
     private void SetOccluder(RoomItem? owner)

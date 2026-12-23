@@ -253,13 +253,16 @@ public partial class LevelChecks : Node
         foreach (RoomItem upper in items)
         {
             if (upper.BehindStack is not { } target) continue;
-            RoomItem lower = upper.Support!;
-            CheckGap(lower, target);
             CheckGap(upper, target);
             reveals.Add(upper, target);
-            reveals.Add(lower, target);
-            blockers[Array.IndexOf(items, target)] = bits[Array.IndexOf(items, upper)] |
-                bits[Array.IndexOf(items, lower)];
+            int index = Array.IndexOf(items, target);
+            blockers[index] = bits[Array.IndexOf(items, upper)];
+            if (upper.Support is { } lower)
+            {
+                CheckGap(lower, target);
+                reveals.Add(lower, target);
+                blockers[index] |= bits[Array.IndexOf(items, lower)];
+            }
         }
 
         var path = new List<int>();
@@ -442,7 +445,7 @@ public partial class LevelChecks : Node
                 var behind = upper.BehindStack!;
                 Transform3D initial = behind.Transform;
                 if (!behind.IsConcealed || behind.GetCollisionLayerValue(2)) throw new InvalidOperationException("Early pickup");
-                room.RemoveItem(takeLower ? upper.Support! : upper, false);
+                room.RemoveItem(takeLower ? upper.Support ?? upper : upper, false);
                 if (behind.IsConcealed || !behind.GetCollisionLayerValue(2) || !behind.Transform.IsEqualApprox(initial))
                     throw new InvalidOperationException($"Wrong reveal for {behind.ItemId}");
                 CheckProjection(room, camera);

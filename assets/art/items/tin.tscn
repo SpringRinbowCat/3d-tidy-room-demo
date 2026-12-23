@@ -1,0 +1,48 @@
+[gd_scene format=3]
+[ext_resource type="Script" path="res://scripts/world/RoomItem.cs" id="script"]
+[ext_resource type="Material" path="res://assets/art/items/table-contact.tres" id="shade"]
+[sub_resource type="StandardMaterial3D" id="marine"]
+albedo_color = Color(0.15,0.34,0.53,1)
+metallic = 0.15
+[sub_resource type="StandardMaterial3D" id="blue"]
+albedo_color = Color(0.25,0.56,0.76,1)
+[sub_resource type="StandardMaterial3D" id="ivory"]
+albedo_color = Color(0.98,0.91,0.69,1)
+[sub_resource type="BoxMesh" id="can"]
+material = SubResource("marine")
+size = Vector3(0.866,0.16,0.538)
+[sub_resource type="BoxMesh" id="lid"]
+material = SubResource("blue")
+size = Vector3(0.89,0.05,0.56)
+[sub_resource type="BoxMesh" id="clasp"]
+size = Vector3(0.11,0.08,0.021)
+material = SubResource("ivory")
+[sub_resource type="BoxShape3D" id="hull"]
+size = Vector3(0.89,0.21,0.56)
+[sub_resource type="PlaneMesh" id="shadow"]
+size = Vector2(1,0.67)
+[node name="Tin" type="StaticBody3D"]
+collision_layer = 2
+script = ExtResource("script")
+CategoryId = "tin"
+[node name="ItemModel" type="Node3D" parent="."]
+[node name="Can" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0,0.08,0)
+mesh = SubResource("can")
+[node name="Lid" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0,0.185,0)
+mesh = SubResource("lid")
+[node name="Left" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(-0.265,0.142,0.278)
+mesh = SubResource("clasp")
+[node name="Right" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0.265,0.142,0.278)
+mesh = SubResource("clasp")
+[node name="Collision" type="CollisionShape3D" parent="."]
+position = Vector3(0,0.105,0)
+shape = SubResource("hull")
+[node name="TableContact" type="MeshInstance3D" parent="."]
+position = Vector3(0,0.003,0)
+material_override = ExtResource("shade")
+cast_shadow = 0
+mesh = SubResource("shadow")

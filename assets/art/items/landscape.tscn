@@ -1,0 +1,64 @@
+[gd_scene format=3]
+[ext_resource type="Script" path="res://scripts/world/RoomItem.cs" id="script"]
+[ext_resource type="Material" path="res://assets/art/items/table-contact.tres" id="shade"]
+[sub_resource type="StandardMaterial3D" id="walnut"]
+albedo_color = Color(0.38,0.21,0.13,1)
+[sub_resource type="StandardMaterial3D" id="sky"]
+albedo_color = Color(0.46,0.77,0.84,1)
+[sub_resource type="StandardMaterial3D" id="fields"]
+albedo_color = Color(0.32,0.51,0.26,1)
+[sub_resource type="StandardMaterial3D" id="sun"]
+albedo_color = Color(1,0.78,0.23,1)
+[sub_resource type="BoxMesh" id="frame"]
+size = Vector3(0.86,0.545,0.065)
+material = SubResource("walnut")
+[sub_resource type="BoxMesh" id="foot"]
+size = Vector3(0.89,0.057,0.24)
+material = SubResource("walnut")
+[sub_resource type="BoxMesh" id="print"]
+size = Vector3(0.771,0.45,0.01)
+material = SubResource("sky")
+[sub_resource type="BoxMesh" id="hills"]
+size = Vector3(0.771,0.173,0.004)
+material = SubResource("fields")
+[sub_resource type="CylinderMesh" id="disc"]
+material = SubResource("sun")
+top_radius = 0.106
+bottom_radius = 0.106
+height = 0.004
+radial_segments = 20
+rings = 1
+[sub_resource type="BoxShape3D" id="hull"]
+size = Vector3(0.89,0.593,0.24)
+[sub_resource type="PlaneMesh" id="shadow"]
+size = Vector2(1.0,0.36)
+
+[node name="Landscape" type="StaticBody3D"]
+collision_layer = 2
+script = ExtResource("script")
+CategoryId = "landscape"
+[node name="ItemModel" type="Node3D" parent="."]
+[node name="Frame" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0,0.32,0)
+mesh = SubResource("frame")
+[node name="Foot" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0,0.0285,0)
+mesh = SubResource("foot")
+[node name="Sky" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0,0.32,0.037)
+mesh = SubResource("print")
+[node name="Sun" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0.17,0.408,0.044)
+rotation = Vector3(1.570796,0,0)
+mesh = SubResource("disc")
+[node name="Field" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0,0.1815,0.044)
+mesh = SubResource("hills")
+[node name="Collision" type="CollisionShape3D" parent="."]
+position = Vector3(0,0.2965,0)
+shape = SubResource("hull")
+[node name="TableContact" type="MeshInstance3D" parent="."]
+position = Vector3(0,0.003,0)
+material_override = ExtResource("shade")
+cast_shadow = 0
+mesh = SubResource("shadow")
