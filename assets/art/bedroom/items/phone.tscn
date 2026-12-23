@@ -56,7 +56,7 @@ _surfaces = [{
 [sub_resource type="PlaneMesh" id="PlaneMesh_ig5k5"]
 size = Vector2(0.49599996, 0.79730004)
 
-[node name="Phone" type="StaticBody3D" unique_id=1342420291]
+[node name="Phone" type="StaticBody3D" unique_id=1342420291 groups=["small_pickup"]]
 collision_layer = 2
 script = ExtResource("item")
 CategoryId = "phone"

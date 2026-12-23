@@ -10,7 +10,6 @@ namespace TidyRoom.Tests;
 /// <summary>Run with Godot .NET --headless res://tests/LevelChecks.tscn. Never starts a player profile.</summary>
 public partial class LevelChecks : Node
 {
-    private static readonly HashSet<string> FurnitureWarnings = [];
     private static readonly HashSet<string> Issues = [];
 
     public override void _Ready()
@@ -32,12 +31,13 @@ public partial class LevelChecks : Node
             string? filter = OS.GetCmdlineUserArgs().FirstOrDefault();
             var levels = StudyLevel.Sequence.Where(l => filter == null || l.ScenePath.EndsWith(filter, StringComparison.Ordinal)).ToArray();
             if (levels.Length == 0) throw new ArgumentException($"No level matching {filter}");
+            var scales = new Dictionary<string, Vector3>(StringComparer.Ordinal);
             foreach (StudyLevel level in levels)
             {
                 room.PrepareLevel(level.ScenePath);
                 room.ShowItems(level.Orders);
                 var items = Items(room);
-                LevelRhythm.CheckLayout(items, enforce: items.Length > 20);
+                LevelRhythm.CheckLayout(items, scales);
                 int hidden = items.Count(item => item.IsConcealed);
                 int expected = level.MinimumTrayPeak;
                 if (hidden != level.HiddenItemCount)
@@ -48,7 +48,7 @@ public partial class LevelChecks : Node
                 string[] route = FindRoute(level, items, expected);
                 GD.Print($"{level.ScenePath} hidden={hidden} peak={expected}: {string.Join(" ", route)}");
                 Pixels.Clear();
-                if (items.Length > 20) CheckFootprints(items);
+                CheckFootprints(items);
                 CheckProjection(room, camera);
                 CheckStackPicking(room, camera, items);
                 CheckBridges(room, camera, level);
@@ -71,7 +71,6 @@ public partial class LevelChecks : Node
             CheckBedroomHistory(room);
             CheckUnlocks();
             CheckRevival();
-            foreach (var warning in FurnitureWarnings) GD.Print("BASELINE ", warning);
             foreach (var issue in Issues) GD.Print("FAIL ", issue);
             if (Issues.Count > 0) throw new InvalidOperationException($"{Issues.Count} layout violations");
             GD.Print("Level checks passed");
@@ -569,10 +568,7 @@ public partial class LevelChecks : Node
             else if (!item.IsConcealed && unobstructed.GetValueOrDefault(item) < minimum * areas[item])
             {
                 string message = $"{item.ItemId} furniture {height}p {unobstructed.GetValueOrDefault(item)}/{areas[item]}";
-                // Existing rooms have a fixed layout. Report their baseline separately.
-                if (StudyLevel.Sequence.Take(3).Any(level => level.ScenePath == room.GetNode("Level").SceneFilePath))
-                    FurnitureWarnings.Add(message);
-                else Issues.Add(message);
+                Issues.Add(message);
             }
         }
 

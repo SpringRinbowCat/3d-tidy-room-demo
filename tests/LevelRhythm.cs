@@ -95,17 +95,18 @@ internal static class LevelRhythm
             throw new InvalidOperationException($"Check pacing: {waves} waves, deposits at {string.Join(',', deposits)}");
     }
 
-    internal static void CheckLayout(RoomItem[] items, bool enforce)
+    internal static void CheckLayout(RoomItem[] items, Dictionary<string, Vector3> scales)
     {
-        var sizes = items.GroupBy(item => item.CategoryId).Where(group =>
-            group.Any(item => !item.GlobalBasis.Scale.IsEqualApprox(group.First().GlobalBasis.Scale)))
-            .Select(group => group.Key).ToArray();
+        foreach (var item in items)
+        {
+            var scale = item.GlobalBasis.Scale;
+            if (!scales.TryAdd(item.CategoryId, scale) && !scales[item.CategoryId].IsEqualApprox(scale))
+                throw new InvalidOperationException($"Inconsistent size for {item.CategoryId} at {item.ItemId}");
+        }
         var repeated = items.Where(item => item.Support != null || item.BehindStack != null)
             .CountBy(item => $"{item.CategoryId}/{item.Support?.CategoryId}/{item.SecondarySupport?.CategoryId}")
             .Where(pair => pair.Value > 2).ToArray();
-        if (sizes.Length == 0 && repeated.Length == 0) return;
-        string message = $"size variation={string.Join(',', sizes)} repeated={string.Join(',', repeated)}";
-        if (enforce) throw new InvalidOperationException(message);
-        GD.Print($"BASELINE {message}");
+        if (repeated.Length > 0)
+            throw new InvalidOperationException($"Repeated stacks: {string.Join(',', repeated)}");
     }
 }
