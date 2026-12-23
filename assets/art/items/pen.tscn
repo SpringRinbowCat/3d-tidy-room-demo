@@ -6,7 +6,7 @@
 [ext_resource type="Material" path="res://assets/art/items/table-contact.tres" id="2_0bxtw"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_yptj7"]
-albedo_color = Color(0.44313726, 0.52156866, 0.3764706, 1)
+albedo_color = Color(0.14, 0.36, 0.25, 1)
 roughness = 0.44
 
 [sub_resource type="CylinderMesh" id="CylinderMesh_kw5t5"]
@@ -16,7 +16,7 @@ height = 0.58
 radial_segments = 20
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_kwcf1"]
-albedo_color = Color(0.7882353, 0.6039216, 0.30980393, 1)
+albedo_color = Color(0.96, 0.69, 0.26, 1)
 metallic = 0.4
 roughness = 0.37
 
@@ -54,6 +54,7 @@ CategoryId = "pen"
 PickPadding = 10.0
 
 [node name="ItemModel" type="Node3D" parent="." unique_id=2002439054]
+scale = Vector3(1.24, 1.24, 1)
 
 [node name="Barrel" type="MeshInstance3D" parent="ItemModel" unique_id=1252369188]
 transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0.047, -0.052)
@@ -76,6 +77,7 @@ material_override = SubResource("StandardMaterial3D_kwcf1")
 mesh = SubResource("ArrayMesh_ukwsy")
 
 [node name="Collision" type="CollisionShape3D" parent="." unique_id=482009327]
+scale = Vector3(1.24, 1.24, 1)
 shape = ExtResource("1_ir4df")
 
 [node name="TableContact" type="MeshInstance3D" parent="." unique_id=951296321]

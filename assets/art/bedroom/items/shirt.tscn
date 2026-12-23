@@ -6,7 +6,7 @@
 [ext_resource type="Material" path="res://assets/art/items/table-contact.tres" id="2_ok3ir"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_vf3mu"]
-albedo_color = Color(0.47058824, 0.5411765, 0.3764706, 1)
+albedo_color = Color(0.29, 0.39, 0.23, 1)
 roughness = 0.75
 
 [sub_resource type="ArrayMesh" id="ArrayMesh_vdtkx"]

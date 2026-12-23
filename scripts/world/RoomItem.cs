@@ -50,8 +50,9 @@ public partial class RoomItem : StaticBody3D
 
     public TrayItem Item { get; private set; } = null!;
 
-    public Vector3 FocusPosition => _model.ToGlobal(_bounds.GetCenter());
+    public Vector3 FocusPosition => ToGlobal(_bounds.GetCenter());
 
+    private Vector3 _modelScale;
     private Transform3D _initialPose;
     private RoomItem? _initialSupport;
     private RoomItem? _initialSecondary;
@@ -69,7 +70,7 @@ public partial class RoomItem : StaticBody3D
         _fall?.Kill();
         _highlight?.Kill();
         CompressionMaterial?.SetShaderParameter("compression", Vector2.Zero);
-        _model.Scale = Vector3.One;
+        _model.Scale = _modelScale;
         Transform = _initialPose;
         Support = _initialSupport;
         SecondarySupport = _initialSecondary;
@@ -97,6 +98,7 @@ public partial class RoomItem : StaticBody3D
         _initialSecondary = SecondarySupport;
         _initialBehind = BehindStack;
         _model = GetNode<Node3D>("ItemModel");
+        _modelScale = _model.Scale;
         MeasureCollision();
         // Read the existing model's triangles for picking. The contact shadow is a sibling.
         Transform3D inverse = _model.GlobalTransform.AffineInverse();
@@ -325,7 +327,7 @@ public partial class RoomItem : StaticBody3D
         float radius = 0.0f;
         for (int corner = 0; corner < 8; corner++)
         {
-            Vector2 point = camera.UnprojectPosition(_model.ToGlobal(_bounds.GetEndpoint(corner)));
+            Vector2 point = camera.UnprojectPosition(ToGlobal(_bounds.GetEndpoint(corner)));
             radius = Math.Max(radius, center.DistanceTo(point));
         }
 
@@ -335,9 +337,9 @@ public partial class RoomItem : StaticBody3D
     public void Highlight()
     {
         _highlight?.Kill();
-        _model.Scale = Vector3.One * 1.12f;
+        _model.Scale = _modelScale * 1.12f;
         _highlight = CreateTween();
-        _highlight.TweenProperty(_model, "scale", Vector3.One, 0.24)
+        _highlight.TweenProperty(_model, "scale", _modelScale, 0.24)
             .SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.Out);
     }
 

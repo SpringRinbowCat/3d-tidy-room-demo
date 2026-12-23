@@ -39,7 +39,7 @@ _surfaces = [{
 }]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_tnx3y"]
-albedo_color = Color(0.6784314, 0.53333336, 0.6666667, 1)
+albedo_color = Color(0.51, 0.31, 0.49, 1)
 roughness = 0.75
 
 [sub_resource type="ArrayMesh" id="ArrayMesh_47vu6"]
