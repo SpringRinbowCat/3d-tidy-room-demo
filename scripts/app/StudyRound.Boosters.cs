@@ -8,7 +8,7 @@ namespace TidyRoom.App;
 public partial class StudyRound
 {
     private readonly BoosterBar _bar = new() { Name = "BoosterBar" };
-    private readonly BoosterOutline _outline = new();
+    private readonly BoosterOutline _outline = new() { Name = "TargetOutline", Visible = false };
     private RoomItem? _hint;
     private Booster? _requested;
     private bool _expanding;

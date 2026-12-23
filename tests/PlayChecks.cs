@@ -62,6 +62,7 @@ public partial class PlayChecks : Node
             if (Room.GetNode("Level").SceneFilePath != StudyLevel.ForNumber(1).ScenePath)
                 throw new InvalidOperationException("Round six did not cycle back to the study");
 
+            await CheckHold();
             await InterruptBridge();
             await CheckRevive();
             await CheckLens();
@@ -198,6 +199,49 @@ public partial class PlayChecks : Node
             (!legacy && Room.FindItem("pen_9") == null) || Button("SettingsButton").Disabled)
             throw new InvalidOperationException("Incomplete guided tools or duplicate grant");
         GD.Print("Mandatory tools, resume and grant checks passed");
+    }
+
+    private void Wheel(Vector2 point)
+    {
+        GetViewport().PushInput(new InputEventMouseButton
+        {
+            ButtonIndex = MouseButton.WheelUp, Factor = 1, Position = point, Pressed = true
+        }, true);
+    }
+
+    private async Task CheckHold()
+    {
+        NewProfile(5);
+        await Boot();
+        await Click("PlayLevel");
+        var item = Room.FindItem("stick")!;
+        var outline = (BoosterOutline)_game.FindChild("TargetOutline", true, false);
+        Wheel(Target(item));
+        await Delay(.1);
+        if (Camera.Fov >= 8) throw new InvalidOperationException("Wheel did not zoom");
+        foreach (var delay in new[] { .03, .24 })
+        {
+            var start = Camera.Position;
+            var point = Target(item);
+            Touch(point, true);
+            await Delay(delay);
+            if (DisplayServer.GetName() != "headless" && outline.Visible != (delay > .14))
+                throw new InvalidOperationException("Unexpected hold preview");
+            var end = point + new Vector2(50, 32);
+            GetViewport().PushInput(new InputEventScreenDrag { Position = end, Index = 0 }, true);
+            Touch(end, false);
+            await Delay(.32);
+            if (start.IsEqualApprox(Camera.Position) || Room.FindItem("stick") == null || outline.Visible)
+                throw new InvalidOperationException("Dragging a target picked it or failed to pan");
+        }
+        var held = Target(item);
+        Touch(held, true);
+        await Delay(.24);
+        Touch(held, false);
+        await Delay(.3);
+        if (Room.FindItem("stick") != null || outline.Visible)
+            throw new InvalidOperationException("Hold and release did not collect the previewed target");
+        GD.Print("Hold, release, immediate and delayed zoomed pan passed");
     }
 
     private async Task InterruptBridge()

@@ -22,6 +22,8 @@ public partial class StudyRound : Node
     private RoundEconomy _economy = null!;
     private readonly Queue<string> _pendingPicks = new();
     private string? _pressedId;
+    private double _holdSeconds;
+    private RoomItem? _inspected;
     private readonly List<string> _roundPickups = [];
     // A complemented index records expansion before an order unlock at the same pick.
     private readonly List<int> _expansions = [];
@@ -112,6 +114,7 @@ public partial class StudyRound : Node
 
         if (CanControl(@event) && _cameraControls.Continue(@event, out bool tapped))
         {
+            if (!_cameraControls.CanStillTap) EndInspection();
             if (tapped)
             {
                 if (_pressedId != null) _pendingPicks.Enqueue(_pressedId);
@@ -137,6 +140,7 @@ public partial class StudyRound : Node
         {
             // Resolve at press time. A slight finger slip or a later collapse must not
             // redirect the tap to another item while the last tray slot is busy.
+            _holdSeconds = 0;
             _pressedId = @event switch
             {
                 InputEventScreenTouch touch => _room.PickItem(_camera, touch.Position, true)?.ItemId,
@@ -153,6 +157,7 @@ public partial class StudyRound : Node
         if (what == NotificationApplicationFocusOut || what == NotificationApplicationPaused)
         {
             ProgressStorage.FlushBackup();
+            EndInspection();
             _pressedId = null;
             _homePreview?.EndDrag();
             _cameraControls?.CancelGesture();
@@ -196,8 +201,32 @@ public partial class StudyRound : Node
     private bool WaitingForLastTraySlot =>
         _tray.Count == _tray.Capacity - 1 && (_feedback.TrayBusy);
 
+    private void EndInspection()
+    {
+        _holdSeconds = 0;
+        if (_inspected == null) return;
+        _inspected = null;
+        SetHint(_hint);
+    }
+
+    private void UpdateInspection(double delta)
+    {
+        // A hold is only a preview. Dragging, even after the preview appears, still pans.
+        if (!_playing || _settings.IsOpen || !_cameraControls.CanStillTap || _pressedId == null ||
+            _guidedItem != null || _room.FindItem(_pressedId) is not { IsConcealed: false } item)
+        {
+            EndInspection();
+            return;
+        }
+        _holdSeconds += delta;
+        if (_holdSeconds < .14 || _inspected != null) return;
+        _inspected = item;
+        _outline.Track(_camera, item, inspecting: true);
+    }
+
     public override void _Process(double delta)
     {
+        UpdateInspection(delta);
         UpdateTutorialOrder(delta);
         UpdateLesson();
         ApplyRequestedTool();
@@ -253,6 +282,7 @@ public partial class StudyRound : Node
         _lessonPending = false;
         _requested = null;
         _bar.Hide();
+        EndInspection();
         SetHint(null);
         _settings.Hide();
         _cameraControls.CancelGesture();

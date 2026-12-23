@@ -41,6 +41,7 @@ internal sealed class StudyCameraControls
     }
 
     public float ViewSize { get; private set; }
+    public bool CanStillTap => (_mouseDown && !_mouseDragged) || (_touches.Count == 1 && !_touchGesture);
     public bool GestureLocked { get; set; }
 
     private bool AtDefaultScaleOrWider =>

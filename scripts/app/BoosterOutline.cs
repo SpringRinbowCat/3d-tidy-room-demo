@@ -16,7 +16,7 @@ internal sealed partial class BoosterOutline : CanvasLayer
     private RoomItem? _target;
     private Transform3D _pose;
 
-    public void Track(Camera3D camera, RoomItem item)
+    public void Track(Camera3D camera, RoomItem item, bool inspecting = false)
     {
         Clear();
         _target = item;
@@ -43,6 +43,7 @@ internal sealed partial class BoosterOutline : CanvasLayer
             };
             _clip.AddChild(_outline);
         }
+        ((ShaderMaterial)_outline.Material).SetShaderParameter("inspecting", inspecting);
         item.SetHintLayer(MaskLayer, true);
         _pose = default;
         Show();
