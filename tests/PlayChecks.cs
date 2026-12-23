@@ -43,7 +43,21 @@ public partial class PlayChecks : Node
             for (int number = 1; number < StudyLevel.Sequence.Count; number++)
             {
                 await Play(number);
-                await Click("PrimaryChoice");
+                bool home = number == 3;
+                var choice = Button(home ? "SecondaryChoice" : "PrimaryChoice");
+                ulong start = Time.GetTicksUsec();
+                choice.EmitSignal(BaseButton.SignalName.Pressed);
+                ulong dispatch = Time.GetTicksUsec() - start;
+                ulong previous = start, longest = 0;
+                for (int frame = 0; frame < 99; frame++)
+                {
+                    await Frame();
+                    ulong now = Time.GetTicksUsec();
+                    longest = Math.Max(longest, now - previous);
+                    previous = now;
+                }
+                GD.Print($"Transition {number} home={home} dispatch={dispatch / 1000.0:F2}ms longest={longest / 1000.0:F2}ms");
+                if (home) await Click("PlayLevel");
             }
             if (Room.GetNode("Level").SceneFilePath != StudyLevel.ForNumber(1).ScenePath)
                 throw new InvalidOperationException("Round six did not cycle back to the study");

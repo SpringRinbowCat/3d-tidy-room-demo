@@ -91,6 +91,11 @@ public partial class RoomItem : StaticBody3D
         if (arrival != null) AnimateArrival(arrival, contact.Visible ? contact : null);
     }
 
+    internal void WarmPicking()
+    {
+        if (_surfaces.Count == 0) CaptureModel();
+    }
+
     private void CaptureModel()
     {
         _initialPose = Transform;

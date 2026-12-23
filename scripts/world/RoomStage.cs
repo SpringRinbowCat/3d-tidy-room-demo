@@ -31,6 +31,57 @@ public partial class RoomStage : Node3D
         BindLevel(GetNode<Node3D>("Level"));
     }
 
+    // Only prefetch a confirmed destination. Scene tree and mesh access stay on the main thread.
+    private string? _loading;
+    private Node3D? _prepared;
+    private readonly Queue<RoomItem> _warming = new();
+
+    internal void Prefetch(string path)
+    {
+        if (path == _level.SceneFilePath || _loading != null || _prepared != null) return;
+        if (ResourceLoader.LoadThreadedRequest(path, "PackedScene") != Error.Ok) return;
+        _loading = path;
+        SetProcess(true);
+    }
+
+    public override void _Process(double delta)
+    {
+        if (_loading is { } path)
+        {
+            var status = ResourceLoader.LoadThreadedGetStatus(path);
+            if (status == ResourceLoader.ThreadLoadStatus.InProgress) return;
+            _loading = null;
+            if (ResourceLoader.LoadThreadedGet(path) is PackedScene scene)
+            {
+                _prepared = scene.Instantiate<Node3D>();
+                _prepared.Name = "NextRoom";
+                _prepared.Hide();
+                _prepared.ProcessMode = ProcessModeEnum.Disabled;
+            }
+            return;
+        }
+        if (_prepared != null && !_prepared.IsInsideTree())
+        {
+            AddChild(_prepared);
+            foreach (var item in _prepared.GetNode("RoomItems").FindChildren("*", "StaticBody3D", owned: false).OfType<RoomItem>())
+                _warming.Enqueue(item);
+            return;
+        }
+        ulong deadline = Time.GetTicksUsec() + 1800;
+        while (_warming.TryDequeue(out var item))
+        {
+            item.WarmPicking();
+            if (Time.GetTicksUsec() >= deadline) return;
+        }
+        SetProcess(false);
+    }
+
+    public override void _ExitTree()
+    {
+        if (_prepared != null && !_prepared.IsInsideTree()) _prepared.Free();
+        if (_loading != null) ResourceLoader.LoadThreadedGet(_loading);
+    }
+
     internal bool PrepareLevel(string scenePath)
     {
         if (_level.SceneFilePath == scenePath)
@@ -40,14 +91,29 @@ public partial class RoomStage : Node3D
             return false;
         }
 
-        var scene = GD.Load<PackedScene>(scenePath)
-            ?? throw new InvalidOperationException($"Unable to load level '{scenePath}'.");
-        var next = scene.Instantiate<Node3D>();
+        _warming.Clear();
+        var next = _prepared;
+        _prepared = null;
+        if (next != null && next.SceneFilePath != scenePath)
+        {
+            next.QueueFree();
+            next = null;
+        }
+        if (next == null)
+        {
+            // A fast transition or a direct resume can arrive before prefetch completes.
+            var pending = _loading == null ? null : ResourceLoader.LoadThreadedGet(_loading) as PackedScene;
+            var scene = _loading == scenePath ? pending : GD.Load<PackedScene>(scenePath);
+            _loading = null;
+            next = scene?.Instantiate<Node3D>() ?? throw new InvalidOperationException($"Unable to load level '{scenePath}'.");
+        }
         RemoveChild(_level);
         _level.QueueFree();
         next.Name = "Level";
-        AddChild(next);
+        if (!next.IsInsideTree()) AddChild(next);
         BindLevel(next);
+        next.ProcessMode = ProcessModeEnum.Inherit;
+        next.Show();
         return true;
     }
 

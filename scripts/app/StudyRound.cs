@@ -807,6 +807,7 @@ public partial class StudyRound : Node
         {
             if (cleared)
             {
+                _room.Prefetch(StudyLevel.ForNumber(1).ScenePath);
                 _progress.TutorialCompleted = true;
                 _progress.Coins += StudyProgress.TutorialReward;
                 SaveProgress();
@@ -821,6 +822,7 @@ public partial class StudyRound : Node
         _progress.Checkpoint = null;
         if (cleared)
         {
+            _room.Prefetch(StudyLevel.ForNumber(nextLevel).ScenePath);
             _toolReward = Stock.Reward(currentLevel == 1 && _progress.HighestClearedLevel == 0);
             _progress.Tools += _toolReward;
             _progress.Coins += StudyProgress.LevelReward;
