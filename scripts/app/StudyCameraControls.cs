@@ -43,6 +43,21 @@ internal sealed class StudyCameraControls
     public float ViewSize { get; private set; }
     public bool CanStillTap => (_mouseDown && !_mouseDragged) || (_touches.Count == 1 && !_touchGesture);
     public bool GestureLocked { get; set; }
+    public bool PracticingZoom { get; set; }
+
+    public void PracticeZoom()
+    {
+        PracticingZoom = false;
+        // Zoom around the room center, even when the wheel is at a screen edge.
+        SetViewSize(_defaultSize / 1.2f);
+    }
+
+    public void RestoreTutorialView()
+    {
+        var tween = _camera.CreateTween();
+        tween.TweenMethod(Callable.From<float>(SetViewSize), ViewSize, _defaultSize, .24)
+            .SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.Out);
+    }
 
     private bool AtDefaultScaleOrWider =>
         ViewSize >= _defaultSize || Mathf.IsEqualApprox(ViewSize, _defaultSize);
@@ -117,7 +132,7 @@ internal sealed class StudyCameraControls
                 _mouseDragged = false;
                 return true;
             case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.WheelUp or MouseButton.WheelDown } wheel
-                when !GestureLocked && _touches.Count == 0 && !_mouseDown:
+                when (!GestureLocked || PracticingZoom) && _touches.Count == 0 && !_mouseDown:
                 StopReturn();
                 float direction = wheel.ButtonIndex == MouseButton.WheelUp ? -1.0f : 1.0f;
                 float steps = wheel.Factor > 0.0f ? wheel.Factor : 1.0f;
@@ -215,7 +230,11 @@ internal sealed class StudyCameraControls
 
     private void MoveView(Vector2 previous, Vector2 current, float? sizeScale = null)
     {
-        if (GestureLocked) return;
+        if (GestureLocked)
+        {
+            if (PracticingZoom && sizeScale is < 1f) PracticeZoom();
+            return;
+        }
         Vector3 anchor = _camera.ProjectPosition(previous, _projectionDepth);
         if (sizeScale is { } scale)
         {

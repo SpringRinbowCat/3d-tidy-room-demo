@@ -121,6 +121,15 @@ public partial class PlayChecks : Node
             else Tap(point);
             for (int i = 0; i < 150 && Room.FindItem(id) != null; i++) await Frame();
             if (Room.FindItem(id) != null) throw new InvalidOperationException($"Tap rejected {id} at {point}");
+            if (level.IsTutorial && id == guide[2].ItemId)
+            {
+                if (!LabelText("TutorialHint").Contains("滚轮")) throw new InvalidOperationException("No zoom lesson");
+                Wheel(new Vector2(1460, 605));
+                await Delay(.28);
+                if (Camera.Fov >= 8 || Room.FindItem(guide[3].ItemId) == null ||
+                    !LabelText("TutorialHint").Contains("暂存区"))
+                    throw new InvalidOperationException("Zoom skipped the storage step");
+            }
             if (level.IsTutorial && id == guide[3].ItemId)
             {
                 Tap(Target(Room.FindItem(guide[4].ItemId)!));

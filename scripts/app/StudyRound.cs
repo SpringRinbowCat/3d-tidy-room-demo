@@ -51,6 +51,7 @@ public partial class StudyRound : Node
     private RoomItem? _guidedItem;
     private Marker3D? _tutorialFocus;
     private bool _waitingForTutorialDelivery;
+    private bool _zoomLesson;
     private double _unlockHintSeconds;
     private bool _playing;
 
@@ -196,6 +197,11 @@ public partial class StudyRound : Node
             {
                 guided.Highlight();
             }
+            else if (_zoomLesson)
+            {
+                _cameraControls.PracticeZoom();
+                _pendingPicks.Clear();
+            }
             else
             {
                 PickUp(item);
@@ -299,6 +305,7 @@ public partial class StudyRound : Node
     {
         _waitingForTutorialDelivery = false;
         _unlockHintSeconds = 0;
+        _zoomLesson = _cameraControls.PracticingZoom = false;
         _cameraControls.GestureLocked = false;
         _guidedItem = null;
         _tutorialFocus = null;
@@ -332,6 +339,7 @@ public partial class StudyRound : Node
             if (CurrentLevel.IsTutorial && (_deliveries.Count == 0 || _tutorialStepIndex == _activeGuide.Count))
             {
                 // Show the stored cover and the new card before accepting the next tap.
+                if (_tutorialStepIndex == _activeGuide.Count) _cameraControls.RestoreTutorialView();
                 _waitingForTutorialDelivery = true;
                 _pendingPicks.Clear();
                 _cameraControls.CancelGesture();
@@ -546,6 +554,11 @@ public partial class StudyRound : Node
 
     private void UpdateTutorialOrder(double delta)
     {
+        if (_zoomLesson && !_cameraControls.PracticingZoom)
+        {
+            _zoomLesson = false;
+            _orderPanel.SetTutorialHint(_activeGuide[_tutorialStepIndex].Hint);
+        }
         if (_waitingForTutorialDelivery)
         {
             if (_feedback.HasPendingReplacement) return;
@@ -582,7 +595,10 @@ public partial class StudyRound : Node
         _tutorialFocus = _guidedItem.GetNodeOrNull<Marker3D>("TutorialFocus");
         _cameraControls.GestureLocked = true;
         _settings.SetTutorialBlocked(true);
-        _orderPanel.SetTutorialHint(step.Hint);
+        _zoomLesson = _cameraControls.PracticingZoom = CurrentLevel.IsTutorial && _tutorialStepIndex == 3;
+        _orderPanel.SetTutorialHint(_zoomLesson
+            ? "向上滚动鼠标滚轮，放大看看。也可双指张开或点击亮圈。"
+            : step.Hint);
     }
 
 }
