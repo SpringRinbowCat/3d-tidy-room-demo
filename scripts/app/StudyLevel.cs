@@ -88,12 +88,12 @@ internal sealed class StudyLevel
                 ("tape", 5), (Pen, 5), ("paint", 5), ("satchel", 4),
                 ("stamp", 4), ("ribbon", 4), (Mug, 4)]),
         new StudyLevel(
-            scenePath: "res://scenes/levels/bedroom-weekend.tscn",
-            minimumTrayPeak: 2, hiddenItemCount: 4,
-            orders: [(SleepMask, 4), (Socks, 4), (Pillow, 4), (Shirt, 4), (Slippers, 4),
-                ("phone", 4), ("case", 4), (Book, 4), (Mug, 4), ("clock", 4),
-                ("ribbon", 4), ("paint", 4), (Shirt, 4), ("phone", 4), (Notebook, 4),
-                (Slippers, 4), (Pillow, 4), ("paint", 4), ("case", 4), ("ribbon", 4)],
+            scenePath: "res://scenes/levels/holiday.tscn",
+            minimumTrayPeak: 2, hiddenItemCount: 8,
+            orders: [(Slippers, 6), ("phone", 5), ("photo", 5), ("satchel", 4),
+                ("clock", 4), (Book, 4), (Socks, 5), (SleepMask, 5), (Pillow, 4), (Shirt, 4),
+                ("tape", 5), ("sticky", 5), ("radio", 4), (Mug, 4),
+                ("paint", 4), ("ribbon", 6), ("case", 6)],
             theme: RoomTheme.Bedroom),
         new StudyLevel(
             scenePath: "res://scenes/levels/correspondence.tscn",
@@ -111,6 +111,14 @@ internal sealed class StudyLevel
     // Resume rounds with their original placements and order queue.
     private static IReadOnlyList<StudyLevel> Previous { get; } =
     [
+        new StudyLevel(
+            scenePath: "res://scenes/levels/bedroom-weekend.tscn",
+            minimumTrayPeak: 2, hiddenItemCount: 4,
+            orders: [(SleepMask, 4), (Socks, 4), (Pillow, 4), (Shirt, 4), (Slippers, 4),
+                ("phone", 4), ("case", 4), (Book, 4), (Mug, 4), ("clock", 4),
+                ("ribbon", 4), ("paint", 4), (Shirt, 4), ("phone", 4), (Notebook, 4),
+                (Slippers, 4), (Pillow, 4), ("paint", 4), ("case", 4), ("ribbon", 4)],
+            theme: RoomTheme.Bedroom),
         new StudyLevel(
             scenePath: "res://scenes/levels/study-atelier.tscn",
             minimumTrayPeak: 2, hiddenItemCount: 4,

@@ -1,0 +1,286 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/rooms/bedroom.tscn" id="room"]
+[ext_resource type="PackedScene" path="res://scenes/levels/sets/broadcast.tscn" id="music"]
+[ext_resource type="PackedScene" path="res://scenes/levels/sets/postcard.tscn" id="trip"]
+[ext_resource type="PackedScene" path="res://scenes/levels/sets/souvenirs.tscn" id="stuff"]
+[ext_resource type="PackedScene" path="res://scenes/levels/details/paint-bridge.tscn" id="bridge"]
+[ext_resource type="PackedScene" path="res://scenes/levels/details/unpacked.tscn" id="art"]
+[ext_resource type="PackedScene" path="res://assets/art/bedroom/items/sleep-mask.tscn" id="mask"]
+[ext_resource type="PackedScene" path="res://assets/art/bedroom/items/rolled-socks.tscn" id="socks"]
+[ext_resource type="PackedScene" path="res://assets/art/bedroom/items/slippers.tscn" id="pair"]
+[ext_resource type="PackedScene" path="res://assets/art/bedroom/items/phone.tscn" id="phone"]
+[ext_resource type="PackedScene" path="res://assets/art/bedroom/items/pillow.tscn" id="pillow"]
+[ext_resource type="PackedScene" path="res://assets/art/bedroom/items/shirt.tscn" id="shirt"]
+[ext_resource type="PackedScene" path="res://assets/art/items/book.tscn" id="book"]
+[ext_resource type="PackedScene" path="res://assets/art/items/satchel.tscn" id="bag"]
+[ext_resource type="PackedScene" path="res://assets/art/items/radio.tscn" id="radio"]
+[ext_resource type="PackedScene" path="res://assets/art/items/tape.tscn" id="tape"]
+[ext_resource type="PackedScene" path="res://assets/art/items/photo.tscn" id="photo"]
+[ext_resource type="PackedScene" path="res://assets/art/items/mug.tscn" id="mug"]
+
+[node name="Holiday" type="Node3D"]
+[node name="Interior" parent="." instance=ExtResource("room")]
+[node name="RoomItems" type="Node3D" parent="."]
+
+[node name="Reception" parent="RoomItems" instance=ExtResource("music")]
+position = Vector3(-4.25,1.82,-1.415)
+[node name="Window" parent="RoomItems" instance=ExtResource("stuff")]
+position = Vector3(-4.332,1.82,-0.394)
+rotation = Vector3(0,0.344,0)
+scale = Vector3(0.76,0.76,0.76)
+
+[node name="Eye" parent="RoomItems" instance=ExtResource("mask")]
+position = Vector3(0.508,1.66,-3.431)
+rotation = Vector3(0,0.39,0)
+scale = Vector3(1.09,1.2,1.23)
+ItemId = "eye"
+[node name="Head" parent="RoomItems" instance=ExtResource("pillow")]
+position = Vector3(0.818,1.66,-2.658)
+rotation = Vector3(0,0.51,0)
+scale = Vector3(1,1.12,1)
+ItemId = "head"
+[node name="Pillow" parent="RoomItems" node_paths=PackedStringArray("Support","BehindStack") instance=ExtResource("pillow")]
+position = Vector3(0.811,1.9064,-2.722)
+rotation = Vector3(0,0.39,0)
+scale = Vector3(1,1.12,1)
+Support = NodePath("../Head")
+BehindStack = NodePath("../Eye")
+ItemId = "pillow"
+[node name="Folded" parent="RoomItems" instance=ExtResource("mask")]
+position = Vector3(3.252,1.66,-1.942)
+rotation = Vector3(0,0.39,0)
+scale = Vector3(1.09,1.2,1.23)
+ItemId = "folded"
+[node name="Clean" parent="RoomItems" instance=ExtResource("shirt")]
+position = Vector3(3.538,1.66,-1.242)
+rotation = Vector3(0,0.58,0)
+scale = Vector3(1.2,1.4,1.2)
+ItemId = "clean"
+[node name="Soft" parent="RoomItems" node_paths=PackedStringArray("Support","BehindStack") instance=ExtResource("pillow")]
+position = Vector3(3.516,1.9064,-1.275)
+rotation = Vector3(0,0.38,0)
+scale = Vector3(1,1.12,1)
+Support = NodePath("../Clean")
+BehindStack = NodePath("../Folded")
+ItemId = "soft"
+[node name="Fallen" parent="RoomItems" instance=ExtResource("socks")]
+position = Vector3(-2.628,0.082,1.495)
+rotation = Vector3(0,0.44,0)
+scale = Vector3(1.04,1.04,1.04)
+ItemId = "fallen"
+[node name="Laundry" parent="RoomItems" instance=ExtResource("shirt")]
+position = Vector3(-2.36,0.082,2.05)
+rotation = Vector3(0,0.29,0)
+scale = Vector3(1.2,1.4,1.2)
+ItemId = "laundry"
+[node name="Stack" parent="RoomItems" node_paths=PackedStringArray("Support","BehindStack") instance=ExtResource("shirt")]
+position = Vector3(-2.405,0.3284,2.033)
+rotation = Vector3(0,0.44,0)
+scale = Vector3(1.2,1.4,1.2)
+Support = NodePath("../Laundry")
+BehindStack = NodePath("../Fallen")
+ItemId = "stack"
+[node name="Roll" parent="RoomItems" instance=ExtResource("socks")]
+position = Vector3(0.078,0.082,2.434)
+rotation = Vector3(0,0.42,0)
+scale = Vector3(1.04,1.04,1.04)
+ItemId = "roll"
+[node name="Spare" parent="RoomItems" instance=ExtResource("pillow")]
+position = Vector3(0.35,0.082,3.04)
+rotation = Vector3(0,0.21,0)
+scale = Vector3(1,1.12,1)
+ItemId = "spare"
+[node name="Bundle" parent="RoomItems" node_paths=PackedStringArray("Support","BehindStack") instance=ExtResource("shirt")]
+position = Vector3(0.294,0.3284,2.98)
+rotation = Vector3(0,0.42,0)
+scale = Vector3(1.2,1.4,1.2)
+Support = NodePath("../Spare")
+BehindStack = NodePath("../Roll")
+ItemId = "bundle"
+
+[node name="Phone" parent="RoomItems" groups=["small_pickup"] instance=ExtResource("phone")]
+position = Vector3(-4.758,-0.039,2.459)
+rotation = Vector3(0,1.91,0)
+scale = Vector3(0.76,0.76,0.76)
+ItemId = "phone"
+[node name="Leather" parent="RoomItems" node_paths=PackedStringArray("BehindStack") instance=ExtResource("bag")]
+position = Vector3(-4.596,-0.039,2.876)
+rotation = Vector3(0,0.12,0)
+BehindStack = NodePath("../Phone")
+ItemId = "leather"
+[node name="Print" parent="RoomItems" instance=ExtResource("photo")]
+position = Vector3(1.621,0.082,1.111)
+rotation = Vector3(0,0.38,0)
+scale = Vector3(0.76,0.76,0.76)
+ItemId = "picture"
+[node name="Packed" parent="RoomItems" node_paths=PackedStringArray("BehindStack") instance=ExtResource("bag")]
+position = Vector3(1.839,0.082,1.583)
+rotation = Vector3(0,0.48,0)
+BehindStack = NodePath("../Print")
+ItemId = "packed"
+[node name="Tape" parent="RoomItems" instance=ExtResource("tape")]
+position = Vector3(2.852,1.10,1.416)
+scale = Vector3(0.76,0.76,0.76)
+ItemId = "tape"
+[node name="Player" parent="RoomItems" node_paths=PackedStringArray("BehindStack") instance=ExtResource("radio")]
+position = Vector3(3.056,1.10,1.889)
+rotation = Vector3(0,0.34,0)
+BehindStack = NodePath("../Tape")
+ItemId = "player"
+
+[node name="Letters" parent="RoomItems" instance=ExtResource("trip")]
+position = Vector3(2.321,1.66,-3.181)
+rotation = Vector3(0,0.13,0)
+scale = Vector3(0.76,0.76,0.76)
+[node name="Blanket" parent="RoomItems" instance=ExtResource("bridge")]
+position = Vector3(-1.19,1.883,-1.236)
+rotation = Vector3(0,0.54,0)
+scale = Vector3(0.76,0.76,0.76)
+[node name="Corner" parent="RoomItems" instance=ExtResource("art")]
+position = Vector3(-1.252,1.66,-3.054)
+rotation = Vector3(0,-0.58,0)
+scale = Vector3(0.76,0.76,0.76)
+[node name="Day" parent="RoomItems" instance=ExtResource("stuff")]
+position = Vector3(1.086,1.66,-0.506)
+rotation = Vector3(0,-0.35,0)
+scale = Vector3(0.76,0.76,0.76)
+[node name="Seat" parent="RoomItems" instance=ExtResource("art")]
+position = Vector3(4.076,1.1,1.75)
+rotation = Vector3(0,0.32,0)
+scale = Vector3(0.76,0.76,0.76)
+[node name="Rug" parent="RoomItems" instance=ExtResource("trip")]
+position = Vector3(-1.56,0.082,3.364)
+rotation = Vector3(0,0.11,0)
+scale = Vector3(0.76,0.76,0.76)
+[node name="After" parent="RoomItems" instance=ExtResource("bridge")]
+position = Vector3(3.772,0.082,3.425)
+rotation = Vector3(0,-0.16,0)
+scale = Vector3(0.76,0.76,0.76)
+
+[node name="Case" parent="RoomItems" instance=ExtResource("bag")]
+position = Vector3(3.98,1.66,-3.24)
+rotation = Vector3(0,-0.04,0)
+ItemId = "case"
+[node name="Pack" parent="RoomItems" instance=ExtResource("bag")]
+position = Vector3(-0.855,0.082,1.473)
+rotation = Vector3(0,0.75,0)
+ItemId = "bag"
+[node name="Radio" parent="RoomItems" instance=ExtResource("radio")]
+position = Vector3(2.354,1.66,-0.57)
+rotation = Vector3(0,-0.11,0)
+ItemId = "speaker"
+[node name="Song" parent="RoomItems" instance=ExtResource("radio")]
+position = Vector3(-3.18,0.082,3.585)
+rotation = Vector3(0,0.84,0)
+ItemId = "song"
+
+[node name="BlanketSock" parent="RoomItems" instance=ExtResource("socks")]
+position = Vector3(-1.806,1.883,-0.763)
+rotation = Vector3(0,0.07,0)
+scale = Vector3(1.04,1.04,1.04)
+ItemId = "pair"
+[node name="BedSock" parent="RoomItems" instance=ExtResource("socks")]
+position = Vector3(4.086,1.66,-0.219)
+rotation = Vector3(0,-0.47,0)
+scale = Vector3(1.04,1.04,1.04)
+ItemId = "bedsock"
+[node name="Single" parent="RoomItems" instance=ExtResource("socks")]
+position = Vector3(1.724,0.082,3.768)
+rotation = Vector3(0,0.611,0)
+scale = Vector3(1.04,1.04,1.04)
+ItemId = "single"
+[node name="Dark" parent="RoomItems" instance=ExtResource("mask")]
+position = Vector3(1.856,1.66,-1.635)
+rotation = Vector3(0,-0.46,0)
+scale = Vector3(1.09,1.2,1.23)
+ItemId = "dark"
+[node name="Sleep" parent="RoomItems" instance=ExtResource("mask")]
+position = Vector3(-3.26,0.082,0.484)
+rotation = Vector3(0,0.66,0)
+scale = Vector3(1.09,1.2,1.23)
+ItemId = "sleep"
+[node name="Floor" parent="RoomItems" instance=ExtResource("mask")]
+position = Vector3(2.69,0.082,2.988)
+rotation = Vector3(0,0.18,0)
+scale = Vector3(1.09,1.2,1.23)
+ItemId = "floor"
+
+[node name="Read" parent="RoomItems" instance=ExtResource("book")]
+position = Vector3(-4.868,-0.039,1.115)
+rotation = Vector3(0,0.86,0)
+scale = Vector3(0.7,0.7,0.7)
+ItemId = "read"
+[node name="Tea" parent="RoomItems" node_paths=PackedStringArray("Support") instance=ExtResource("mug")]
+position = Vector3(-4.905,0.05865,1.081)
+rotation = Vector3(0,0.45,0)
+scale = Vector3(0.76,0.76,0.76)
+Support = NodePath("../Read")
+ItemId = "tea"
+[node name="Novel" parent="RoomItems" instance=ExtResource("book")]
+position = Vector3(0.447,0.082,1.265)
+rotation = Vector3(0,1.71,0)
+scale = Vector3(0.7,0.7,0.7)
+ItemId = "novel"
+[node name="Cup" parent="RoomItems" node_paths=PackedStringArray("Support") instance=ExtResource("mug")]
+position = Vector3(0.522,0.17965,1.25)
+rotation = Vector3(0,2.84,0)
+scale = Vector3(0.76,0.76,0.76)
+Support = NodePath("../Novel")
+ItemId = "cup"
+[node name="Night" parent="RoomItems" instance=ExtResource("book")]
+position = Vector3(-1.346,1.883,-2.063)
+rotation = Vector3(0,-0.251,0)
+scale = Vector3(0.7,0.7,0.7)
+ItemId = "night"
+[node name="Message" parent="RoomItems" node_paths=PackedStringArray("Support") groups=["small_pickup"] instance=ExtResource("phone")]
+position = Vector3(-1.388,1.98065,-2.108)
+rotation = Vector3(0,0.07,0)
+scale = Vector3(0.76,0.76,0.76)
+Support = NodePath("../Night")
+ItemId = "call"
+[node name="Volume" parent="RoomItems" instance=ExtResource("book")]
+position = Vector3(-3.104,0.082,2.692)
+rotation = Vector3(0,1.51,0)
+scale = Vector3(0.7,0.7,0.7)
+ItemId = "volume"
+[node name="Coffee" parent="RoomItems" instance=ExtResource("mug")]
+position = Vector3(-3.594,0.082,1.491)
+rotation = Vector3(0,2.64,0)
+scale = Vector3(0.76,0.76,0.76)
+ItemId = "coffee"
+[node name="Milk" parent="RoomItems" instance=ExtResource("mug")]
+position = Vector3(4.697,0.082,2.693)
+rotation = Vector3(0,-0.39,0)
+scale = Vector3(0.76,0.76,0.76)
+ItemId = "milk"
+
+[node name="Step" parent="RoomItems" instance=ExtResource("pair")]
+position = Vector3(-4.38,-0.039,1.691)
+rotation = Vector3(0,0.27,0)
+ItemId = "step"
+[node name="Mat" parent="RoomItems" instance=ExtResource("pair")]
+position = Vector3(-1.74,0.082,0.847)
+rotation = Vector3(0,-0.58,0)
+ItemId = "mat"
+[node name="Left" parent="RoomItems" instance=ExtResource("pair")]
+position = Vector3(-0.991,0.082,2.448)
+rotation = Vector3(0,1.23,0)
+ItemId = "left"
+[node name="Front" parent="RoomItems" instance=ExtResource("pair")]
+position = Vector3(1.48,0.082,2.724)
+rotation = Vector3(0,-0.26,0)
+ItemId = "front"
+[node name="Right" parent="RoomItems" instance=ExtResource("pair")]
+position = Vector3(4.729,0.082,1.011)
+rotation = Vector3(0,0.81,0)
+ItemId = "right"
+[node name="Loose" parent="RoomItems" instance=ExtResource("pair")]
+position = Vector3(4.717,0.082,3.579)
+rotation = Vector3(0,1.07,0)
+ItemId = "loose"
+[node name="Text" parent="RoomItems" groups=["small_pickup"] instance=ExtResource("phone")]
+position = Vector3(-0.46,0.082,3.722)
+rotation = Vector3(0,1.36,0)
+scale = Vector3(0.76,0.76,0.76)
+ItemId = "text"

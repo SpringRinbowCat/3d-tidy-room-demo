@@ -1,0 +1,31 @@
+[gd_scene format=3]
+[ext_resource type="PackedScene" path="res://assets/art/items/photo.tscn" id="p"]
+[ext_resource type="PackedScene" path="res://assets/art/bedroom/items/phone.tscn" id="m"]
+[ext_resource type="PackedScene" path="res://assets/art/items/sticky.tscn" id="n"]
+[ext_resource type="PackedScene" path="res://assets/art/bedroom/items/clock.tscn" id="a"]
+[ext_resource type="PackedScene" path="res://assets/art/items/tape.tscn" id="t"]
+[node name="Souvenirs" type="Node3D"]
+[node name="Memo" parent="." instance=ExtResource("n")]
+position = Vector3(0.12,0,-0.32)
+rotation = Vector3(0,0.36,0)
+ItemId = "block"
+ArrivalDelay = 0.15
+[node name="Mobile" parent="." instance=ExtResource("m")]
+position = Vector3(0.469,0,0.266)
+rotation = Vector3(0,1.462,0)
+ItemId = "mobile"
+ArrivalDelay = 0.36
+[node name="Clock" parent="." groups=["small_pickup"] instance=ExtResource("a")]
+position = Vector3(-0.456,0,-0.25)
+rotation = Vector3(0,0.21,0)
+scale = Vector3(0.81,0.81,0.81)
+ItemId = "alarm"
+[node name="Picture" parent="." instance=ExtResource("p")]
+position = Vector3(-0.254,0,0.33)
+rotation = Vector3(0,-0.13,0)
+ItemId = "photo"
+ArrivalDelay = 0.14
+[node name="Tape" parent="." instance=ExtResource("t")]
+position = Vector3(0.628,0,-0.311)
+ItemId = "roll"
+ArrivalDelay = 0.24

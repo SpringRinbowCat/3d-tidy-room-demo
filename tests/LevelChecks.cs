@@ -37,7 +37,7 @@ public partial class LevelChecks : Node
                 room.PrepareLevel(level.ScenePath);
                 room.ShowItems(level.Orders);
                 var items = Items(room);
-                LevelRhythm.CheckLayout(items, enforce: items.Length > 20 && level.Theme == RoomTheme.Study);
+                LevelRhythm.CheckLayout(items, enforce: items.Length > 20);
                 int hidden = items.Count(item => item.IsConcealed);
                 int expected = level.MinimumTrayPeak;
                 if (hidden != level.HiddenItemCount)
