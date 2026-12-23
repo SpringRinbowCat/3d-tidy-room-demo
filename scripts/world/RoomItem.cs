@@ -15,6 +15,8 @@ public partial class RoomItem : StaticBody3D
     private Tween? _fall;
     private float _landingY;
     private Aabb _collisionBounds;
+    private Aabb _visualBounds;
+    private readonly List<(MeshInstance3D Part, TriangleMesh Surface)> _surfaces = [];
 
     /// <summary>Stable per-level identifier used by checkpoints and tutorial steps.</summary>
     [Export] public string ItemId { get; set; } = "";
@@ -55,6 +57,14 @@ public partial class RoomItem : StaticBody3D
         Item = item;
         _model = GetNode<Node3D>("ItemModel");
         MeasureCollision();
+        // Read the existing model's triangles for picking. The contact shadow is a sibling.
+        Transform3D inverse = _model.GlobalTransform.AffineInverse();
+        foreach (var part in _model.FindChildren("*", "MeshInstance3D", owned: false).Cast<MeshInstance3D>())
+        {
+            Aabb bounds = (inverse * part.GlobalTransform) * part.GetAabb();
+            _visualBounds = _surfaces.Count == 0 ? bounds : _visualBounds.Merge(bounds);
+            _surfaces.Add((part, part.Mesh.GenerateTriangleMesh()));
+        }
         _landingY = Position.Y;
 
         var contact = GetNode<MeshInstance3D>("TableContact");
@@ -242,9 +252,30 @@ public partial class RoomItem : StaticBody3D
         _fall = null;
     }
 
-    internal bool HasItemAbove => _above.Count > 0;
+    // Test the visible surface, including gaps such as a mug handle over a book.
+    // Support collision hulls are intentionally simpler than the rendered outlines.
+    internal Aabb VisualBounds => _model.GlobalTransform * _visualBounds;
 
-    internal bool IsAbove(RoomItem lower) => Support == lower || Support?.Support == lower;
+    internal float HitDistanceSquared(Vector3 start, Vector3 end)
+    {
+        Transform3D inverse = _model.GlobalTransform.AffineInverse();
+        if (!_visualBounds.IntersectsSegment(inverse * start, inverse * end))
+            return float.PositiveInfinity;
+
+        float closest = float.PositiveInfinity;
+        foreach (var (part, surface) in _surfaces)
+        {
+            if (!part.IsVisibleInTree()) continue;
+            Transform3D transform = part.GlobalTransform;
+            inverse = transform.AffineInverse();
+            Vector3 a = inverse * start, b = inverse * end;
+            if (!part.GetAabb().IntersectsSegment(a, b)) continue;
+            using var hit = surface.IntersectSegment(a, b);
+            if (hit.TryGetValue("position", out Variant point))
+                closest = Math.Min(closest, start.DistanceSquaredTo(transform * point.AsVector3()));
+        }
+        return closest;
+    }
 
     public float GetFocusRadius(Camera3D camera, Vector2 center)
     {

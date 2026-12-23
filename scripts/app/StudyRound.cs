@@ -16,7 +16,8 @@ public partial class StudyRound : Node
     private const float HomeZoom = 0.85f;
 
     private readonly TrayInventory _tray = new();
-    private readonly Queue<(Vector3 Start, Vector3 End, bool IsTouch)> _pendingPicks = new();
+    private readonly Queue<string> _pendingPicks = new();
+    private string? _pressedId;
     private readonly List<string> _roundPickups = [];
     private readonly List<OrderDelivery> _deliveries = [];
     private readonly List<TrayItem> _trayPresentation = [];
@@ -117,13 +118,12 @@ public partial class StudyRound : Node
             return;
         }
 
-        if (CanControl(@event) && _cameraControls.Continue(@event, out Vector2? tap))
+        if (CanControl(@event) && _cameraControls.Continue(@event, out bool tapped))
         {
-            if (tap is { } point)
+            if (tapped)
             {
-                Vector3 start = _camera.ProjectRayOrigin(point);
-                Vector3 end = start + _camera.ProjectRayNormal(point) * _camera.Far;
-                _pendingPicks.Enqueue((start, end, @event is InputEventScreenTouch));
+                if (_pressedId != null) _pendingPicks.Enqueue(_pressedId);
+                else _guidedItem?.Highlight();
             }
 
             GetViewport().SetInputAsHandled();
@@ -132,9 +132,21 @@ public partial class StudyRound : Node
 
     public override void _UnhandledInput(InputEvent @event)
     {
-        if ((CanOrbitHome(@event) && _homePreview.Begin(@event)) ||
-            (CanControl(@event) && _cameraControls.Begin(@event)))
+        if (CanOrbitHome(@event) && _homePreview.Begin(@event))
         {
+            GetViewport().SetInputAsHandled();
+        }
+        else if (CanControl(@event) && _cameraControls.Begin(@event))
+        {
+            // Resolve at press time. A slight finger slip or a later collapse must not
+            // redirect the tap to another item while the last tray slot is busy.
+            _pressedId = @event switch
+            {
+                InputEventScreenTouch touch => _room.PickItem(_camera, touch.Position, true)?.ItemId,
+                InputEventMouseButton { ButtonIndex: MouseButton.Left } mouse =>
+                    _room.PickItem(_camera, mouse.Position, false)?.ItemId,
+                _ => null
+            };
             GetViewport().SetInputAsHandled();
         }
     }
@@ -167,14 +179,14 @@ public partial class StudyRound : Node
             return;
         }
 
-        while (_playing && !WaitingForLastTraySlot && _pendingPicks.TryDequeue(out var tap))
+        while (_playing && !WaitingForLastTraySlot && _pendingPicks.TryDequeue(out string? id))
         {
-            RoomItem? item = _room.PickItem(_camera, tap.Start, tap.End, tap.IsTouch, _guidedItem);
+            if (_room.FindItem(id) is not { IsConcealed: false } item) continue;
             if (_guidedItem is { } guided && item != guided)
             {
                 guided.Highlight();
             }
-            else if (item is not null)
+            else
             {
                 PickUp(item);
             }

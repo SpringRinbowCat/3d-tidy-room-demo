@@ -117,9 +117,9 @@ internal sealed class StudyCameraControls
         }
     }
 
-    public bool Continue(InputEvent input, out Vector2? tap)
+    public bool Continue(InputEvent input, out bool tapped)
     {
-        tap = null;
+        tapped = false;
         switch (input)
         {
             case InputEventScreenTouch touch when _touches.Count > 0:
@@ -140,10 +140,7 @@ internal sealed class StudyCameraControls
 
                 if (_touches.Count == 0)
                 {
-                    if (!_touchGesture && !touch.Canceled && IsTap(_touchStart, touch.Position))
-                    {
-                        tap = touch.Position;
-                    }
+                    tapped = !_touchGesture && !touch.Canceled && IsTap(_touchStart, touch.Position);
 
                     ReturnToCenter();
                 }
@@ -158,10 +155,7 @@ internal sealed class StudyCameraControls
                 return true;
             case InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: false } mouse when _mouseDown:
                 _mouseDown = false;
-                if (!_mouseDragged && !mouse.Canceled && IsTap(_mouseStart, mouse.Position))
-                {
-                    tap = mouse.Position;
-                }
+                tapped = !_mouseDragged && !mouse.Canceled && IsTap(_mouseStart, mouse.Position);
 
                 ReturnToCenter();
                 return true;
