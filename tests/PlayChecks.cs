@@ -455,8 +455,13 @@ public partial class PlayChecks : Node
                 throw new InvalidOperationException($"Incorrect {kind} button, border or icon size");
         }
         Tap(Target(Room.FindItem("pillow_2")!));
-        await Delay(.55);
-        await UseTool(Booster.Space);
+        var expand = Button("UseSpace");
+        MouseClick(expand.GetGlobalRect().GetCenter());
+        if (!expand.GetNode<Label>("Waiting").IsVisibleInTree() || !expand.Disabled)
+            throw new InvalidOperationException("No feedback on a queued tool");
+        await Delay(1.65);
+        if (Room.FindItem("pillow_2") != null || expand.GetNode<Label>("Waiting").Visible)
+            throw new InvalidOperationException("Tool discarded an earlier pickup or failed to settle");
         var adIcon = Button("UseLens").GetNode<Control>("AdIcon");
         if (!adIcon.Visible || adIcon.Size != Vector2.One * 21 || Button("UseLens").GetNode<Control>("Price").Visible)
             throw new InvalidOperationException("Tool price did not change to an ad after spending the last coins");

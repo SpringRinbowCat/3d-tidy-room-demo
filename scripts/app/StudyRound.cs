@@ -159,6 +159,11 @@ public partial class StudyRound : Node
             ProgressStorage.FlushBackup();
             EndInspection();
             _pressedId = null;
+            if (_requested != null)
+            {
+                _requested = null;
+                RefreshOffers();
+            }
             _homePreview?.EndDrag();
             _cameraControls?.CancelGesture();
             _pendingPicks.Clear();

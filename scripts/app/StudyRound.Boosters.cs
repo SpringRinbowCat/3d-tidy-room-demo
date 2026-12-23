@@ -31,22 +31,26 @@ public partial class StudyRound
     private void RefreshTools()
     {
         _bar.Visible = _playing && !CurrentLevel.IsTutorial;
-        if (_bar.Visible) _bar.Refresh(_progress.Tools, _progress.Coins, CanUse, InLesson || _expanding);
+        if (_bar.Visible) _bar.Refresh(_progress.Tools, _progress.Coins, CanUse, InLesson || _expanding, _requested);
     }
 
     private void RequestTool(Booster kind)
     {
         if (_settings.IsOpen || BoosterBusy || !CanUse(kind)) return;
         _cameraControls.CancelGesture();
-        _pendingPicks.Clear();
         _requested = kind;
+        RefreshOffers();
     }
 
     private void ApplyRequestedTool()
     {
-        if (_requested is not { } kind || !_feedback.IsSettled) return;
+        if (_requested is not { } kind || _pendingPicks.Count != 0 || !_feedback.IsSettled) return;
         _requested = null;
-        if (_settings.IsOpen || !CanUse(kind)) return;
+        if (_settings.IsOpen || !CanUse(kind))
+        {
+            RefreshOffers();
+            return;
+        }
 
         switch (kind)
         {

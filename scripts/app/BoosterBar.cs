@@ -27,7 +27,7 @@ internal sealed partial class BoosterBar : CanvasLayer
         button.OffsetBottom = bounds.End.Y;
     }
 
-    private sealed record Cell(Button Button, TextureRect Icon, Label Badge, CoinLabel Price, TextureRect Ad);
+    private sealed record Cell(Button Button, TextureRect Icon, Label Badge, CoinLabel Price, TextureRect Ad, Label Waiting);
     private readonly Dictionary<Booster, Cell> _cells = [];
     internal event Action<Booster>? Requested;
 
@@ -86,19 +86,28 @@ internal sealed partial class BoosterBar : CanvasLayer
                 TextureFilter = Control.TextureFilterEnum.LinearWithMipmaps
             };
             button.AddChild(ad);
-            _cells[kind] = new Cell(button, icon, badge, price, ad);
+            var waiting = CreateLabel("稍候", 16, new Color("395438"));
+            waiting.Name = "Waiting";
+            waiting.MouseFilter = Control.MouseFilterEnum.Ignore;
+            waiting.HorizontalAlignment = HorizontalAlignment.Center;
+            waiting.VerticalAlignment = VerticalAlignment.Center;
+            waiting.Size = new Vector2(Edge, Edge - 16);
+            button.AddChild(waiting);
+            _cells[kind] = new Cell(button, icon, badge, price, ad, waiting);
         }
     }
 
     internal Vector2 Center(Booster kind) => _cells[kind].Button.GetGlobalRect().GetCenter();
 
-    internal void Refresh(Stock tools, long coins, Func<Booster, bool> allowed, bool guided)
+    internal void Refresh(Stock tools, long coins, Func<Booster, bool> allowed, bool guided, Booster? pending)
     {
         foreach (var (kind, cell) in _cells)
         {
             int count = tools[kind];
-            cell.Button.Disabled = !allowed(kind);
-            cell.Button.TooltipText = guided ? "" : !cell.Button.Disabled ? Stock.Description(kind) : kind switch
+            cell.Waiting.Visible = pending == kind;
+            cell.Icon.Visible = pending != kind;
+            cell.Button.Disabled = pending != null || !allowed(kind);
+            cell.Button.TooltipText = guided || pending != null ? "" : !cell.Button.Disabled ? Stock.Description(kind) : kind switch
             {
                 Booster.Undo => "当前没有可撤回的物件",
                 Booster.Space => "临时暂存格已达上限",
