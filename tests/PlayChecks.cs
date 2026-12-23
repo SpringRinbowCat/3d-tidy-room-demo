@@ -21,7 +21,12 @@ public partial class PlayChecks : Node
                 Godot.FileAccess.FileExists("user://study-progress.cfg"))
                 throw new InvalidOperationException("A fresh, isolated test profile is required");
 
+            if (DisplayServer.GetName() == "headless")
+                GetWindow().ContentScaleAspect = Window.ContentScaleAspectEnum.Keep;
             await Boot();
+            if (!GetViewport().GetVisibleRect().Size.IsEqualApprox(new Vector2(1600, 900)) ||
+                !Mathf.IsEqualApprox(Camera.Fov, 8))
+                throw new InvalidOperationException($"Unexpected play viewport {GetViewport().GetVisibleRect().Size} FOV {Camera.Fov}");
             var music = (HSlider)_game.FindChild("MusicVolume", true, false);
             var effects = (HSlider)_game.FindChild("EffectsVolume", true, false);
             music.Value = 0;
@@ -88,7 +93,16 @@ public partial class PlayChecks : Node
             // Wait only for a falling model or a final slot, never re-aim after a tap.
             if (!CanAim(item)) await Delay(.36);
             Vector2 point = Target(item);
-            Tap(point);
+            if (id is "Late/case" or "Late/phone")
+            {
+                var before = StudyProgress.Load()!;
+                MouseClick(point);
+                await Delay(.1);
+                var after = StudyProgress.Load()!;
+                if (before.Tools != after.Tools || before.Coins != after.Coins)
+                    throw new InvalidOperationException($"Picking {id} consumed a tool");
+            }
+            else Tap(point);
             for (int i = 0; i < 150 && Room.FindItem(id) != null; i++) await Frame();
             if (Room.FindItem(id) != null) throw new InvalidOperationException($"Tap rejected {id} at {point}");
             if (level.IsTutorial && id == guide[3].ItemId)
@@ -538,6 +552,15 @@ public partial class PlayChecks : Node
                 Room.PickItem(Camera, pixel, true) == item) return pixel;
         }
         throw new InvalidOperationException($"No touch point for {item.ItemId}");
+    }
+
+    private void MouseClick(Vector2 point)
+    {
+        foreach (bool pressed in new[] { true, false })
+            GetViewport().PushInput(new InputEventMouseButton
+            {
+                Position = point, ButtonIndex = MouseButton.Left, Pressed = pressed
+            }, true);
     }
 
     private void Tap(Vector2 point)
