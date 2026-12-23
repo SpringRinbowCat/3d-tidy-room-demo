@@ -14,6 +14,20 @@ public partial class SettingsPanel : CanvasLayer
     private static readonly Color Ink = new("2c4536");
     private static readonly Color MutedInk = new("526451");
 
+    private Label? _saveWarning;
+
+    internal void ShowSaveStatus(bool saved)
+    {
+        if (!saved && _saveWarning == null)
+        {
+            _saveWarning = CreateLabel("本机存档写入失败，请检查存储空间", 17, new Color("a52c24"));
+            _saveWarning.MouseFilter = Control.MouseFilterEnum.Ignore;
+            AddChild(_saveWarning);
+            _saveWarning.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.CenterTop);
+        }
+        if (_saveWarning != null) _saveWarning.Visible = !saved;
+    }
+
     private PanelContainer _wallet = null!;
     private CoinLabel _balance = null!;
     private PanelContainer _rewardPill = null!;
@@ -271,6 +285,22 @@ public partial class SettingsPanel : CanvasLayer
             .SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
     }
 
+    internal void ShowRecovery(Action retry)
+    {
+        _gear.Hide();
+        Show();
+        _roundResult = true;
+        ShowChoice("无法读取存档", "请检查本机存储后重试。原存档将保留。", "重试", "新建存档", again =>
+        {
+            if (again) retry();
+            else ShowChoice("新建存档", "将原文件另存备份，并从教学关重新开始。", "确认新建", "取消", reset =>
+            {
+                if (reset) ProgressStorage.Reset();
+                retry();
+            }, true);
+        }, true);
+    }
+
     public void ShowResumePrompt(int levelNumber, Action<bool> onChoice)
     {
         ShowChoice("继续游戏", $"第 {levelNumber} 关尚未完成。要继续上次的进度吗？",
@@ -417,6 +447,7 @@ public partial class SettingsPanel : CanvasLayer
         _fullScreen.AddThemeIconOverride("checked", toggleOn);
         _fullScreen.Toggled += enabled => GetWindow().Mode = enabled ? Window.ModeEnum.Fullscreen : Window.ModeEnum.Windowed;
         content.AddChild(_fullScreen);
+        content.AddChild(CreateLabel("游戏进度仅保存在本机", 16, Ink));
 
         _exitLevel = MakeButton("退出关卡", "ExitLevel", new Color("f6e7dc"), new Color("e2c4b0"), new Color("805441"));
         _exitLevel.Pressed += () => ShowChoice("退出关卡", _exitMessage, "继续游戏", "返回主页", stay =>

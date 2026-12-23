@@ -7,7 +7,6 @@ internal sealed record RoundCheckpoint(int LevelIndex, string[] Pickups, RoomThe
 
 internal sealed class StudyProgress
 {
-    private const string SavePath = "user://study-progress.cfg";
     private const string LegacySection = "progress";
     private const string TutorialSection = "tutorial";
     private const string PlayerSection = "player";
@@ -23,21 +22,29 @@ internal sealed class StudyProgress
     public long Coins { get; set; }
     public RoundCheckpoint? Checkpoint { get; set; }
 
-    public static StudyProgress Load()
+    public static StudyProgress? Load()
     {
+        var progress = ProgressStorage.Load();
+        if (progress is { _needsMigration: true }) progress.Save();
+        return progress;
+    }
+
+    private bool _needsMigration;
+
+    internal static StudyProgress? Decode(ConfigFile config)
+    {
+        bool legacy = config.HasSectionKey(LegacySection, "tutorial_completed");
+        if (!legacy && (!config.HasSectionKey(TutorialSection, "completed") ||
+            !config.HasSectionKey(PlayerSection, "level_index"))) return null;
+        if (config.GetValue(TutorialSection, "completed", false).VariantType != Variant.Type.Bool ||
+            config.GetValue(PlayerSection, "level_index", 1).VariantType != Variant.Type.Int ||
+            config.GetValue(PlayerSection, "coins", 0).VariantType != Variant.Type.Int ||
+            config.GetValue(PlayerSection, "coins", 0).AsInt64() < 0 ||
+            config.GetValue(PlayerSection, "level_index", 1).AsInt64() is < 1 or >= int.MaxValue ||
+            (config.HasSectionKey(PlayerSection, "tutorial_rewarded") &&
+             !config.HasSectionKey(PlayerSection, "coins"))) return null;
+
         var progress = new StudyProgress();
-        using var config = new ConfigFile();
-        Error result = config.Load(SavePath);
-        if (result != Error.Ok)
-        {
-            if (result != Error.FileNotFound)
-            {
-                GD.PushWarning($"Could not read study progress: {result}");
-            }
-
-            return progress;
-        }
-
         progress.TutorialCompleted = config.GetValue(TutorialSection, "completed",
             config.GetValue(LegacySection, "tutorial_completed", false)).AsBool();
         progress.LevelIndex = Math.Max(1, config.GetValue(PlayerSection, "level_index",
@@ -81,7 +88,7 @@ internal sealed class StudyProgress
         if (progress.TutorialCompleted && !config.HasSectionKey(PlayerSection, "tutorial_rewarded"))
         {
             progress.Coins += TutorialReward;
-            progress.Save();
+            progress._needsMigration = true;
         }
         return progress;
     }
@@ -132,17 +139,6 @@ internal sealed class StudyProgress
             config.SetValue(RoundSection, "ad_tray", round.Unlocks.AdTray);
         }
 
-        string temporary = SavePath + ".tmp";
-        Error result = config.Save(temporary);
-        if (result == Error.Ok)
-        {
-            result = DirAccess.RenameAbsolute(temporary, SavePath);
-        }
-
-        if (result != Error.Ok)
-        {
-            GD.PushWarning($"Could not save study progress: {result}");
-        }
-        return result == Error.Ok;
+        return ProgressStorage.Write(config);
     }
 }

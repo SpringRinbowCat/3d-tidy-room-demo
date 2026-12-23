@@ -83,12 +83,29 @@ public partial class StudyRound : Node
         _itemImages = itemImages;
         _audio = audio;
         _playingCameraSize = _cameraControls.ViewSize;
-        _progress = StudyProgress.Load();
 
         _orderPanel.UnlockRequested += RequestOrder;
         _trayPanel.UnlockRequested += RequestUnlock;
         _home.PlayRequested += StartFromHome;
         _settings.ExitLevelRequested += ShowHome;
+        LoadProgress();
+    }
+
+    private bool SaveProgress()
+    {
+        bool saved = _progress.Save();
+        _settings.ShowSaveStatus(saved);
+        return saved;
+    }
+
+    private void LoadProgress()
+    {
+        if (StudyProgress.Load() is not { } progress)
+        {
+            _settings.ShowRecovery(LoadProgress);
+            return;
+        }
+        _progress = progress;
         if (_progress.TutorialCompleted)
         {
             ShowHome(animate: false);
@@ -281,7 +298,7 @@ public partial class StudyRound : Node
             if (!resume)
             {
                 _progress.Checkpoint = null;
-                _progress.Save();
+                SaveProgress();
                 return;
             }
 
@@ -342,7 +359,7 @@ public partial class StudyRound : Node
             }
 
             _progress.Checkpoint = null;
-            _progress.Save();
+            SaveProgress();
             PrepareRound(index, level);
         }
 
@@ -496,7 +513,7 @@ public partial class StudyRound : Node
         {
             _roundPickups.Add(target.Item.ItemId);
             _progress.Checkpoint = Checkpoint(_unlocks);
-            _progress.Save();
+            SaveProgress();
             if (_tray.IsFull)
             {
                 StopPicking();
@@ -544,7 +561,7 @@ public partial class StudyRound : Node
             var previous = _progress.Checkpoint;
             _revivals.Add(_roundPickups.Count);
             _progress.Checkpoint = Checkpoint(_unlocks);
-            if (!_progress.Save())
+            if (!SaveProgress())
             {
                 _revivals.RemoveAt(_revivals.Count - 1);
                 _progress.Checkpoint = previous;
@@ -602,7 +619,7 @@ public partial class StudyRound : Node
             var previous = _progress.Checkpoint;
             _progress.Coins -= cost;
             _progress.Checkpoint = Checkpoint(next);
-            if (!_progress.Save())
+            if (!SaveProgress())
             {
                 _progress.Coins += cost;
                 _progress.Checkpoint = previous;
@@ -875,7 +892,7 @@ public partial class StudyRound : Node
             {
                 _progress.TutorialCompleted = true;
                 _progress.Coins += StudyProgress.TutorialReward;
-                _progress.Save();
+                SaveProgress();
                 return () => ShowResult(true, "恭喜过关！", "返回主页", ShowHome);
             }
 
@@ -892,7 +909,7 @@ public partial class StudyRound : Node
             _progress.LevelIndex = Math.Max(_progress.LevelIndex, nextLevel);
         }
 
-        _progress.Save();
+        SaveProgress();
         StudyLevel playedLevel = CurrentLevel;
         return cleared
             ? () => ShowResult(true, "恭喜过关！", "下一关", () => StartChallenge(nextLevel), ShowHome)
@@ -935,7 +952,7 @@ public partial class StudyRound : Node
 
         // FinishRound has already paid the base reward.
         _progress.Coins += StudyProgress.LevelReward;
-        if (_progress.Save())
+        if (SaveProgress())
         {
             _audio.Play(StudySound.Delivered);
             return true;
