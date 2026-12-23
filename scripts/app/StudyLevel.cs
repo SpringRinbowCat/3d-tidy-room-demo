@@ -81,12 +81,12 @@ internal sealed class StudyLevel
             orders: [(Slippers, 4), (Socks, 4), (SleepMask, 4), (Pillow, 4), (Shirt, 4)],
             theme: RoomTheme.Bedroom),
         new StudyLevel(
-            scenePath: "res://scenes/levels/study-atelier.tscn",
-            minimumTrayPeak: 2, hiddenItemCount: 4,
-            orders: [(Book, 4), (Notebook, 4), (ArchiveBox, 4), ("paint", 4), (Mug, 4),
-                ("case", 4), (Pen, 4), ("phone", 4), ("ribbon", 4), (Folder, 4),
-                ("clock", 4), (ArchiveBox, 4), (Pen, 4), ("paint", 4), ("phone", 4),
-                (Mug, 4), ("case", 4), (Folder, 4), ("ribbon", 4), ("clock", 4)]),
+            scenePath: "res://scenes/levels/sketch.tscn",
+            minimumTrayPeak: 2, hiddenItemCount: 8,
+            orders: [("case", 7), ("phone", 5), ("sticky", 4), ("radio", 4),
+                (Book, 6), ("clock", 5), ("photo", 4), (Folder, 6), ("parcel", 4), ("album", 4),
+                ("tape", 5), (Pen, 5), ("paint", 5), ("satchel", 4),
+                ("stamp", 4), ("ribbon", 4), (Mug, 4)]),
         new StudyLevel(
             scenePath: "res://scenes/levels/bedroom-weekend.tscn",
             minimumTrayPeak: 2, hiddenItemCount: 4,
@@ -111,6 +111,13 @@ internal sealed class StudyLevel
     // Resume rounds with their original placements and order queue.
     private static IReadOnlyList<StudyLevel> Previous { get; } =
     [
+        new StudyLevel(
+            scenePath: "res://scenes/levels/study-atelier.tscn",
+            minimumTrayPeak: 2, hiddenItemCount: 4,
+            orders: [(Book, 4), (Notebook, 4), (ArchiveBox, 4), ("paint", 4), (Mug, 4),
+                ("case", 4), (Pen, 4), ("phone", 4), ("ribbon", 4), (Folder, 4),
+                ("clock", 4), (ArchiveBox, 4), (Pen, 4), ("paint", 4), ("phone", 4),
+                (Mug, 4), ("case", 4), (Folder, 4), ("ribbon", 4), ("clock", 4)]),
         new StudyLevel(
             scenePath: "res://scenes/levels/study-mail.tscn",
             minimumTrayPeak: 4, hiddenItemCount: 7,

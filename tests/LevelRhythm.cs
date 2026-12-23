@@ -78,6 +78,8 @@ internal static class LevelRhythm
                 throw new InvalidOperationException("Third slot bypasses all cover decisions");
             if (!expanded) CheckWaves(route.Length, pressure, deposits, releases, 4);
         }
+        if (!expanded && route.Length == 80 && level.Theme == RoomTheme.Study)
+            CheckWaves(route.Length, pressure, deposits, releases, 3);
         string floors = string.Join(',', pressure.Select((v, i) => v > 0 ? $"{i + 1}:{v}" : null).OfType<string>());
         GD.Print($"rhythm {level.ScenePath} slots={(expanded ? 3 : 2)} forced[card:min]={floors} " +
             $"store={string.Join(',', deposits)} empty={string.Join(',', releases)} " +
