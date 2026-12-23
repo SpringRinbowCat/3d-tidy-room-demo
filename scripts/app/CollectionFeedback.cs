@@ -11,7 +11,7 @@ internal sealed class CollectionFeedback(
     OrderPanel orderPanel, TrayPanel trayPanel, ItemImageCatalog images, StudyAudio audio,
     Func<TrayInventory> inventory, Action refreshOffers)
 {
-    private readonly List<TrayItem> _trayPresentation = [];
+    private readonly List<TrayItem?> _trayPresentation = [];
     private readonly Dictionary<TrayItem, Vector2> _pendingTrayArrivals = [];
     private readonly Dictionary<string, Action?> _incoming = [];
     private readonly Queue<OrderCelebration>[] _celebrations = Enumerable.Range(0, OrderBook.MaxSlots)
@@ -35,11 +35,22 @@ internal sealed class CollectionFeedback(
 
     internal bool TrayBusy => _trayFlights > 0 || trayPanel.IsShifting || _pendingTrayArrivals.Count > 0;
 
-    internal void RestoreTray() => _trayPresentation.AddRange(inventory().GetSnapshot().OfType<TrayItem>());
+    internal bool IsSettled => _activeFeedback == 0 && !TrayBusy;
+
+    internal void RestoreTray()
+    {
+        var tray = inventory();
+        var slots = tray.GetSnapshot();
+        _trayPresentation.Clear();
+        _trayPresentation.AddRange(slots.Take(tray.TemporaryCount));
+        _trayPresentation.AddRange(slots.Skip(tray.TemporaryCount).OfType<TrayItem>());
+    }
 
     internal void Store(TrayItem item, Vector2 from)
     {
-        _trayPresentation.Add(item);
+        int hole = _trayPresentation.IndexOf(null);
+        if (hole < 0) _trayPresentation.Add(item);
+        else _trayPresentation[hole] = item;
         _pendingTrayArrivals.Add(item, from);
     }
 
@@ -218,13 +229,13 @@ internal sealed class CollectionFeedback(
         int remaining = inventory().Capacity - inventory().Count;
         for (int slot = 0; slot < visible; slot++)
         {
-            TrayItem item = _trayPresentation[slot];
+            if (_trayPresentation[slot] is not { } item) continue;
             if (_pendingTrayArrivals.ContainsKey(item)) _incoming.TryAdd(item.ItemId, null);
         }
         trayPanel.Render(slots, animateMoves, slots.Length - remaining, _incoming.Keys);
         for (int slot = 0; slot < visible; slot++)
         {
-            TrayItem item = _trayPresentation[slot];
+            if (_trayPresentation[slot] is not { } item) continue;
             if (_pendingTrayArrivals.Remove(item, out Vector2 from))
             {
                 int initialSlot = slot;

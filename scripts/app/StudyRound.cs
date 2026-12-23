@@ -23,6 +23,8 @@ public partial class StudyRound : Node
     private readonly Queue<string> _pendingPicks = new();
     private string? _pressedId;
     private readonly List<string> _roundPickups = [];
+    // A complemented index records expansion before an order unlock at the same pick.
+    private readonly List<int> _expansions = [];
     private readonly List<int> _revivals = [];
     private readonly List<OrderDelivery> _deliveries = [];
     private CollectionFeedback _feedback = null!;
@@ -338,6 +340,7 @@ public partial class StudyRound : Node
             _room.ShowItems(CurrentLevel.Orders);
             _unlocks = checkpoint.Unlocks;
             _revivals.AddRange(checkpoint.Revivals);
+            _expansions.AddRange(checkpoint.Expansions ?? []);
             _tray = new TrayInventory(_unlocks.Capacity);
             if (RestoreRound(checkpoint.Pickups))
             {
@@ -387,11 +390,13 @@ public partial class StudyRound : Node
                 _tray.Revive();
             }
             if (_tray.IsFull && index < pickups.Length) return false;
+            if (_expansions.Contains(~index)) _tray.FillTemporaryCapacity();
             if (_unlocks.OrderAt == index)
             {
                 if (!_orders.TryExpand()) return false;
                 DrainMatchingTrayItems(animate: false);
             }
+            if (_expansions.Contains(index)) _tray.FillTemporaryCapacity();
             if (index == pickups.Length) break;
             string id = pickups[index];
             if (_room.FindItem(id) is not { } item || !TryCollect(item, animate: false) || _orders.IsComplete)
@@ -416,6 +421,7 @@ public partial class StudyRound : Node
         _tutorialStepIndex = 0;
         _roundPickups.Clear();
         _revivals.Clear();
+        _expansions.Clear();
         _unlocks = default;
         _toolReward = default;
         _tray = new TrayInventory();
@@ -520,7 +526,7 @@ public partial class StudyRound : Node
     }
 
     private RoundCheckpoint Checkpoint(RoundUnlocks unlocks) =>
-        new(_levelIndex, _roundPickups.ToArray(), CurrentLevel.Theme, unlocks, _revivals.ToArray(), CurrentLevel.ScenePath);
+        new(_levelIndex, _roundPickups.ToArray(), CurrentLevel.Theme, unlocks, _revivals.ToArray(), CurrentLevel.ScenePath, _expansions.ToArray());
 
     private bool CanRevive => !CurrentLevel.IsTutorial && _revivals.Count == 0;
 

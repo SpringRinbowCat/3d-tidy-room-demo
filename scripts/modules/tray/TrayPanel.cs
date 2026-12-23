@@ -125,6 +125,7 @@ public partial class TrayPanel : CanvasLayer
                 _slots[slotIndex].Image.Texture = null;
                 _slots[slotIndex].Image.TooltipText = string.Empty;
                 _slots[slotIndex].Image.Visible = false;
+                if (slotIndex < TemporaryCount) continue;
                 var style = CreateSlotStyle(new Color("fbfaf5"));
                 if (remaining is 1 or 2)
                 {
@@ -349,11 +350,11 @@ public partial class TrayPanel : CanvasLayer
         for (int i = 0; i < count; i++) InsertTemporary(1);
     }
 
-    internal void AddTemporary(Action moveItems, Action finished)
+    internal void AddTemporary(Action moveItems, Action finished, int count = TrayInventory.RevivalSlots)
     {
         ShowWarning(false);
         _panel!.AddThemeStyleboxOverride("panel", CreatePanelStyle());
-        var added = new SlotView[TrayInventory.RevivalSlots];
+        var added = new SlotView[count];
         for (int i = 0; i < added.Length; i++) added[i] = InsertTemporary(0);
         Tween tween = CreateTween();
         tween.TweenMethod(Callable.From<float>(opening =>

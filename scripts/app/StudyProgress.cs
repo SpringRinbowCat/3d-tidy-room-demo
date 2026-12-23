@@ -3,7 +3,7 @@ using TidyRoom.World;
 
 namespace TidyRoom.App;
 
-internal sealed record RoundCheckpoint(int LevelIndex, string[] Pickups, RoomTheme Theme, RoundUnlocks Unlocks, int[] Revivals, string? ScenePath = null);
+internal sealed record RoundCheckpoint(int LevelIndex, string[] Pickups, RoomTheme Theme, RoundUnlocks Unlocks, int[] Revivals, string? ScenePath = null, int[]? Expansions = null);
 
 internal sealed class StudyProgress
 {
@@ -11,7 +11,7 @@ internal sealed class StudyProgress
     private const string TutorialSection = "tutorial";
     private const string PlayerSection = "player";
     private const string RoundSection = "round";
-    private const int RoundVersion = 6;
+    private const int RoundVersion = 7;
     public const int TutorialReward = 1000;
     public const int LevelReward = 50;
 
@@ -69,7 +69,7 @@ internal sealed class StudyProgress
         int theme = version == 1 ? (int)RoomTheme.Study : config.GetValue(RoundSection, "theme", -1).AsInt32();
         Variant pickups = config.GetValue(RoundSection, "pickups", Variant.From(Array.Empty<string>()));
         if (progress.TutorialCompleted && roundLevel >= 1 && roundLevel <= progress.LevelIndex &&
-            version is 1 or 2 or 3 or 4 or 5 or RoundVersion && Enum.IsDefined(typeof(RoomTheme), theme) &&
+            version is >= 1 and <= RoundVersion && Enum.IsDefined(typeof(RoomTheme), theme) &&
             pickups.VariantType == Variant.Type.PackedStringArray)
         {
             string[] history = pickups.AsStringArray();
@@ -85,14 +85,16 @@ internal sealed class StudyProgress
                     config.GetValue(RoundSection, "coin_tray", false).AsBool(),
                     config.GetValue(RoundSection, "ad_tray", false).AsBool());
             }
-            if (history.Length > 0 || unlocks != default)
+            var expansionData = config.GetValue(RoundSection, "expansions", Variant.From(Array.Empty<int>()));
+            int[] expansions = expansionData.VariantType == Variant.Type.PackedInt32Array ? expansionData.AsInt32Array() : [];
+            if (history.Length > 0 || unlocks != default || expansions.Length > 0)
             {
                 var revivals = config.GetValue(RoundSection, "revivals", Variant.From(Array.Empty<int>()));
                 int[] indices = revivals.VariantType == Variant.Type.PackedInt32Array ? revivals.AsInt32Array() : [];
                 // Older alternating rounds always used the first room of their theme.
                 string? scene = version < 6 ? null : config.GetValue(RoundSection, "scene", "").AsString();
                 if (StudyLevel.Resolve((RoomTheme)theme, scene) != null)
-                    progress.Checkpoint = new RoundCheckpoint(roundLevel, history, (RoomTheme)theme, unlocks, indices, scene);
+                    progress.Checkpoint = new RoundCheckpoint(roundLevel, history, (RoomTheme)theme, unlocks, indices, scene, expansions);
             }
         }
 
@@ -147,6 +149,7 @@ internal sealed class StudyProgress
             config.SetValue(RoundSection, "scene", StudyLevel.ForCheckpoint(round).ScenePath);
             config.SetValue(RoundSection, "theme", (int)round.Theme);
             config.SetValue(RoundSection, "pickups", round.Pickups);
+            config.SetValue(RoundSection, "expansions", round.Expansions ?? Array.Empty<int>());
             config.SetValue(RoundSection, "revivals", round.Revivals);
             config.SetValue(RoundSection, "order_at", round.Unlocks.OrderAt ?? -1);
             config.SetValue(RoundSection, "coin_tray", round.Unlocks.CoinTray);

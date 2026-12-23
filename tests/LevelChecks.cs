@@ -126,6 +126,18 @@ public partial class LevelChecks : Node
             var tray = new TrayInventory(capacity);
             for (int i = 0; i < capacity; i++)
                 tray.TryStore(new TrayItem($"item{i}", $"type{i}", "物件"), out _);
+            var empty = new TrayInventory(capacity);
+            empty.TryStore(new TrayItem("old", "regular", "物件"), out _);
+            if (empty.FillTemporaryCapacity() != 3 || empty.FillTemporaryCapacity() != 0 ||
+                empty.GetSnapshot()[3]?.ItemId != "old" || empty.Count != 1)
+                throw new InvalidOperationException("Tool moved a regular item into a temporary slot");
+            empty.TryStore(new TrayItem("new", "temporary", "物件"), out int slot);
+            empty.TryRemoveFirstOrderMatch(new Dictionary<string, int> { ["regular"] = 1 });
+            empty.TryRemoveFirstOrderMatch(new Dictionary<string, int> { ["temporary"] = 1 });
+            if (slot != 0 || empty.TemporaryCount != 2 || empty.Count != 0 ||
+                empty.FillTemporaryCapacity() != 1 || empty.GetSnapshot().Any(item => item != null))
+                throw new InvalidOperationException("Sparse temporary slot removal or refill failed");
+
             tray.Revive();
             if (tray.TemporaryCount != 3 || tray.Capacity - tray.Count != 3 ||
                 !tray.GetSnapshot().Take(capacity).Select(item => item?.ItemId)

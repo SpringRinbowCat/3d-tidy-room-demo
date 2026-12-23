@@ -17,9 +17,22 @@ public sealed class TrayInventory
     public const int RevivalSlots = 3;
     private TrayItem?[] _slots;
 
-    // Temporary slots are a prefix occupied by the oldest items. Never refill one.
+    // Temporary cells form a prefix. A tool inserts holes before the normal row,
+    // whereas revival converts the three oldest regular cells into filled temporary cells.
     public int TemporaryCount { get; private set; }
     public int RegularCapacity => Capacity - TemporaryCount;
+
+    public int FillTemporaryCapacity()
+    {
+        int added = RevivalSlots - TemporaryCount;
+        if (added <= 0) return 0;
+        int regular = RegularCapacity;
+        Array.Resize(ref _slots, Capacity + added);
+        Array.Copy(_slots, TemporaryCount, _slots, RevivalSlots, regular);
+        Array.Clear(_slots, TemporaryCount, added);
+        TemporaryCount = RevivalSlots;
+        return added;
+    }
 
     public void Revive()
     {
@@ -98,7 +111,7 @@ public sealed class TrayInventory
     }
 
     /// <summary>
-    /// Removes the earliest stored item whose category has a visible order need.
+    /// Removes the leftmost item whose category has a visible order need.
     /// </summary>
     /// <param name="remainingByCategory">Remaining visible order counts by category.</param>
     /// <returns>The removed slot and item, or null when no current order matches.</returns>
@@ -114,9 +127,9 @@ public sealed class TrayInventory
                 continue;
             }
 
-            Array.Copy(_slots, slotIndex + 1, _slots, slotIndex, Count - slotIndex - 1);
+            Array.Copy(_slots, slotIndex + 1, _slots, slotIndex, Capacity - slotIndex - 1);
             Count--;
-            _slots[Count] = null;
+            _slots[^1] = null;
             if (slotIndex < TemporaryCount)
             {
                 Array.Resize(ref _slots, Capacity - 1);
