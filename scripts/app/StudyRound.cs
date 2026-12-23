@@ -368,12 +368,26 @@ public partial class StudyRound : Node
                 return;
             }
 
-            _progress.Checkpoint = null;
-            SaveProgress();
-            PrepareRound(index, level);
+            ShowHome(animate: false);
+            _settings.ShowInvalidRound(ResetInvalidRound);
+            return;
         }
 
         AnimateChallengeArrival();
+    }
+
+    private void ResetInvalidRound()
+    {
+        var original = _progress.Checkpoint;
+        _progress.Checkpoint = null;
+        if (ProgressStorage.ArchiveAndSave(_progress))
+        {
+            _settings.ShowSaveStatus(true);
+            EnterFromHome(_progress.LevelIndex);
+            return;
+        }
+        _progress.Checkpoint = original;
+        _settings.ShowWriteFailure(ResetInvalidRound, () => { });
     }
 
     private void AnimateChallengeArrival()
@@ -396,7 +410,9 @@ public partial class StudyRound : Node
     private bool RestoreRound(string[] pickups)
     {
         // Replaying accepted picks reconstructs both order replacements and the exact tray slots.
-        if (pickups.Length >= CurrentLevel.Orders.Sum(order => order.Quantity))
+        if (pickups.Length >= CurrentLevel.Orders.Sum(order => order.Quantity) ||
+            _revivals.Any(i => i < 1 || i > pickups.Length) || _revivals.Distinct().Count() != _revivals.Count ||
+            _expansions.Any(i => (i < 0 ? ~i : i) > pickups.Length))
         {
             return false;
         }
@@ -419,7 +435,7 @@ public partial class StudyRound : Node
             if (_expansions.Contains(index)) _tray.FillTemporaryCapacity();
             if (index == pickups.Length) break;
             string id = pickups[index];
-            if (_room.FindItem(id) is not { } item || !TryCollect(item, animate: false) || _orders.IsComplete)
+            if (_room.FindItem(id) is not { IsConcealed: false } item || !TryCollect(item, animate: false) || _orders.IsComplete)
             {
                 return false;
             }

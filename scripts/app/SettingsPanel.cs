@@ -142,6 +142,12 @@ public partial class SettingsPanel : CanvasLayer
         }, true, CancelAction.Block);
     }
 
+    internal void ShowInvalidRound(Action restart)
+    {
+        ShowChoice("无法继续本关", "关卡进度与当前场景不匹配。重新开始会备份原存档，保留金币和道具。",
+            "重新开始", "返回主页", start => { if (start) restart(); }, true);
+    }
+
     internal void ShowWriteFailure(Action retry, Action cancel, string cancelText = "返回主页")
     {
         Show();

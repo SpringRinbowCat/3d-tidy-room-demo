@@ -44,13 +44,15 @@ internal static class ProgressStorage
         if (File.Exists(path)) File.Copy(path, path + ".damaged-" + Guid.NewGuid().ToString("N"));
     }
 
-    public static bool Reset()
+    public static bool Reset() => ArchiveAndSave(new StudyProgress());
+
+    internal static bool ArchiveAndSave(StudyProgress progress)
     {
         try
         {
             Archive(Main);
             Archive(Main + ".bak");
-            return new StudyProgress().Save();
+            return progress.Save();
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {

@@ -518,6 +518,22 @@ public partial class PlayChecks : Node
         var mail = new RoundCheckpoint(5, ["ledger"], RoomTheme.Study, default, [], previous);
         if (StudyLevel.ForCheckpoint(mail).ScenePath != previous || StudyLevel.ForNumber(5).ScenePath == previous)
             throw new InvalidOperationException("Legacy mail round lost its layout");
+        var invalid = StudyProgress.Load()!;
+        invalid.Checkpoint = mail with { Pickups = ["ledger", "ledger"] };
+        invalid.Save();
+        await Boot();
+        await Click("PrimaryChoice");
+        if (Button("PrimaryChoice").Text != "重新开始" || StudyProgress.Load()!.Checkpoint == null)
+            throw new InvalidOperationException("Invalid replay was silently dropped");
+        await Click("SecondaryChoice");
+        await Click("PlayLevel");
+        await Click("PrimaryChoice");
+        var damaged = System.IO.File.ReadAllText(file);
+        await Click("PrimaryChoice");
+        if (StudyProgress.Load() is not { Checkpoint: null, LevelIndex: 5 } ||
+            !System.IO.Directory.EnumerateFiles(System.IO.Path.GetDirectoryName(file)!, "*.damaged-*")
+                .Any(path => System.IO.File.ReadAllText(path) == damaged))
+            throw new InvalidOperationException("Invalid replay was not archived");
         const string broken = ";tidy1 broken\ninvalid";
         System.IO.File.WriteAllText(file, broken);
         System.IO.File.WriteAllText(file + ".bak", broken);
