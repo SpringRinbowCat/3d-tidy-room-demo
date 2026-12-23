@@ -254,6 +254,37 @@ public partial class PlayChecks : Node
         }, true);
     }
 
+    // A nearby point can genuinely belong to another item. Report sensitivity, do not
+    // override front-surface picking or treat this measurement as a player error rate.
+    private void SampleDensePicking()
+    {
+        // Eight physical pixels at the minimum 1280 by 720 window.
+        float radius = 8 * GetViewport().GetVisibleRect().Size.Y / 720f;
+        int samples = 0, neighbors = 0, misses = 0, blocked = 0;
+        var plate = (Panel)_game.FindChild("ToolPlate", true, false);
+        foreach (var item in Room.Remaining.Where(item => !item.IsConcealed))
+        {
+            var aim = Target(item);
+            int adjacent = 0;
+            for (int i = 0; i < 12; i++)
+            {
+                var offset = Vector2.FromAngle(i * Mathf.Tau / 12) * radius;
+                samples++;
+                if (plate.GetGlobalRect().HasPoint(aim + offset))
+                {
+                    blocked++;
+                    continue;
+                }
+                var hit = Room.PickItem(Camera, aim + offset, true);
+                if (hit == null) misses++;
+                else if (hit != item) adjacent++;
+            }
+            if (adjacent >= 8) GD.Print($"Tight pickup {item.ItemId}: {adjacent}/12");
+            neighbors += adjacent;
+        }
+        GD.Print($"Dense picking: {neighbors}/{samples} neighbors, {misses} empty, {blocked} blocked");
+    }
+
     private async Task CheckToolPlate()
     {
         NewProfile(5);
@@ -263,6 +294,7 @@ public partial class PlayChecks : Node
         var center = panel.GetGlobalRect().GetCenter();
         if (!Mathf.IsEqualApprox(center.X, GetViewport().GetVisibleRect().Size.X / 2))
             throw new InvalidOperationException("Tool plate drifted off center");
+        SampleDensePicking();
         var target = Room.FindItem("stick")!;
         for (int i = 0; i < 7; ++i) Wheel(Target(target));
         await Delay(.2);
