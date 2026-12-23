@@ -41,6 +41,7 @@ internal sealed class StudyCameraControls
     }
 
     public float ViewSize { get; private set; }
+    public bool GestureLocked { get; set; }
 
     private bool AtDefaultScaleOrWider =>
         ViewSize >= _defaultSize || Mathf.IsEqualApprox(ViewSize, _defaultSize);
@@ -106,7 +107,7 @@ internal sealed class StudyCameraControls
                 _mouseDragged = false;
                 return true;
             case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.WheelUp or MouseButton.WheelDown } wheel
-                when _touches.Count == 0 && !_mouseDown:
+                when !GestureLocked && _touches.Count == 0 && !_mouseDown:
                 StopReturn();
                 float direction = wheel.ButtonIndex == MouseButton.WheelUp ? -1.0f : 1.0f;
                 float steps = wheel.Factor > 0.0f ? wheel.Factor : 1.0f;
@@ -204,6 +205,7 @@ internal sealed class StudyCameraControls
 
     private void MoveView(Vector2 previous, Vector2 current, float? sizeScale = null)
     {
+        if (GestureLocked) return;
         Vector3 anchor = _camera.ProjectPosition(previous, _projectionDepth);
         if (sizeScale is { } scale)
         {

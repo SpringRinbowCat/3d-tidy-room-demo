@@ -417,6 +417,7 @@ public partial class StudyRound : Node
 
     private void ClearTutorial()
     {
+        _cameraControls.GestureLocked = false;
         _guidedItem = null;
         _tutorialFocus = null;
         _orderPanel.ClearTutorialFocus();
@@ -682,6 +683,7 @@ public partial class StudyRound : Node
         _guidedItem = _room.FindItem(step.ItemId)
             ?? throw new InvalidOperationException($"Missing tutorial target '{step.ItemId}' in '{CurrentLevel.ScenePath}'.");
         _tutorialFocus = _guidedItem.GetNodeOrNull<Marker3D>("TutorialFocus");
+        _cameraControls.GestureLocked = true;
         _settings.SetTutorialBlocked(true);
         _orderPanel.SetTutorialHint(step.Hint);
     }
