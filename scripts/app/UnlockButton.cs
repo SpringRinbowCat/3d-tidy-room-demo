@@ -2,7 +2,7 @@ using Godot;
 
 namespace TidyRoom.App;
 
-internal partial class UnlockButton : Button
+internal sealed partial class UnlockButton : Button
 {
     private CoinLabel? _price;
     private TextureRect? _preview;

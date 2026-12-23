@@ -16,11 +16,11 @@ public partial class OrderPanel : CanvasLayer
     private static readonly Color Progress = new("47655b");
     private static readonly Color Paper = new("fffdf7");
 
-    private readonly PanelContainer[] _cards = new PanelContainer[OrderQueue.MaxSlots];
-    private readonly Tween?[] _pulses = new Tween?[OrderQueue.MaxSlots];
-    private readonly TextureRect[] _icons = new TextureRect[OrderQueue.MaxSlots];
-    private readonly Label[] _names = new Label[OrderQueue.MaxSlots];
-    private readonly Label[] _counts = new Label[OrderQueue.MaxSlots];
+    private readonly PanelContainer[] _cards = new PanelContainer[OrderBook.MaxSlots];
+    private readonly Tween?[] _pulses = new Tween?[OrderBook.MaxSlots];
+    private readonly TextureRect[] _icons = new TextureRect[OrderBook.MaxSlots];
+    private readonly Label[] _names = new Label[OrderBook.MaxSlots];
+    private readonly Label[] _counts = new Label[OrderBook.MaxSlots];
     private readonly Control _flights = new() { Name = "PickupFlights", MouseFilter = Control.MouseFilterEnum.Ignore };
     private ColorRect _spotlight = null!;
     private ShaderMaterial _spotlightMaterial = null!;
@@ -53,7 +53,7 @@ public partial class OrderPanel : CanvasLayer
         var row = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
         row.AddThemeConstantOverride("separation", 16);
         root.AddChild(row);
-        for (int slot = 0; slot < OrderQueue.MaxSlots; slot++)
+        for (int slot = 0; slot < OrderBook.MaxSlots; slot++)
         {
             BuildCard(row, slot);
         }

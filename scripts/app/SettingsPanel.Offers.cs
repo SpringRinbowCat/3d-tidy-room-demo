@@ -1,0 +1,170 @@
+using DTidyRoom.Art;
+using Godot;
+using static TidyRoom.App.DialogStyle;
+
+namespace TidyRoom.App;
+
+public partial class SettingsPanel
+{
+    private PanelContainer _wallet = null!;
+    private CoinLabel _balance = null!;
+    private PanelContainer _rewardPill = null!;
+    private CoinLabel _reward = null!;
+    private Button _dismiss = null!;
+    private HBoxContainer _payment = null!;
+    private Control? _coins;
+    private long _total;
+    private Button _doubleReward = null!;
+    private HBoxContainer _doubleOffer = null!;
+    private Action? _onDoubleReward;
+
+    private void BuildWallet()
+    {
+        _wallet = new PanelContainer { Name = "Wallet", MouseFilter = Control.MouseFilterEnum.Ignore };
+        var paper = RoundedStyle(new Color("fffdf7"), new Color("e6daca"), 27);
+        paper.ShadowSize = 5;
+        paper.ShadowOffset = Vector2.Down * 4;
+        paper.ShadowColor = new Color("654d2830");
+        paper.ContentMarginLeft = 5;
+        _wallet.AddThemeStyleboxOverride("panel", paper);
+        _balance = CoinLabel.Create(23, 46, "385440");
+        _wallet.AddChild(_balance);
+        AddChild(_wallet);
+        _wallet.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.TopRight);
+        _wallet.GrowHorizontal = Control.GrowDirection.Begin;
+    }
+
+    internal void SetBalance(long coins, bool home = false)
+    {
+        _total = coins;
+        _balance.SetValue(coins);
+        _wallet.OffsetRight = home ? -138 : -43;
+        _wallet.OffsetLeft = _wallet.OffsetRight - 161;
+        _wallet.OffsetTop = home ? 66 : 36;
+        _wallet.OffsetBottom = _wallet.OffsetTop + 52;
+        _wallet.Show();
+    }
+
+    internal void ConfirmUnlock(Unlock kind, bool insufficient, Action confirm)
+    {
+        bool ad = insufficient || kind == Unlock.AdTray;
+        string title = insufficient ? "金币不足" : kind == Unlock.Order ? "解锁新的订单栏" : "解锁新的暂存格";
+        ShowChoice(title, "", "", insufficient ? null : "取消", yes =>
+        {
+            if (yes) confirm();
+        }, hideFocus: true);
+        _dismiss.Visible = insufficient;
+        _primaryChoice.AccessibilityName = ad ? "观看广告解锁" : $"花费 {RoundUnlocks.Price(kind)} 金币确认解锁";
+        _primaryChoice.SizeFlagsStretchRatio = 2;
+        ShowPayment(ad, ad ? "观看广告解锁" : "确认解锁", RoundUnlocks.Price(kind));
+    }
+
+    internal void ShowRevive(Action<bool> choose)
+    {
+        _gear.Hide();
+        Show();
+        _roundResult = true;
+        ShowChoice("暂存区已满", "", "", "算了吧", choose, hideFocus: true);
+        _primaryChoice.AccessibilityName = "观看广告复活";
+        _primaryChoice.SizeFlagsStretchRatio = 2;
+        ShowPayment(true, "观看广告复活", 0);
+    }
+
+    private static TextureRect VideoIcon() => new()
+    {
+        CustomMinimumSize = new Vector2(30, 30),
+        Texture = GD.Load<Texture2D>("res://assets/art/ui/video.svg"),
+        ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+        StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
+        MouseFilter = Control.MouseFilterEnum.Ignore
+    };
+
+    private void ShowPayment(bool ad, string text, int price)
+    {
+        _payment.Show();
+        if (ad)
+        {
+            _payment.AddChild(VideoIcon());
+        }
+        else
+        {
+            var cost = CoinLabel.Create(20, 34, "fff3be");
+            cost.SetValue(price);
+            _payment.AddChild(cost);
+        }
+        var caption = CreateLabel(text, 20, new Color("fffdf3"));
+        caption.MouseFilter = Control.MouseFilterEnum.Ignore;
+        _payment.AddChild(caption);
+    }
+
+    public void ShowRoundResult(bool cleared, string title, string primary, Action onPrimary,
+        Action? returnHome = null, int reward = 0, Func<bool>? claimDouble = null)
+    {
+        _gear.Hide();
+        Show();
+        _roundResult = true;
+        ShowChoice(title, string.Empty, primary, returnHome is null ? null : "返回主页", advance =>
+        {
+            if (advance)
+            {
+                onPrimary();
+            }
+            else
+            {
+                returnHome?.Invoke();
+            }
+        }, hideFocus: true);
+        if (cleared)
+        {
+            _fireworks.Play();
+            if (reward > 0)
+            {
+                _reward.SetValue(reward);
+                _rewardPill.Show();
+                long displayed = _total - reward;
+                _balance.SetValue(displayed);
+                void Credit(int amount) => _balance.SetValue(displayed += amount);
+                MoveChild(_wallet, -1);
+                _coins = new Control { Name = "RewardFlights", MouseFilter = Control.MouseFilterEnum.Ignore };
+                AddChild(_coins);
+                CoinEffects.FlyReward(_coins, _reward, _balance, reward, Credit);
+                if (claimDouble != null)
+                {
+                    ShowDoubleOffer(() =>
+                    {
+                        if (!claimDouble()) return false;
+                        _total += reward;
+                        _reward.SetValue(2 * reward);
+                        CoinEffects.FlyReward(_coins, _reward, _balance, reward, Credit, delay: .08);
+                        return true;
+                    });
+                }
+            }
+        }
+    }
+
+    private void ShowDoubleOffer(Func<bool> claim)
+    {
+        _doubleReward.Text = "";
+        _doubleReward.AccessibilityName = "观看广告双倍领取金币";
+        _doubleReward.Disabled = false;
+        _doubleOffer.Show();
+        _doubleReward.Show();
+        SetFocusLoop(_primaryChoice, _doubleReward, _secondaryChoice);
+        _onDoubleReward = () =>
+        {
+            if (_doubleReward.Disabled) return;
+            _doubleReward.Disabled = true;
+            if (!claim())
+            {
+                _doubleReward.Disabled = false;
+                return;
+            }
+            _onDoubleReward = null;
+            _doubleOffer.Hide();
+            _doubleReward.Text = _doubleReward.AccessibilityName = "已双倍领取";
+            SetFocusLoop(_primaryChoice, _secondaryChoice);
+            _primaryChoice.GrabFocus(hideFocus: true);
+        };
+    }
+}

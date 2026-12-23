@@ -1,0 +1,104 @@
+using Godot;
+
+namespace TidyRoom.App;
+
+internal static class DialogStyle
+{
+    internal static PanelContainer CreateCard()
+    {
+        var paper = RoundedStyle(new Color("fff9ec"), new Color("e3d3b5"), 24);
+        paper.SetBorderWidthAll(2);
+        paper.ContentMarginLeft = paper.ContentMarginRight = 24.0f;
+        paper.ContentMarginTop = paper.ContentMarginBottom = 22.0f;
+        paper.ShadowColor = new Color("221c1266");
+        paper.ShadowOffset = new Vector2(0.0f, 8.0f);
+        paper.ShadowSize = 16;
+        var card = new PanelContainer { CustomMinimumSize = new Vector2(435.0f, 0.0f) };
+        card.AddThemeStyleboxOverride("panel", paper);
+        return card;
+    }
+
+    internal static Label CreateLabel(string text, int size, Color color)
+    {
+        var label = new Label { Text = text };
+        label.AddThemeFontSizeOverride("font_size", size);
+        label.AddThemeColorOverride("font_color", color);
+        return label;
+    }
+
+    internal static Button MakeButton(string text, string name, Color background, Color border, Color foreground)
+    {
+        var button = new Button { Name = name, Text = text, CustomMinimumSize = new Vector2(0.0f, 46.0f) };
+        ApplyButtonStyle(button, background, border, foreground);
+        return button;
+    }
+
+    internal static void ApplyButtonStyle(Button button, Color background, Color border, Color foreground)
+    {
+        button.AddThemeFontSizeOverride("font_size", 17);
+        button.AddThemeColorOverride("font_color", foreground);
+        button.AddThemeColorOverride("font_focus_color", foreground);
+        button.AddThemeColorOverride("font_hover_color", foreground);
+        button.AddThemeColorOverride("font_pressed_color", foreground);
+        button.AddThemeColorOverride("font_hover_pressed_color", foreground);
+        button.AddThemeStyleboxOverride("normal", RoundedStyle(background, border, 13));
+        button.AddThemeStyleboxOverride("hover", RoundedStyle(background.Lightened(0.09f), border, 13));
+        button.AddThemeStyleboxOverride("pressed", RoundedStyle(background.Darkened(0.045f), border, 13));
+        button.AddThemeStyleboxOverride("hover_pressed", RoundedStyle(background.Darkened(0.045f), border, 13));
+        button.AddThemeStyleboxOverride("focus", FocusStyle());
+    }
+
+    internal static StyleBoxFlat RoundedStyle(Color background, Color border, int radius)
+    {
+        var style = new StyleBoxFlat { BgColor = background, BorderColor = border };
+        style.SetBorderWidthAll(1);
+        style.SetCornerRadiusAll(radius);
+        style.ContentMarginLeft = style.ContentMarginRight = 12.0f;
+        return style;
+    }
+
+    internal static StyleBoxFlat SliderTrack(Color color)
+    {
+        var track = new StyleBoxFlat { BgColor = color };
+        track.SetCornerRadiusAll(4);
+        track.ContentMarginTop = track.ContentMarginBottom = 3.5f;
+        return track;
+    }
+
+    internal static StyleBoxFlat FocusStyle()
+    {
+        var outline = new StyleBoxFlat { BorderColor = new Color("789179"), DrawCenter = false };
+        outline.SetBorderWidthAll(2);
+        outline.SetCornerRadiusAll(12);
+        outline.SetExpandMarginAll(3.0f);
+        return outline;
+    }
+
+    internal static void SetFocusLoop(params Control[] controls)
+    {
+        for (int index = 0; index < controls.Length; index++)
+        {
+            Control control = controls[index];
+            NodePath previous = control.GetPathTo(controls[(index + controls.Length - 1) % controls.Length]);
+            NodePath next = control.GetPathTo(controls[(index + 1) % controls.Length]);
+            control.FocusPrevious = control.FocusNeighborTop = control.FocusNeighborLeft = previous;
+            control.FocusNext = control.FocusNeighborBottom = control.FocusNeighborRight = next;
+        }
+    }
+
+    internal static StyleBoxFlat CreateGearStyle(Color background)
+    {
+        var border = new Color("bbcab8");
+        var style = new StyleBoxFlat
+        {
+            BgColor = background,
+            BorderColor = border,
+            ShadowColor = border,
+            ShadowOffset = new Vector2(0.0f, 2.0f),
+            ShadowSize = 2
+        };
+        style.SetBorderWidthAll(1);
+        style.SetCornerRadiusAll(13);
+        return style;
+    }
+}

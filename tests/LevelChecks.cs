@@ -33,7 +33,7 @@ public partial class LevelChecks : Node
                 int hidden = items.Count(item => item.IsConcealed);
                 int expected = level.MinimumTrayPeak;
                 if (hidden != level.HiddenItemCount)
-                    throw new Exception($"{level.ScenePath}: expected {level.HiddenItemCount} hidden, found {hidden}");
+                    throw new InvalidOperationException($"{level.ScenePath}: expected {level.HiddenItemCount} hidden, found {hidden}");
                 string[] route = FindRoute(level, items, expected);
                 GD.Print($"{level.ScenePath} hidden={hidden} peak={expected}: {string.Join(" ", route)}");
                 CheckProjection(room, camera);
@@ -42,14 +42,14 @@ public partial class LevelChecks : Node
                 foreach (string id in route)
                 {
                     var item = room.FindItem(id)!;
-                    if (item.IsConcealed) throw new Exception($"Tried to pick covered {id}");
+                    if (item.IsConcealed) throw new InvalidOperationException($"Tried to pick covered {id}");
                     bool changesStack = items.Any(other => other.Support == item || other.SecondarySupport == item)
                         || item.BehindStack != null;
                     room.RemoveItem(item, false);
                     items = Items(room);
                     if (changesStack) CheckProjection(room, camera);
                 }
-                if (items.Length != 0) throw new Exception("Incomplete route");
+                if (items.Length != 0) throw new InvalidOperationException("Incomplete route");
             }
 
             CheckHiddenItemGuide(room, camera);
@@ -69,20 +69,20 @@ public partial class LevelChecks : Node
 
     private static void CheckUnlocks()
     {
-        var orders = new OrderQueue(StudyLevel.ForNumber(1).Orders);
+        var orders = new OrderBook(StudyLevel.ForNumber(1).Orders);
         var tray = new TrayInventory();
         var box = new TrayItem("box", "archive_box", "档案盒");
         tray.TryStore(box, out _);
         if (orders.Preview?.CategoryId != box.CategoryId || orders.FindSlot(box.CategoryId) >= 0 ||
             tray.TryRemoveFirstOrderMatch(orders.GetRemainingByCategory()) != null)
-            throw new Exception("An order preview accepted a pickup");
+            throw new InvalidOperationException("An order preview accepted a pickup");
 
         if (!orders.TryExpand() || orders.TryExpand() || orders.Preview != null ||
             orders.FindSlot(box.CategoryId) != 2 ||
             tray.TryRemoveFirstOrderMatch(orders.GetRemainingByCategory())?.Item != box)
-            throw new Exception("The third order did not open exactly once and accept its tray match");
+            throw new InvalidOperationException("The third order did not open exactly once and accept its tray match");
         for (int i = 0; i < 4; i++) orders.Deliver(2);
-        if (orders.GetOrder(2)?.CategoryId != "mug") throw new Exception("Third order did not advance");
+        if (orders.GetOrder(2)?.CategoryId != "mug") throw new InvalidOperationException("Third order did not advance");
 
         foreach (bool adFirst in new[] { true, false })
         {
@@ -95,11 +95,11 @@ public partial class LevelChecks : Node
                 tray.Expand();
                 tray.TryStore(new TrayItem($"pen{tray.Count}", "pen", "钢笔"), out _);
                 if (tray.Capacity != state.Capacity || tray.IsFull || state.Grant(kind, tray.Count) != state)
-                    throw new Exception("Incorrect tray expansion");
+                    throw new InvalidOperationException("Incorrect tray expansion");
             }
             tray.TryStore(box, out _);
             if (!tray.IsFull || tray.Count != 7 || tray.GetSnapshot()[0]?.ItemId != "pen0")
-                throw new Exception("Expanded tray lost items or failed at the wrong capacity");
+                throw new InvalidOperationException("Expanded tray lost items or failed at the wrong capacity");
         }
     }
 
@@ -114,15 +114,15 @@ public partial class LevelChecks : Node
             if (tray.TemporaryCount != 3 || tray.Capacity - tray.Count != 3 ||
                 !tray.GetSnapshot().Take(capacity).Select(item => item?.ItemId)
                     .SequenceEqual(Enumerable.Range(0, capacity).Select(i => $"item{i}")))
-                throw new Exception("Revival must preserve the tray order and free three regular slots");
+                throw new InvalidOperationException("Revival must preserve the tray order and free three regular slots");
 
             int Remove(int id) => tray.TryRemoveFirstOrderMatch(
                 new Dictionary<string, int> { [$"type{id}"] = 1 })?.SlotIndex ?? -1;
             if (Remove(3) != 3 || tray.TemporaryCount != 3 || tray.Capacity != capacity + 3)
-                throw new Exception("A regular delivery removed a temporary slot");
+                throw new InvalidOperationException("A regular delivery removed a temporary slot");
             if (Remove(1) != 1 || tray.TemporaryCount != 2 || tray.Capacity != capacity + 2 ||
                 tray.GetSnapshot()[1]?.ItemId != "item2")
-                throw new Exception("A middle temporary delivery must close just its own slot");
+                throw new InvalidOperationException("A middle temporary delivery must close just its own slot");
 
             if (capacity < TrayInventory.MaxCapacity) tray.Expand();
             int regular = tray.RegularCapacity;
@@ -131,10 +131,10 @@ public partial class LevelChecks : Node
             tray.Revive();
             if (tray.TemporaryCount != 5 || tray.Capacity - tray.Count != 3 || Remove(0) != 0 ||
                 Remove(2) != 0 || tray.TemporaryCount != 3 || tray.RegularCapacity != regular)
-                throw new Exception("Repeated revival changed regular capacity or lost earlier temporary items");
+                throw new InvalidOperationException("Repeated revival changed regular capacity or lost earlier temporary items");
             tray.Clear();
             if (tray.TemporaryCount != 0 || tray.Count != 0 || tray.Capacity != regular)
-                throw new Exception("Temporary slots survived a reset");
+                throw new InvalidOperationException("Temporary slots survived a reset");
         }
     }
 
@@ -153,7 +153,7 @@ public partial class LevelChecks : Node
         controls.Continue(new InputEventScreenTouch { Pressed = true, Index = 1, Position = new Vector2(700, 600) }, out _);
         controls.Continue(new InputEventScreenDrag { Index = 1, Position = new Vector2(1200, 600) }, out _);
         controls.CancelGesture();
-        if (camera.Fov != fov || camera.GlobalTransform != initial) throw new Exception("Tutorial camera moved");
+        if (camera.Fov != fov || camera.GlobalTransform != initial) throw new InvalidOperationException("Tutorial camera moved");
         foreach (var step in level.OpeningGuide(0, false, []))
             CheckGuideTarget(room, camera, step);
     }
@@ -164,7 +164,7 @@ public partial class LevelChecks : Node
         var marker = item.GetNodeOrNull<Marker3D>("TutorialFocus");
         Vector2 point = camera.UnprojectPosition(marker?.GlobalPosition ?? item.FocusPosition);
         if (!camera.GetViewport().GetVisibleRect().HasPoint(point) || room.PickItem(camera, point, true) != item)
-            throw new Exception($"Cannot tap guide {step.ItemId} at {point}");
+            throw new InvalidOperationException($"Cannot tap guide {step.ItemId} at {point}");
     }
 
     private static void CheckHiddenItemGuide(RoomStage room, Camera3D camera)
@@ -174,12 +174,12 @@ public partial class LevelChecks : Node
         if (steps.Count != 2 || study.IsTutorial || study.OpeningGuide(1, true, []).Count != 0 ||
             study.OpeningGuide(3, false, []).Count != 0 || study.OpeningGuide(1, false, ["pen_5"]).Count != 0 ||
             !study.OpeningGuide(1, false, [steps[0].ItemId]).SequenceEqual(steps.Skip(1)))
-            throw new Exception("Incorrect first-level guide eligibility");
+            throw new InvalidOperationException("Incorrect first-level guide eligibility");
         room.PrepareLevel(study.ScenePath);
         room.ShowItems(study.Orders);
         var target = room.FindItem(steps[1].ItemId)!;
         if (!target.IsConcealed || room.FindItem(steps[0].ItemId)?.BehindStack != target)
-            throw new Exception("First guide pickup must reveal the hidden target");
+            throw new InvalidOperationException("First guide pickup must reveal the hidden target");
         FindRoute(study, Items(room), study.MinimumTrayPeak, steps);
         foreach (var step in steps)
         {
@@ -207,16 +207,16 @@ public partial class LevelChecks : Node
                 float front = upper.HitDistanceSquared(from, to);
                 if (front < back && !overlap)
                 {
-                    if (room.PickItem(camera, point, false) != upper) throw new Exception($"Missed upper {upper.ItemId}");
+                    if (room.PickItem(camera, point, false) != upper) throw new InvalidOperationException($"Missed upper {upper.ItemId}");
                     overlap = true;
                 }
                 if (float.IsPositiveInfinity(front) && !exposed)
                 {
-                    if (room.PickItem(camera, point, true) != lower) throw new Exception($"Missed exposed {lower.ItemId}");
+                    if (room.PickItem(camera, point, true) != lower) throw new InvalidOperationException($"Missed exposed {lower.ItemId}");
                     exposed = true;
                 }
             }
-            if (!exposed || !overlap) throw new Exception($"Untested stack {upper.ItemId} on {lower.ItemId}: {exposed}/{overlap}");
+            if (!exposed || !overlap) throw new InvalidOperationException($"Untested stack {upper.ItemId} on {lower.ItemId}: {exposed}/{overlap}");
         }
     }
 
@@ -246,15 +246,15 @@ public partial class LevelChecks : Node
         {
             visited.Clear();
             if (!Walk(0, budget)) continue;
-            if (budget != expected) throw new Exception($"Unexpected peak {budget} for {level.ScenePath}");
+            if (budget != expected) throw new InvalidOperationException($"Unexpected peak {budget} for {level.ScenePath}");
             return path.Select(i => items[i].ItemId).ToArray();
         }
-        throw new Exception($"No route at peak {expected} for {level.ScenePath}");
+        throw new InvalidOperationException($"No route at peak {expected} for {level.ScenePath}");
 
         bool Walk(ulong picked, int budget)
         {
             if (!visited.Add(picked)) return false;
-            var orders = new OrderQueue(level.Orders);
+            var orders = new OrderBook(level.Orders);
             var tray = new TrayInventory();
             foreach (int index in path)
             {
@@ -307,7 +307,7 @@ public partial class LevelChecks : Node
             if (a.Max(v => v.Dot(axis)) < b.Min(v => v.Dot(axis)) ||
                 b.Max(v => v.Dot(axis)) < a.Min(v => v.Dot(axis))) return;
         }
-        throw new Exception($"No gap between {front.ItemId} and {target.ItemId}");
+        throw new InvalidOperationException($"No gap between {front.ItemId} and {target.ItemId}");
     }
 
     private static void CheckContacts(RoomStage room, Camera3D camera)
@@ -317,7 +317,7 @@ public partial class LevelChecks : Node
         var book = room.FindItem("book_11")!;
         Vector3 hinge = book.Transform * book.Hinge;
         room.RemoveItem(book.Support!, false);
-        if (hinge.DistanceTo(book.Transform * book.Hinge) > 0.001f) throw new Exception("Book slipped at hinge");
+        if (hinge.DistanceTo(book.Transform * book.Hinge) > 0.001f) throw new InvalidOperationException("Book slipped at hinge");
         CheckProjection(room, camera);
         foreach (var level in StudyLevel.Sequence.Where(candidate => !candidate.IsTutorial))
         foreach (bool takeLower in new[] { true, false })
@@ -328,10 +328,10 @@ public partial class LevelChecks : Node
             {
                 var behind = upper.BehindStack!;
                 Transform3D initial = behind.Transform;
-                if (!behind.IsConcealed || behind.GetCollisionLayerValue(2)) throw new Exception("Early pickup");
+                if (!behind.IsConcealed || behind.GetCollisionLayerValue(2)) throw new InvalidOperationException("Early pickup");
                 room.RemoveItem(takeLower ? upper.Support! : upper, false);
                 if (behind.IsConcealed || !behind.GetCollisionLayerValue(2) || !behind.Transform.IsEqualApprox(initial))
-                    throw new Exception($"Wrong reveal for {behind.ItemId}");
+                    throw new InvalidOperationException($"Wrong reveal for {behind.ItemId}");
                 CheckProjection(room, camera);
             }
         }
@@ -356,10 +356,10 @@ public partial class LevelChecks : Node
         foreach ((string id, string category) in history.Zip(expected))
         {
             var item = room.FindItem(id);
-            if (item?.CategoryId != category) throw new Exception($"Bad legacy mapping for {id}");
+            if (item?.CategoryId != category) throw new InvalidOperationException($"Bad legacy mapping for {id}");
             room.RemoveItem(item, false);
         }
-        if (Items(room).Length != 0) throw new Exception("Incomplete legacy replay");
+        if (Items(room).Length != 0) throw new InvalidOperationException("Incomplete legacy replay");
     }
 
     private static void CheckProjection(RoomStage room, Camera3D camera)
@@ -415,7 +415,7 @@ public partial class LevelChecks : Node
             int visible = depth.Values.Count(hit => hit.Item == item);
             double minimum = item.IsInGroup("small_pickup") ? 0.50 : 0.30;
             if (areas[item] == 0 || (item.IsConcealed ? visible != 0 : visible < minimum * areas[item]))
-                throw new Exception($"{item.ItemId} at {height}p: {visible}/{areas[item]} pixels, " +
+                throw new InvalidOperationException($"{item.ItemId} at {height}p: {visible}/{areas[item]} pixels, " +
                     $"hidden={item.IsConcealed}, minimum={minimum:P0}");
         }
 

@@ -5,7 +5,7 @@ public sealed record OrderProgress(string CategoryId, string DisplayName, int Qu
 /// <summary>
 /// Starts with two open orders and replaces each completed order with the next request.
 /// </summary>
-public sealed class OrderQueue
+public sealed class OrderBook
 {
     public const int DefaultSlots = 2;
     public const int MaxSlots = 3;
@@ -23,7 +23,7 @@ public sealed class OrderQueue
     private readonly OrderProgress?[] _active = new OrderProgress?[MaxSlots];
     private readonly Queue<OrderProgress> _waiting;
 
-    public OrderQueue(IEnumerable<OrderProgress> orders)
+    public OrderBook(IEnumerable<OrderProgress> orders)
     {
         _waiting = new Queue<OrderProgress>(orders);
         for (int slot = 0; slot < DefaultSlots; slot++)

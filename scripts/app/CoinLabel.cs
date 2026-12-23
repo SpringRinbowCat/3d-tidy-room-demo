@@ -4,7 +4,7 @@ using Godot;
 namespace TidyRoom.App;
 
 // The digit strip uses the same rounded outlines as the price and reward artwork.
-internal partial class CoinLabel : Control
+internal sealed partial class CoinLabel : Control
 {
     private readonly Texture2D _digits = GD.Load<Texture2D>("res://assets/art/ui/coin-digits.svg");
     private readonly Texture2D _coin = GD.Load<Texture2D>("res://assets/art/ui/coin.svg");

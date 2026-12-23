@@ -1,5 +1,6 @@
 using DTidyRoom.Art;
 using Godot;
+using static TidyRoom.App.DialogStyle;
 
 namespace TidyRoom.App;
 
@@ -28,14 +29,6 @@ public partial class SettingsPanel : CanvasLayer
         if (_saveWarning != null) _saveWarning.Visible = !saved;
     }
 
-    private PanelContainer _wallet = null!;
-    private CoinLabel _balance = null!;
-    private PanelContainer _rewardPill = null!;
-    private CoinLabel _reward = null!;
-    private Button _dismiss = null!;
-    private HBoxContainer _payment = null!;
-    private Control? _coins;
-    private long _total;
     private Button _gear = null!;
     private ColorRect _overlay = null!;
     private CenterContainer _dialogCenter = null!;
@@ -46,9 +39,6 @@ public partial class SettingsPanel : CanvasLayer
     private Label _choiceMessage = null!;
     private Button _primaryChoice = null!;
     private Button _secondaryChoice = null!;
-    private Button _doubleReward = null!;
-    private HBoxContainer _doubleOffer = null!;
-    private Action? _onDoubleReward;
     private Button _close = null!;
     private string _exitMessage = string.Empty;
     private Action<bool>? _onChoice;
@@ -96,85 +86,6 @@ public partial class SettingsPanel : CanvasLayer
         }
     }
 
-    private void BuildWallet()
-    {
-        _wallet = new PanelContainer { Name = "Wallet", MouseFilter = Control.MouseFilterEnum.Ignore };
-        var paper = RoundedStyle(new Color("fffdf7"), new Color("e6daca"), 27);
-        paper.ShadowSize = 5;
-        paper.ShadowOffset = Vector2.Down * 4;
-        paper.ShadowColor = new Color("654d2830");
-        paper.ContentMarginLeft = 5;
-        _wallet.AddThemeStyleboxOverride("panel", paper);
-        _balance = CoinLabel.Create(23, 46, "385440");
-        _wallet.AddChild(_balance);
-        AddChild(_wallet);
-        _wallet.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.TopRight);
-        _wallet.GrowHorizontal = Control.GrowDirection.Begin;
-    }
-
-    internal void SetBalance(long coins, bool home = false)
-    {
-        _total = coins;
-        _balance.SetValue(coins);
-        _wallet.OffsetRight = home ? -138 : -43;
-        _wallet.OffsetLeft = _wallet.OffsetRight - 161;
-        _wallet.OffsetTop = home ? 66 : 36;
-        _wallet.OffsetBottom = _wallet.OffsetTop + 52;
-        _wallet.Show();
-    }
-
-    internal void ConfirmUnlock(Unlock kind, bool insufficient, Action confirm)
-    {
-        bool ad = insufficient || kind == Unlock.AdTray;
-        string title = insufficient ? "金币不足" : kind == Unlock.Order ? "解锁新的订单栏" : "解锁新的暂存格";
-        ShowChoice(title, "", "", insufficient ? null : "取消", yes =>
-        {
-            if (yes) confirm();
-        }, hideFocus: true);
-        _dismiss.Visible = insufficient;
-        _primaryChoice.AccessibilityName = ad ? "观看广告解锁" : $"花费 {RoundUnlocks.Price(kind)} 金币确认解锁";
-        _primaryChoice.SizeFlagsStretchRatio = 2;
-        ShowPayment(ad, ad ? "观看广告解锁" : "确认解锁", RoundUnlocks.Price(kind));
-    }
-
-    internal void ShowRevive(Action<bool> choose)
-    {
-        _gear.Hide();
-        Show();
-        _roundResult = true;
-        ShowChoice("暂存区已满", "", "", "算了吧", choose, hideFocus: true);
-        _primaryChoice.AccessibilityName = "观看广告复活";
-        _primaryChoice.SizeFlagsStretchRatio = 2;
-        ShowPayment(true, "观看广告复活", 0);
-    }
-
-    private static TextureRect VideoIcon() => new()
-    {
-        CustomMinimumSize = new Vector2(30, 30),
-        Texture = GD.Load<Texture2D>("res://assets/art/ui/video.svg"),
-        ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-        StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
-        MouseFilter = Control.MouseFilterEnum.Ignore
-    };
-
-    private void ShowPayment(bool ad, string text, int price)
-    {
-        _payment.Show();
-        if (ad)
-        {
-            _payment.AddChild(VideoIcon());
-        }
-        else
-        {
-            var cost = CoinLabel.Create(20, 34, "fff3be");
-            cost.SetValue(price);
-            _payment.AddChild(cost);
-        }
-        var caption = CreateLabel(text, 20, new Color("fffdf3"));
-        caption.MouseFilter = Control.MouseFilterEnum.Ignore;
-        _payment.AddChild(caption);
-    }
-
     public void ShowOnHome()
     {
         _gear.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.TopRight);
@@ -200,77 +111,6 @@ public partial class SettingsPanel : CanvasLayer
             ? "退出后，下次进入时将重新开始教学。"
             : "返回主页后，可以继续这个关卡。";
         ShowGear();
-    }
-
-    public void ShowRoundResult(bool cleared, string title, string primary, Action onPrimary,
-        Action? returnHome = null, int reward = 0, Func<bool>? claimDouble = null)
-    {
-        _gear.Hide();
-        Show();
-        _roundResult = true;
-        ShowChoice(title, string.Empty, primary, returnHome is null ? null : "返回主页", advance =>
-        {
-            if (advance)
-            {
-                onPrimary();
-            }
-            else
-            {
-                returnHome?.Invoke();
-            }
-        }, hideFocus: true);
-        if (cleared)
-        {
-            _fireworks.Play();
-            if (reward > 0)
-            {
-                _reward.SetValue(reward);
-                _rewardPill.Show();
-                long displayed = _total - reward;
-                _balance.SetValue(displayed);
-                void Credit(int amount) => _balance.SetValue(displayed += amount);
-                MoveChild(_wallet, -1);
-                _coins = new Control { Name = "RewardFlights", MouseFilter = Control.MouseFilterEnum.Ignore };
-                AddChild(_coins);
-                CoinEffects.FlyReward(_coins, _reward, _balance, reward, Credit);
-                if (claimDouble != null)
-                {
-                    ShowDoubleOffer(() =>
-                    {
-                        if (!claimDouble()) return false;
-                        _total += reward;
-                        _reward.SetValue(2 * reward);
-                        CoinEffects.FlyReward(_coins, _reward, _balance, reward, Credit, delay: .08);
-                        return true;
-                    });
-                }
-            }
-        }
-    }
-
-    private void ShowDoubleOffer(Func<bool> claim)
-    {
-        _doubleReward.Text = "";
-        _doubleReward.AccessibilityName = "观看广告双倍领取金币";
-        _doubleReward.Disabled = false;
-        _doubleOffer.Show();
-        _doubleReward.Show();
-        SetFocusLoop(_primaryChoice, _doubleReward, _secondaryChoice);
-        _onDoubleReward = () =>
-        {
-            if (_doubleReward.Disabled) return;
-            _doubleReward.Disabled = true;
-            if (!claim())
-            {
-                _doubleReward.Disabled = false;
-                return;
-            }
-            _onDoubleReward = null;
-            _doubleOffer.Hide();
-            _doubleReward.Text = _doubleReward.AccessibilityName = "已双倍领取";
-            SetFocusLoop(_primaryChoice, _secondaryChoice);
-            _primaryChoice.GrabFocus(hideFocus: true);
-        };
     }
 
     private void ShowGear()
@@ -639,88 +479,6 @@ public partial class SettingsPanel : CanvasLayer
             .SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.Out);
     }
 
-    private static PanelContainer CreateCard()
-    {
-        var paper = RoundedStyle(new Color("fff9ec"), new Color("e3d3b5"), 24);
-        paper.SetBorderWidthAll(2);
-        paper.ContentMarginLeft = paper.ContentMarginRight = 24.0f;
-        paper.ContentMarginTop = paper.ContentMarginBottom = 22.0f;
-        paper.ShadowColor = new Color("221c1266");
-        paper.ShadowOffset = new Vector2(0.0f, 8.0f);
-        paper.ShadowSize = 16;
-        var card = new PanelContainer { CustomMinimumSize = new Vector2(435.0f, 0.0f) };
-        card.AddThemeStyleboxOverride("panel", paper);
-        return card;
-    }
-
-    private static Label CreateLabel(string text, int size, Color color)
-    {
-        var label = new Label { Text = text };
-        label.AddThemeFontSizeOverride("font_size", size);
-        label.AddThemeColorOverride("font_color", color);
-        return label;
-    }
-
-    private static Button MakeButton(string text, string name, Color background, Color border, Color foreground)
-    {
-        var button = new Button { Name = name, Text = text, CustomMinimumSize = new Vector2(0.0f, 46.0f) };
-        ApplyButtonStyle(button, background, border, foreground);
-        return button;
-    }
-
-    private static void ApplyButtonStyle(Button button, Color background, Color border, Color foreground)
-    {
-        button.AddThemeFontSizeOverride("font_size", 17);
-        button.AddThemeColorOverride("font_color", foreground);
-        button.AddThemeColorOverride("font_focus_color", foreground);
-        button.AddThemeColorOverride("font_hover_color", foreground);
-        button.AddThemeColorOverride("font_pressed_color", foreground);
-        button.AddThemeColorOverride("font_hover_pressed_color", foreground);
-        button.AddThemeStyleboxOverride("normal", RoundedStyle(background, border, 13));
-        button.AddThemeStyleboxOverride("hover", RoundedStyle(background.Lightened(0.09f), border, 13));
-        button.AddThemeStyleboxOverride("pressed", RoundedStyle(background.Darkened(0.045f), border, 13));
-        button.AddThemeStyleboxOverride("hover_pressed", RoundedStyle(background.Darkened(0.045f), border, 13));
-        button.AddThemeStyleboxOverride("focus", FocusStyle());
-    }
-
-    private static StyleBoxFlat RoundedStyle(Color background, Color border, int radius)
-    {
-        var style = new StyleBoxFlat { BgColor = background, BorderColor = border };
-        style.SetBorderWidthAll(1);
-        style.SetCornerRadiusAll(radius);
-        style.ContentMarginLeft = style.ContentMarginRight = 12.0f;
-        return style;
-    }
-
-    private static StyleBoxFlat SliderTrack(Color color)
-    {
-        var track = new StyleBoxFlat { BgColor = color };
-        track.SetCornerRadiusAll(4);
-        track.ContentMarginTop = track.ContentMarginBottom = 3.5f;
-        return track;
-    }
-
-    private static StyleBoxFlat FocusStyle()
-    {
-        var outline = new StyleBoxFlat { BorderColor = new Color("789179"), DrawCenter = false };
-        outline.SetBorderWidthAll(2);
-        outline.SetCornerRadiusAll(12);
-        outline.SetExpandMarginAll(3.0f);
-        return outline;
-    }
-
-    private static void SetFocusLoop(params Control[] controls)
-    {
-        for (int index = 0; index < controls.Length; index++)
-        {
-            Control control = controls[index];
-            NodePath previous = control.GetPathTo(controls[(index + controls.Length - 1) % controls.Length]);
-            NodePath next = control.GetPathTo(controls[(index + 1) % controls.Length]);
-            control.FocusPrevious = control.FocusNeighborTop = control.FocusNeighborLeft = previous;
-            control.FocusNext = control.FocusNeighborBottom = control.FocusNeighborRight = next;
-        }
-    }
-
     private void ApplyVolume(double percent)
     {
         _volumePercent.Text = $"{percent:0}%";
@@ -763,19 +521,4 @@ public partial class SettingsPanel : CanvasLayer
         }
     }
 
-    private static StyleBoxFlat CreateGearStyle(Color background)
-    {
-        var border = new Color("bbcab8");
-        var style = new StyleBoxFlat
-        {
-            BgColor = background,
-            BorderColor = border,
-            ShadowColor = border,
-            ShadowOffset = new Vector2(0.0f, 2.0f),
-            ShadowSize = 2
-        };
-        style.SetBorderWidthAll(1);
-        style.SetCornerRadiusAll(13);
-        return style;
-    }
 }

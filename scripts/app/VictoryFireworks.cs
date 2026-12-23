@@ -3,7 +3,7 @@ using Godot;
 namespace TidyRoom.App;
 
 /// <summary>One short volley behind the result card, drawn in viewport coordinates.</summary>
-internal partial class VictoryFireworks : Control
+internal sealed partial class VictoryFireworks : Control
 {
     private const float Lifetime = 1.2f;
     private static readonly Color Gold = new("ffce6a");
