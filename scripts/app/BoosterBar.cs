@@ -61,8 +61,8 @@ internal sealed partial class BoosterBar : CanvasLayer
             var ad = new TextureRect
             {
                 Name = "AdIcon", Texture = GD.Load<Texture2D>("res://assets/art/ui/video.svg"),
-                Position = new Vector2((Edge - 21) / 2, Edge - 23), Size = Vector2.One * 21,
                 ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, MouseFilter = Control.MouseFilterEnum.Ignore,
+                Position = new Vector2((Edge - 21) / 2, Edge - 23), Size = Vector2.One * 21,
                 TextureFilter = Control.TextureFilterEnum.LinearWithMipmaps
             };
             button.AddChild(ad);

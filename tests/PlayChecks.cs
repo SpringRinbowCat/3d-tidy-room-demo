@@ -370,7 +370,8 @@ public partial class PlayChecks : Node
         Tap(Target(Room.FindItem("pillow_2")!));
         await Delay(.55);
         await UseTool(Booster.Space);
-        if (!Button("UseLens").GetNode<Control>("AdIcon").Visible || Button("UseLens").GetNode<Control>("Price").Visible)
+        var adIcon = Button("UseLens").GetNode<Control>("AdIcon");
+        if (!adIcon.Visible || adIcon.Size != Vector2.One * 21 || Button("UseLens").GetNode<Control>("Price").Visible)
             throw new InvalidOperationException("Tool price did not change to an ad after spending the last coins");
         await Boot();
         await Click("PrimaryChoice");
