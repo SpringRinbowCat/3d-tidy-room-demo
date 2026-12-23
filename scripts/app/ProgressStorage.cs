@@ -9,8 +9,24 @@ internal static class ProgressStorage
     private static string Main => ProjectSettings.GlobalizePath("user://study-progress.cfg");
     private const string Header = ";tidy1 ";
 
+    // Only immutable strings cross the thread boundary. Join the single pending mirror
+    // before reading, replacing or archiving either file so an older write cannot win.
+    private static Task? _mirror;
+
+    internal static void FlushBackup()
+    {
+        if (_mirror == null) return;
+        try { _mirror.GetAwaiter().GetResult(); }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            GD.PushWarning($"Backup failed: {error.Message}");
+        }
+        finally { _mirror = null; }
+    }
+
     internal static StudyProgress? Load()
     {
+        FlushBackup();
         try
         {
             string? primary = Read(Main);
@@ -48,6 +64,7 @@ internal static class ProgressStorage
 
     internal static bool ArchiveAndSave(StudyProgress progress)
     {
+        FlushBackup();
         try
         {
             Archive(Main);
@@ -85,22 +102,30 @@ internal static class ProgressStorage
         return StudyProgress.Decode(config);
     }
 
-    internal static bool Write(ConfigFile config)
+    internal static bool Write(ConfigFile config, bool deferBackup)
     {
         string content = config.EncodeToText();
         string data = Header + content.Sha256Text() + "\n" + content;
-        if (!Replace(Main, data)) return false;
+        FlushBackup();
+        string path = Main;
+        if (!Replace(path, data)) return false;
         // The primary is the commit point. A backup failure must not undo a purchase in memory.
-        Replace(Main + ".bak", data);
+        if (deferBackup) _mirror = Task.Run(() => WriteAtomic(path + ".bak", data));
+        else Replace(path + ".bak", data);
         return true;
+    }
+
+    private static void WriteAtomic(string path, string data)
+    {
+        File.WriteAllText(path + ".tmp", data, new UTF8Encoding(false));
+        File.Move(path + ".tmp", path, overwrite: true);
     }
 
     private static bool Replace(string path, string data)
     {
         try
         {
-            File.WriteAllText(path + ".tmp", data, new UTF8Encoding(false));
-            File.Move(path + ".tmp", path, overwrite: true);
+            WriteAtomic(path, data);
             return true;
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)

@@ -141,7 +141,9 @@ internal sealed class StudyProgress
         }
     }
 
-    public bool Save()
+    public bool Save() => Save(deferBackup: false);
+
+    internal bool Save(bool deferBackup)
     {
         using var config = new ConfigFile();
         config.SetValue(TutorialSection, "completed", TutorialCompleted);
@@ -168,6 +170,6 @@ internal sealed class StudyProgress
             config.SetValue(RoundSection, "ad_tray", round.Unlocks.AdTray);
         }
 
-        return ProgressStorage.Write(config);
+        return ProgressStorage.Write(config, deferBackup);
     }
 }
