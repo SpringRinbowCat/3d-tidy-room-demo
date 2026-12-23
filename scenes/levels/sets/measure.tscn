@@ -1,0 +1,19 @@
+[gd_scene format=3]
+[ext_resource type="PackedScene" path="res://assets/art/items/ruler.tscn" id="p"]
+[ext_resource type="PackedScene" path="res://assets/art/items/album.tscn" id="a"]
+[ext_resource type="PackedScene" path="res://assets/art/items/parcel.tscn" id="b"]
+[node name="Measure" type="Node3D"]
+[node name="Ruler" parent="." instance=ExtResource("p")]
+position = Vector3(-0.285,0,-0.675)
+rotation = Vector3(0,0.38,0)
+scale = Vector3(0.76,0.76,0.76)
+ItemId = "ruler"
+[node name="Box" parent="." instance=ExtResource("b")]
+rotation = Vector3(0,0.24,0)
+ItemId = "package"
+[node name="Album" parent="." node_paths=PackedStringArray("Support","BehindStack") instance=ExtResource("a")]
+position = Vector3(-0.049,0.22,-0.097)
+rotation = Vector3(0,0.44,0)
+Support = NodePath("../Box")
+BehindStack = NodePath("../Ruler")
+ItemId = "album"

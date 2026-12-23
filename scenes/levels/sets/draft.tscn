@@ -1,0 +1,39 @@
+[gd_scene format=3]
+[ext_resource type="PackedScene" path="res://assets/art/items/book.tscn" id="b"]
+[ext_resource type="PackedScene" path="res://assets/art/items/pencil-case.tscn" id="c"]
+[ext_resource type="PackedScene" path="res://assets/art/items/folder.tscn" id="f"]
+[ext_resource type="PackedScene" path="res://assets/art/bedroom/items/clock.tscn" id="a"]
+[ext_resource type="PackedScene" path="res://assets/art/items/photo.tscn" id="p"]
+[ext_resource type="PackedScene" path="res://assets/art/items/tape.tscn" id="t"]
+[node name="Draft" type="Node3D"]
+[node name="Book" parent="." instance=ExtResource("b")]
+position = Vector3(-0.37,0,-0.177)
+rotation = Vector3(0,1.28,0)
+scale = Vector3(0.9210526,0.9210526,0.9210526)
+ItemId = "book"
+ArrivalDelay = 0.18
+[node name="Case" parent="." node_paths=PackedStringArray("Support") instance=ExtResource("c")]
+position = Vector3(-0.37,0.12849,-0.23)
+rotation = Vector3(0,2.05,0)
+Support = NodePath("../Book")
+ItemId = "case"
+ArrivalDelay = 0.18
+[node name="Folder" parent="." instance=ExtResource("f")]
+position = Vector3(0.492,0,0.24)
+rotation = Vector3(0,-0.12,0)
+ItemId = "file"
+ArrivalDelay = 0.35
+[node name="Clock" parent="." groups=["small_pickup"] instance=ExtResource("a")]
+position = Vector3(0.31,0,-0.33)
+rotation = Vector3(0,0.03,0)
+scale = Vector3(0.81,0.81,0.81)
+ItemId = "clock"
+[node name="Photo" parent="." instance=ExtResource("p")]
+position = Vector3(-0.136,0,0.438)
+rotation = Vector3(0,0.16,0)
+ItemId = "photo"
+ArrivalDelay = 0.4
+[node name="Roll" parent="." instance=ExtResource("t")]
+position = Vector3(-0.682,0,0.431)
+ItemId = "tape"
+ArrivalDelay = 0.24

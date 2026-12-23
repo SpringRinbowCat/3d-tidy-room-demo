@@ -1,0 +1,20 @@
+[gd_scene format=3]
+[ext_resource type="PackedScene" path="res://assets/art/items/notebook.tscn" id="pad"]
+[ext_resource type="PackedScene" path="res://assets/art/items/tin.tscn" id="tin"]
+[ext_resource type="PackedScene" path="res://assets/art/items/archive-box.tscn" id="box"]
+[node name="Planner" type="Node3D"]
+[node name="Notes" parent="." instance=ExtResource("pad")]
+position = Vector3(-0.262,0,-0.592)
+rotation = Vector3(0,2.01,0)
+scale = Vector3(0.70,0.70,0.70)
+ItemId = "pad"
+[node name="Files" parent="." instance=ExtResource("box")]
+rotation = Vector3(0,0.52,0)
+scale = Vector3(1.4,1.4,1.4)
+ItemId = "lower"
+[node name="Upper" parent="." node_paths=PackedStringArray("Support","BehindStack") instance=ExtResource("tin")]
+position = Vector3(-0.035,0.20524,-0.039)
+rotation = Vector3(0,0.28,0)
+Support = NodePath("../Files")
+BehindStack = NodePath("../Notes")
+ItemId = "upper"

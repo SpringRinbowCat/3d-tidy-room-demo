@@ -1,0 +1,19 @@
+[gd_scene format=3]
+[ext_resource type="PackedScene" path="res://assets/art/items/folder.tscn" id="p"]
+[ext_resource type="PackedScene" path="res://assets/art/items/album.tscn" id="a"]
+[ext_resource type="PackedScene" path="res://assets/art/items/parcel.tscn" id="b"]
+[node name="Outbox" type="Node3D"]
+[node name="Folder" parent="." groups=["small_pickup"] instance=ExtResource("p")]
+position = Vector3(-0.25,0,-0.66)
+rotation = Vector3(0,0.41,0)
+scale = Vector3(0.76,0.76,0.76)
+ItemId = "folder"
+[node name="Book" parent="." instance=ExtResource("a")]
+rotation = Vector3(0,0.395,0)
+ItemId = "album"
+[node name="Parcel" parent="." node_paths=PackedStringArray("Support","BehindStack") instance=ExtResource("b")]
+position = Vector3(-0.035,0.194,-0.07)
+rotation = Vector3(0,0.47,0)
+Support = NodePath("../Book")
+BehindStack = NodePath("../Folder")
+ItemId = "pack"

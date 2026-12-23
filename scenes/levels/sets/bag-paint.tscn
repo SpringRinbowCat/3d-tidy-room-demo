@@ -1,0 +1,13 @@
+[gd_scene format=3]
+[ext_resource type="PackedScene" path="res://assets/art/items/paint-set.tscn" id="paint"]
+[ext_resource type="PackedScene" path="res://assets/art/items/satchel.tscn" id="bag"]
+[node name="ArtBag" type="Node3D"]
+[node name="Pan" parent="." instance=ExtResource("paint")]
+position = Vector3(-0.17,0,-0.38)
+rotation = Vector3(0,0.48,0)
+scale = Vector3(0.76,0.76,0.76)
+ItemId = "pan"
+[node name="Bag" parent="." node_paths=PackedStringArray("BehindStack") instance=ExtResource("bag")]
+rotation = Vector3(0,0.55,0)
+BehindStack = NodePath("../Pan")
+ItemId = "bag"

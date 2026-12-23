@@ -1,0 +1,13 @@
+[gd_scene format=3]
+[ext_resource type="PackedScene" path="res://assets/art/items/pen.tscn" id="pen"]
+[ext_resource type="PackedScene" path="res://assets/art/items/landscape.tscn" id="art"]
+[node name="Framing" type="Node3D"]
+[node name="Pen" parent="." instance=ExtResource("pen")]
+position = Vector3(-0.19,0,-0.38)
+rotation = Vector3(0,2.24,0)
+scale = Vector3(0.76,0.76,0.76)
+ItemId = "pen"
+[node name="Art" parent="." node_paths=PackedStringArray("BehindStack") instance=ExtResource("art")]
+rotation = Vector3(0,0.69,0)
+BehindStack = NodePath("../Pen")
+ItemId = "frame"

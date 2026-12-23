@@ -1,0 +1,19 @@
+[gd_scene format=3]
+[ext_resource type="PackedScene" path="res://assets/art/items/photo.tscn" id="p"]
+[ext_resource type="PackedScene" path="res://assets/art/items/album.tscn" id="a"]
+[ext_resource type="PackedScene" path="res://assets/art/items/parcel.tscn" id="b"]
+[node name="Delivery" type="Node3D"]
+[node name="Print" parent="." instance=ExtResource("p")]
+position = Vector3(-0.25,0,-0.66)
+rotation = Vector3(0,0.19,0)
+scale = Vector3(0.76,0.76,0.76)
+ItemId = "photo"
+[node name="Box" parent="." instance=ExtResource("b")]
+rotation = Vector3(0,0.51,0)
+ItemId = "package"
+[node name="Album" parent="." node_paths=PackedStringArray("Support","BehindStack") instance=ExtResource("a")]
+position = Vector3(-0.018,0.22,-0.056)
+rotation = Vector3(0,0.36,0)
+Support = NodePath("../Box")
+BehindStack = NodePath("../Print")
+ItemId = "album"

@@ -1,0 +1,39 @@
+[gd_scene format=3]
+[ext_resource type="PackedScene" path="res://assets/art/items/book.tscn" id="b"]
+[ext_resource type="PackedScene" path="res://assets/art/bedroom/items/phone.tscn" id="p"]
+[ext_resource type="PackedScene" path="res://assets/art/items/pen.tscn" id="n"]
+[ext_resource type="PackedScene" path="res://assets/art/items/sticky.tscn" id="s"]
+[ext_resource type="PackedScene" path="res://assets/art/bedroom/items/clock.tscn" id="c"]
+[ext_resource type="PackedScene" path="res://assets/art/items/ribbon-box.tscn" id="r"]
+[node name="Call" type="Node3D"]
+[node name="Text" parent="." instance=ExtResource("b")]
+position = Vector3(-0.39,0,0.073)
+rotation = Vector3(0,-0.24,0)
+scale = Vector3(0.9210526,0.9210526,0.9210526)
+ItemId = "text"
+ArrivalDelay = 0.24
+[node name="Phone" parent="." groups=["small_pickup"] node_paths=PackedStringArray("Support") instance=ExtResource("p")]
+position = Vector3(-0.415,0.12849,0.01)
+rotation = Vector3(0,0.39,0)
+Support = NodePath("../Text")
+ItemId = "phone"
+ArrivalDelay = 0.24
+[node name="Pen" parent="." instance=ExtResource("n")]
+position = Vector3(0.058,0,0.19)
+rotation = Vector3(0,-0.17,0)
+ItemId = "pen"
+[node name="Block" parent="." instance=ExtResource("s")]
+position = Vector3(0.449,0,0.295)
+rotation = Vector3(0,0.33,0)
+ItemId = "note"
+ArrivalDelay = 0.23
+[node name="Alarm" parent="." groups=["small_pickup"] instance=ExtResource("c")]
+position = Vector3(0.41,0,-0.29)
+rotation = Vector3(0,0.32,0)
+scale = Vector3(0.81,0.81,0.81)
+ItemId = "clock"
+[node name="Gift" parent="." instance=ExtResource("r")]
+position = Vector3(-0.12,0,-0.491)
+rotation = Vector3(0,1.83,0)
+ItemId = "box"
+ArrivalDelay = 0.12

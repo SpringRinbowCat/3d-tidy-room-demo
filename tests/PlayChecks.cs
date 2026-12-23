@@ -160,20 +160,24 @@ public partial class PlayChecks : Node
         NewProfile(5);
         await Boot();
         await Click("PlayLevel");
-        Tap(Target(Room.FindItem("ledger")!));
+        Tap(Target(Room.FindItem("stick")!));
         await Delay(.1);
         var file = ProjectSettings.GlobalizePath("user://study-progress.cfg");
         var original = System.IO.File.ReadAllText(file);
         System.IO.File.WriteAllText(file, original[..^30]);
         await Boot();
         await Click("PrimaryChoice");
-        if (Room.FindItem("ledger") != null || Room.Remaining.Count() != 199 ||
+        if (Room.FindItem("stick") != null || Room.Remaining.Count() != 199 ||
             StudyProgress.Load()!.Checkpoint?.ScenePath != StudyLevel.ForNumber(5).ScenePath)
             throw new InvalidOperationException("Checkpoint backup recovery failed");
 
         var old = new RoundCheckpoint(3, ["book_4"], RoomTheme.Study, default, []);
         if (StudyLevel.ForCheckpoint(old) != StudyLevel.ForNumber(1))
             throw new InvalidOperationException("Legacy cycle changed scenes");
+        const string previous = "res://scenes/levels/study-mail.tscn";
+        var mail = new RoundCheckpoint(5, ["ledger"], RoomTheme.Study, default, [], previous);
+        if (StudyLevel.ForCheckpoint(mail).ScenePath != previous || StudyLevel.ForNumber(5).ScenePath == previous)
+            throw new InvalidOperationException("Legacy mail round lost its layout");
         GD.Print("Backup recovery and legacy scene resolution passed");
     }
 

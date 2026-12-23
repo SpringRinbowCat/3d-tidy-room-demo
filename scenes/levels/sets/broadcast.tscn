@@ -1,0 +1,13 @@
+[gd_scene format=3]
+[ext_resource type="PackedScene" path="res://assets/art/items/sticky.tscn" id="memo"]
+[ext_resource type="PackedScene" path="res://assets/art/items/radio.tscn" id="radio"]
+[node name="Broadcast" type="Node3D"]
+[node name="Memo" parent="." instance=ExtResource("memo")]
+position = Vector3(-0.21,0,-0.48)
+rotation = Vector3(0,0.63,0)
+scale = Vector3(0.76,0.76,0.76)
+ItemId = "memo"
+[node name="Radio" parent="." node_paths=PackedStringArray("BehindStack") instance=ExtResource("radio")]
+rotation = Vector3(0,0.68,0)
+BehindStack = NodePath("../Memo")
+ItemId = "radio"

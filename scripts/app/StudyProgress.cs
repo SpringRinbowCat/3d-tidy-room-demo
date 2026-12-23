@@ -82,8 +82,7 @@ internal sealed class StudyProgress
                 int[] indices = revivals.VariantType == Variant.Type.PackedInt32Array ? revivals.AsInt32Array() : [];
                 // Older alternating rounds always used the first room of their theme.
                 string? scene = version < 6 ? null : config.GetValue(RoundSection, "scene", "").AsString();
-                if (scene == null || StudyLevel.Sequence.Any(level => !level.IsTutorial &&
-                    level.Theme == (RoomTheme)theme && level.ScenePath == scene))
+                if (StudyLevel.Resolve((RoomTheme)theme, scene) != null)
                     progress.Checkpoint = new RoundCheckpoint(roundLevel, history, (RoomTheme)theme, unlocks, indices, scene);
             }
         }

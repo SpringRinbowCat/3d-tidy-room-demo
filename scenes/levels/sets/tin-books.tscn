@@ -1,0 +1,18 @@
+[gd_scene format=3]
+[ext_resource type="PackedScene" path="res://assets/art/items/book.tscn" id="book"]
+[ext_resource type="PackedScene" path="res://assets/art/items/tin.tscn" id="tin"]
+[node name="Reading" type="Node3D"]
+[node name="Book" parent="." groups=["small_pickup"] instance=ExtResource("book")]
+position = Vector3(-0.223,0,-0.579)
+rotation = Vector3(0,1.94,0)
+scale = Vector3(0.70,0.70,0.70)
+ItemId = "book"
+[node name="Blue" parent="." instance=ExtResource("tin")]
+rotation = Vector3(0,0.5,0)
+ItemId = "lower"
+[node name="Upper" parent="." node_paths=PackedStringArray("Support","BehindStack") instance=ExtResource("tin")]
+position = Vector3(-0.029,0.21,-0.055)
+rotation = Vector3(0,0.31,0)
+Support = NodePath("../Blue")
+BehindStack = NodePath("../Book")
+ItemId = "upper"

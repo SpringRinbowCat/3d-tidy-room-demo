@@ -1,0 +1,38 @@
+[gd_scene format=3]
+[ext_resource type="PackedScene" path="res://assets/art/items/notebook.tscn" id="b"]
+[ext_resource type="PackedScene" path="res://assets/art/items/photo.tscn" id="p"]
+[ext_resource type="PackedScene" path="res://assets/art/items/folder.tscn" id="f"]
+[ext_resource type="PackedScene" path="res://assets/art/bedroom/items/phone.tscn" id="m"]
+[ext_resource type="PackedScene" path="res://assets/art/bedroom/items/clock.tscn" id="c"]
+[ext_resource type="PackedScene" path="res://assets/art/items/stamp.tscn" id="s"]
+[node name="Travel" type="Node3D"]
+[node name="Map" parent="." instance=ExtResource("f")]
+position = Vector3(0.617,0,0.13)
+rotation = Vector3(0,0.29,0)
+ItemId = "map"
+ArrivalDelay = 0.32
+[node name="Print" parent="." node_paths=PackedStringArray("Support") instance=ExtResource("p")]
+position = Vector3(0.55,0.0575,0.049)
+rotation = Vector3(0,-0.27,0)
+Support = NodePath("../Map")
+ItemId = "photo"
+ArrivalDelay = 0.32
+[node name="Mobile" parent="." groups=["small_pickup"] instance=ExtResource("m")]
+position = Vector3(-0.578,0,0.2)
+rotation = Vector3(0,0.17,0)
+ItemId = "mobile"
+ArrivalDelay = 0.27
+[node name="Notes" parent="." instance=ExtResource("b")]
+position = Vector3(-0.084,0,-0.115)
+rotation = Vector3(0,0.06,0)
+scale = Vector3(0.9210526,0.9210526,0.9210526)
+ItemId = "pad"
+[node name="Clock" parent="." groups=["small_pickup"] instance=ExtResource("c")]
+position = Vector3(-0.56,0,-0.427)
+rotation = Vector3(0,0.45,0)
+scale = Vector3(0.81,0.81,0.81)
+ItemId = "clock"
+[node name="Seal" parent="." instance=ExtResource("s")]
+position = Vector3(0.584,0,-0.422)
+rotation = Vector3(0,-0.44,0)
+ItemId = "seal"

@@ -72,10 +72,25 @@ internal static class LevelRhythm
 
         if (!orders.IsComplete || tray.Count > 0 || lines.Count != 0 || peak < pressure.Max())
             throw new InvalidOperationException("Pacing replay diverged from route");
+        if (route.Length == 200)
+        {
+            if (expanded && pressure.Max() < 1)
+                throw new InvalidOperationException("Third slot bypasses all cover decisions");
+            if (!expanded) CheckWaves(route.Length, pressure, deposits, releases, 4);
+        }
         string floors = string.Join(',', pressure.Select((v, i) => v > 0 ? $"{i + 1}:{v}" : null).OfType<string>());
         GD.Print($"rhythm {level.ScenePath} slots={(expanded ? 3 : 2)} forced[card:min]={floors} " +
             $"store={string.Join(',', deposits)} empty={string.Join(',', releases)} " +
             $"reveal={string.Join(',', reveals)} longestDirect={longest}");
+    }
+
+    private static void CheckWaves(int total, int[] pressure, List<int> deposits, List<int> releases, int minimum)
+    {
+        int waves = pressure.Where((cost, i) => cost > 0 && (i == 0 || pressure[i - 1] == 0)).Count();
+        if (waves < minimum || releases.Count < minimum || deposits.Count == 0 ||
+            deposits[0] < total / 10 || deposits[0] > total / 4 ||
+            deposits[^1] < total * 3 / 5 || deposits[^1] > total * 4 / 5)
+            throw new InvalidOperationException($"Check pacing: {waves} waves, deposits at {string.Join(',', deposits)}");
     }
 
     internal static void CheckLayout(RoomItem[] items, bool enforce)

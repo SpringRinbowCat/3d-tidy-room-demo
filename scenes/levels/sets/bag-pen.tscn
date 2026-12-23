@@ -1,0 +1,13 @@
+[gd_scene format=3]
+[ext_resource type="PackedScene" path="res://assets/art/items/pen.tscn" id="pen"]
+[ext_resource type="PackedScene" path="res://assets/art/items/satchel.tscn" id="bag"]
+[node name="Briefcase" type="Node3D"]
+[node name="Pen" parent="." instance=ExtResource("pen")]
+position = Vector3(-0.16,0,-0.39)
+rotation = Vector3(0,1.76,0)
+scale = Vector3(0.76,0.76,0.76)
+ItemId = "pen"
+[node name="Leather" parent="." node_paths=PackedStringArray("BehindStack") instance=ExtResource("bag")]
+rotation = Vector3(0,0.12,0)
+BehindStack = NodePath("../Pen")
+ItemId = "bag"

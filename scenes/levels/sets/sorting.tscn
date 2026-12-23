@@ -1,0 +1,18 @@
+[gd_scene format=3]
+[ext_resource type="PackedScene" path="res://assets/art/items/folder.tscn" id="p"]
+[ext_resource type="PackedScene" path="res://assets/art/items/parcel.tscn" id="b"]
+[node name="Sorting" type="Node3D"]
+[node name="Folder" parent="." groups=["small_pickup"] instance=ExtResource("p")]
+position = Vector3(-0.29,0,-0.675)
+rotation = Vector3(0,0.42,0)
+scale = Vector3(0.76,0.76,0.76)
+ItemId = "folder"
+[node name="Box" parent="." instance=ExtResource("b")]
+rotation = Vector3(0,0.51,0)
+ItemId = "lower"
+[node name="Pack" parent="." node_paths=PackedStringArray("Support","BehindStack") instance=ExtResource("b")]
+position = Vector3(-0.064,0.22,-0.056)
+rotation = Vector3(0,0.325,0)
+Support = NodePath("../Box")
+BehindStack = NodePath("../Folder")
+ItemId = "upper"

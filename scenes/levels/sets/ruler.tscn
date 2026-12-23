@@ -1,0 +1,38 @@
+[gd_scene format=3]
+[ext_resource type="PackedScene" path="res://assets/art/items/ruler.tscn" id="r"]
+[ext_resource type="PackedScene" path="res://assets/art/items/ribbon-box.tscn" id="g"]
+[ext_resource type="PackedScene" path="res://assets/art/items/mug.tscn" id="m"]
+[ext_resource type="PackedScene" path="res://assets/art/items/paint-set.tscn" id="a"]
+[ext_resource type="PackedScene" path="res://assets/art/items/stamp.tscn" id="s"]
+[ext_resource type="PackedScene" path="res://assets/art/items/folder.tscn" id="f"]
+[node name="Ruler" type="Node3D"]
+[node name="Folder" parent="." instance=ExtResource("f")]
+position = Vector3(0.322,0,-0.207)
+rotation = Vector3(0,-0.11,0)
+ItemId = "draft"
+ArrivalDelay = 0.1
+[node name="Stick" parent="." node_paths=PackedStringArray("Support") instance=ExtResource("r")]
+position = Vector3(0.288,0.0575,-0.174)
+rotation = Vector3(0,0.39,0)
+Support = NodePath("../Folder")
+ItemId = "ruler"
+ArrivalDelay = 0.1
+[node name="Tea" parent="." instance=ExtResource("m")]
+position = Vector3(-0.283,0,-0.263)
+rotation = Vector3(0,1.37,0)
+ItemId = "tea"
+[node name="Present" parent="." instance=ExtResource("g")]
+position = Vector3(-0.654,0,-0.26)
+rotation = Vector3(0,-0.21,0)
+ItemId = "present"
+ArrivalDelay = 0.15
+[node name="Stamp" parent="." instance=ExtResource("s")]
+position = Vector3(0.527,0,0.32)
+rotation = Vector3(0,-0.19,0)
+ItemId = "stamp"
+ArrivalDelay = 0.31
+[node name="Pan" parent="." instance=ExtResource("a")]
+position = Vector3(-0.19,0,0.296)
+rotation = Vector3(0,0.14,0)
+ItemId = "paint"
+ArrivalDelay = 0.39

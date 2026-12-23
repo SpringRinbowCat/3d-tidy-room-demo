@@ -1,0 +1,18 @@
+[gd_scene format=3]
+[ext_resource type="PackedScene" path="res://assets/art/items/folder.tscn" id="p"]
+[ext_resource type="PackedScene" path="res://assets/art/items/album.tscn" id="a"]
+[node name="Portfolio" type="Node3D"]
+[node name="Folder" parent="." groups=["small_pickup"] instance=ExtResource("p")]
+position = Vector3(-0.28,0,-0.63)
+rotation = Vector3(0,0.39,0)
+scale = Vector3(0.76,0.76,0.76)
+ItemId = "folder"
+[node name="First" parent="." instance=ExtResource("a")]
+rotation = Vector3(0,0.31,0)
+ItemId = "base"
+[node name="Second" parent="." node_paths=PackedStringArray("Support","BehindStack") instance=ExtResource("a")]
+position = Vector3(-0.009,0.194,-0.096)
+rotation = Vector3(0,0.46,0)
+Support = NodePath("../First")
+BehindStack = NodePath("../Folder")
+ItemId = "album"

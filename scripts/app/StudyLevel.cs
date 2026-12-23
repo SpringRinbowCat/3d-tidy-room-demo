@@ -96,6 +96,22 @@ internal sealed class StudyLevel
                 (Slippers, 4), (Pillow, 4), ("paint", 4), ("case", 4), ("ribbon", 4)],
             theme: RoomTheme.Bedroom),
         new StudyLevel(
+            scenePath: "res://scenes/levels/correspondence.tscn",
+            minimumTrayPeak: 4, hiddenItemCount: 17,
+            orders: [("phone", 5), ("sticky", 6), ("case", 7), ("tape", 6), ("stamp", 6),
+                ("phone", 5), ("sticky", 7), ("radio", 4),
+                (Book, 4), (Notebook, 4), ("clock", 5), (Mug, 5),
+                (Book, 4), (Notebook, 4), (ArchiveBox, 4), ("tin", 4),
+                ("photo", 5), (Folder, 5), ("ruler", 5), ("paint", 6), (Pen, 6),
+                ("photo", 5), (Folder, 6), ("ruler", 5), ("album", 7), ("parcel", 7),
+                ("tape", 6), (Pen, 6), ("paint", 6), ("landscape", 4), ("satchel", 4),
+                ("ribbon", 7), ("stamp", 6), ("clock", 5), ("case", 7), (Mug, 5), ("ribbon", 7)])
+    ];
+
+    // Resume rounds with their original placements and order queue.
+    private static IReadOnlyList<StudyLevel> Previous { get; } =
+    [
+        new StudyLevel(
             scenePath: "res://scenes/levels/study-mail.tscn",
             minimumTrayPeak: 4, hiddenItemCount: 7,
             orders: [(Book, 4), (Notebook, 4), ("photo", 4), (ArchiveBox, 6),
@@ -125,8 +141,11 @@ internal sealed class StudyLevel
         Sequence[number == 0 ? 0 : 1 + (number - 1) % (Sequence.Count - 1)];
 
     public static StudyLevel ForCheckpoint(RoundCheckpoint round) =>
-        Sequence.First(level => !level.IsTutorial && level.Theme == round.Theme &&
-            (round.ScenePath == null || level.ScenePath == round.ScenePath));
+        Resolve(round.Theme, round.ScenePath) ?? throw new InvalidOperationException("Unknown checkpoint scene");
+
+    internal static StudyLevel? Resolve(RoomTheme theme, string? path) =>
+        Sequence.Concat(Previous).FirstOrDefault(level => !level.IsTutorial && level.Theme == theme &&
+            (path == null || path == level.ScenePath));
 
     public string ScenePath { get; }
     public IReadOnlyList<OrderProgress> Orders { get; }

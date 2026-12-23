@@ -1,0 +1,13 @@
+[gd_scene format=3]
+[ext_resource type="PackedScene" path="res://assets/art/items/paint-set.tscn" id="paint"]
+[ext_resource type="PackedScene" path="res://assets/art/items/landscape.tscn" id="art"]
+[node name="Painting" type="Node3D"]
+[node name="Palette" parent="." instance=ExtResource("paint")]
+position = Vector3(-0.15,0,-0.34)
+rotation = Vector3(0,0.35,0)
+scale = Vector3(0.76,0.76,0.76)
+ItemId = "pan"
+[node name="Art" parent="." node_paths=PackedStringArray("BehindStack") instance=ExtResource("art")]
+rotation = Vector3(0,0.19,0)
+BehindStack = NodePath("../Palette")
+ItemId = "frame"
