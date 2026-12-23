@@ -496,7 +496,6 @@ public partial class StudyRound : Node
             _roundPickups.Add(target.Item.ItemId);
             _progress.Checkpoint = Checkpoint(_unlocks);
             _progress.Save();
-            RefreshOffers();
             if (_tray.IsFull)
             {
                 StopPicking();
@@ -509,6 +508,7 @@ public partial class StudyRound : Node
             PresentDelivery(delivery);
         }
 
+        RefreshOffers();
         RenderTray(animateMoves: true);
         ShowPendingResult();
     }
@@ -565,16 +565,27 @@ public partial class StudyRound : Node
     private void RefreshOffers()
     {
         bool guided = _guidedItem != null;
-        _orderPanel.Preview(CurrentLevel.IsTutorial ? null : _orders.Preview, _itemImages, _progress.Coins, guided);
+        // A replacement is reserved on pickup but isn't an active card on screen yet.
+        // Preserve the queue order even when two slots finish back to back.
+        OrderProgress? pending = null;
+        if (!CurrentLevel.IsTutorial && !_orders.Expanded && HasPendingReplacement)
+        {
+            pending = CurrentLevel.Orders.First(order => _celebrations.Any(queue =>
+                queue.Any(entry => ReferenceEquals(entry.Replacement, order))));
+        }
+        _orderPanel.Preview(CurrentLevel.IsTutorial ? null : pending ?? _orders.Preview,
+            _itemImages, _progress.Coins, guided || pending != null);
         _trayPanel.ShowOffers(_unlocks, _progress.Coins, CurrentLevel.IsTutorial, guided);
     }
+
+    private bool HasPendingReplacement => _celebrations.Any(queue => queue.Any(entry => entry.Replacement != null));
 
     private void RequestOrder() => RequestUnlock(Unlock.Order);
 
     private void RequestUnlock(Unlock kind)
     {
         if (!_playing || CurrentLevel.IsTutorial || _guidedItem != null || _settings.IsOpen) return;
-        if (kind == Unlock.Order && _orders.Preview == null) return;
+        if (kind == Unlock.Order && (_orders.Preview == null || HasPendingReplacement)) return;
         var next = _unlocks.Grant(kind, _roundPickups.Count);
         if (next == _unlocks) return;
         int price = RoundUnlocks.Price(kind);
@@ -713,6 +724,7 @@ public partial class StudyRound : Node
         OrderCelebration celebration = _celebrations[slot].Dequeue();
         _activeFeedback--;
         DisplayOrder(slot, celebration.Replacement);
+        RefreshOffers();
         foreach (Action start in celebration.FollowUps) start();
         if (celebration.FollowUps.Count > 0) RenderTray(animateMoves: true);
         ShowPendingResult();
