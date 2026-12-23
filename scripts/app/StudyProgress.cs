@@ -3,7 +3,7 @@ using TidyRoom.World;
 
 namespace TidyRoom.App;
 
-internal sealed record RoundCheckpoint(int LevelIndex, string[] Pickups, RoomTheme Theme);
+internal sealed record RoundCheckpoint(int LevelIndex, string[] Pickups, RoomTheme Theme, RoundUnlocks Unlocks);
 
 internal sealed class StudyProgress
 {
@@ -12,7 +12,7 @@ internal sealed class StudyProgress
     private const string TutorialSection = "tutorial";
     private const string PlayerSection = "player";
     private const string RoundSection = "round";
-    private const int RoundVersion = 3;
+    private const int RoundVersion = 4;
     public const int TutorialReward = 1000;
     public const int LevelReward = 50;
 
@@ -53,7 +53,7 @@ internal sealed class StudyProgress
         int theme = version == 1 ? (int)RoomTheme.Study : config.GetValue(RoundSection, "theme", -1).AsInt32();
         Variant pickups = config.GetValue(RoundSection, "pickups", Variant.From(Array.Empty<string>()));
         if (progress.TutorialCompleted && roundLevel >= 1 && roundLevel <= progress.LevelIndex &&
-            version is 1 or 2 or RoundVersion && Enum.IsDefined(typeof(RoomTheme), theme) &&
+            version is 1 or 2 or 3 or RoundVersion && Enum.IsDefined(typeof(RoomTheme), theme) &&
             pickups.VariantType == Variant.Type.PackedStringArray)
         {
             string[] history = pickups.AsStringArray();
@@ -61,9 +61,17 @@ internal sealed class StudyProgress
             {
                 MigrateBedroomPicks(history);
             }
-            if (history.Length > 0)
+            RoundUnlocks unlocks = default;
+            if (version >= 4)
             {
-                progress.Checkpoint = new RoundCheckpoint(roundLevel, history, (RoomTheme)theme);
+                int at = config.GetValue(RoundSection, "order_at", -1).AsInt32();
+                unlocks = new RoundUnlocks(at >= 0 && at <= history.Length ? at : null,
+                    config.GetValue(RoundSection, "coin_tray", false).AsBool(),
+                    config.GetValue(RoundSection, "ad_tray", false).AsBool());
+            }
+            if (history.Length > 0 || unlocks != default)
+            {
+                progress.Checkpoint = new RoundCheckpoint(roundLevel, history, (RoomTheme)theme, unlocks);
             }
         }
 
@@ -116,6 +124,9 @@ internal sealed class StudyProgress
             config.SetValue(RoundSection, "level_index", round.LevelIndex);
             config.SetValue(RoundSection, "theme", (int)round.Theme);
             config.SetValue(RoundSection, "pickups", round.Pickups);
+            config.SetValue(RoundSection, "order_at", round.Unlocks.OrderAt ?? -1);
+            config.SetValue(RoundSection, "coin_tray", round.Unlocks.CoinTray);
+            config.SetValue(RoundSection, "ad_tray", round.Unlocks.AdTray);
         }
 
         string temporary = SavePath + ".tmp";

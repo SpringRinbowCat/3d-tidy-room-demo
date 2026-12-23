@@ -1,3 +1,4 @@
+using TidyRoom.App;
 using DTidyRoom.Items;
 using DTidyRoom.Tray;
 using Godot;
@@ -5,21 +6,30 @@ using Godot;
 namespace DTidyRoom.Presentation;
 
 /// <summary>
-/// Renders five ordered tray slots and their feedback.
+/// Renders ordered tray slots and their feedback.
 /// </summary>
 public partial class TrayPanel : CanvasLayer
 {
-    private const float SlotSize = 64.0f;
+    private const float SlotSize = 72.0f;
     private const float PanelVerticalPadding = 11.0f;
     private const float BottomMargin = 22.0f;
 
     private static readonly Color Paper = new("f7f3e9");
     private static readonly Color Border = new("e7dece");
 
-    private readonly PanelContainer[] _slotPanels = new PanelContainer[TrayInventory.DefaultCapacity];
-    private readonly TextureRect[] _slotImages = new TextureRect[TrayInventory.DefaultCapacity];
-    private readonly string?[] _renderedIds = new string?[TrayInventory.DefaultCapacity];
-    private readonly Tween?[] _shifts = new Tween?[TrayInventory.DefaultCapacity];
+    private const int Gap = 10;
+    private const double ShiftTime = 0.20;
+
+    private sealed class SlotView(PanelContainer panel, TextureRect image)
+    {
+        public PanelContainer Panel { get; } = panel;
+        public TextureRect Image { get; } = image;
+        public string? ItemId;
+        public Tween? Shift;
+    }
+
+    private readonly List<SlotView> _slots = [];
+    private HBoxContainer _strip = null!;
 
     private ItemImageCatalog? _itemImageCatalog;
     private PanelContainer? _panel;
@@ -50,7 +60,7 @@ public partial class TrayPanel : CanvasLayer
     }
 
     /// <summary>
-    /// Draws a stable five-slot snapshot and the corresponding full-state feedback.
+    /// Draws a stable snapshot and the corresponding full-state feedback.
     /// </summary>
     /// <param name="slots">The current tray contents in display order.</param>
     /// <param name="animateMoves">Whether existing items slide into their new slots.</param>
@@ -58,57 +68,59 @@ public partial class TrayPanel : CanvasLayer
     public void Render(IReadOnlyList<TrayItem?> slots, bool animateMoves = false, int? occupied = null)
     {
         ArgumentNullException.ThrowIfNull(slots);
-        if (slots.Count != TrayInventory.DefaultCapacity)
+        if (slots.Count is < TrayInventory.DefaultCapacity or > TrayInventory.MaxCapacity)
         {
-            throw new ArgumentException("The tray panel requires exactly five slots.", nameof(slots));
+            throw new ArgumentException("Invalid tray capacity.", nameof(slots));
         }
 
-        var previousCenters = new Dictionary<string, Vector2>(_slotImages.Length);
+        var previousCenters = new Dictionary<string, Vector2>(_slots.Count);
         if (animateMoves)
         {
-            for (int slot = 0; slot < _renderedIds.Length; slot++)
+            for (int slot = 0; slot < _slots.Count; slot++)
             {
-                if (_renderedIds[slot] is { } id)
+                if (_slots[slot].ItemId is { } id)
                 {
-                    previousCenters[id] = _slotImages[slot].GetGlobalRect().GetCenter();
+                    previousCenters[id] = _slots[slot].Image.GetGlobalRect().GetCenter();
                 }
             }
         }
 
         int occupiedCount = occupied ?? slots.Count(item => item != null);
         int remaining = slots.Count - occupiedCount;
-        for (int slotIndex = 0; slotIndex < _slotPanels.Length; slotIndex++)
+        for (int slotIndex = 0; slotIndex < _slots.Count; slotIndex++)
         {
-            TrayItem? item = slots[slotIndex];
-            TextureRect image = _slotImages[slotIndex];
-            if (!animateMoves || _renderedIds[slotIndex] != item?.ItemId)
+            bool active = slotIndex < slots.Count;
+            _slots[slotIndex].Panel.Visible = active;
+            TrayItem? item = active ? slots[slotIndex] : null;
+            TextureRect image = _slots[slotIndex].Image;
+            if (!animateMoves || _slots[slotIndex].ItemId != item?.ItemId)
             {
-                _shifts[slotIndex]?.Kill();
-                _shifts[slotIndex] = null;
+                _slots[slotIndex].Shift?.Kill();
+                _slots[slotIndex].Shift = null;
                 image.Position = Vector2.Zero;
                 if (item is not null && previousCenters.TryGetValue(item.ItemId, out Vector2 previous))
                 {
                     image.Position = previous - image.GetGlobalRect().GetCenter();
                     Tween shift = image.CreateTween();
-                    shift.TweenProperty(image, "position", Vector2.Zero, 0.20)
+                    shift.TweenProperty(image, "position", Vector2.Zero, ShiftTime)
                         .SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.Out);
-                    _shifts[slotIndex] = shift;
+                    _slots[slotIndex].Shift = shift;
                 }
             }
 
-            _renderedIds[slotIndex] = item?.ItemId;
+            _slots[slotIndex].ItemId = item?.ItemId;
             if (item is not null)
             {
-                _slotImages[slotIndex].Texture = GetItemImageCatalog().GetImage(item.CategoryId);
-                _slotImages[slotIndex].TooltipText = item.DisplayName;
-                _slotImages[slotIndex].Visible = true;
-                _slotPanels[slotIndex].AddThemeStyleboxOverride("panel", CreateSlotStyle(Paper));
+                _slots[slotIndex].Image.Texture = GetItemImageCatalog().GetImage(item.CategoryId);
+                _slots[slotIndex].Image.TooltipText = item.DisplayName;
+                _slots[slotIndex].Image.Visible = true;
+                _slots[slotIndex].Panel.AddThemeStyleboxOverride("panel", CreateSlotStyle(Paper));
             }
             else
             {
-                _slotImages[slotIndex].Texture = null;
-                _slotImages[slotIndex].TooltipText = string.Empty;
-                _slotImages[slotIndex].Visible = false;
+                _slots[slotIndex].Image.Texture = null;
+                _slots[slotIndex].Image.TooltipText = string.Empty;
+                _slots[slotIndex].Image.Visible = false;
                 var style = CreateSlotStyle(new Color("fbfaf5"));
                 if (remaining is 1 or 2)
                 {
@@ -116,12 +128,12 @@ public partial class TrayPanel : CanvasLayer
                     style.BorderColor = new Color(remaining == 1 ? "d36345" : "dda651");
                     style.SetBorderWidthAll(2);
                 }
-                _slotPanels[slotIndex].AddThemeStyleboxOverride("panel", style);
+                _slots[slotIndex].Panel.AddThemeStyleboxOverride("panel", style);
             }
         }
 
         PanelContainer panel = _panel ?? throw new InvalidOperationException("The tray panel has not been created.");
-        panel.AddThemeStyleboxOverride("panel", CreatePanelStyle(occupiedCount == TrayInventory.DefaultCapacity));
+        panel.AddThemeStyleboxOverride("panel", CreatePanelStyle(remaining == 0));
         ShowWarning(remaining == 1);
     }
 
@@ -138,14 +150,14 @@ public partial class TrayPanel : CanvasLayer
             .SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
     }
 
-    public Vector2 GetSlotCenter(int slotIndex) => _slotPanels[slotIndex].GetGlobalRect().GetCenter();
+    public Vector2 GetSlotCenter(int slotIndex) => _slots[slotIndex].Panel.GetGlobalRect().GetCenter();
 
-    public bool IsShifting => _shifts.Any(shift => shift?.IsRunning() == true);
+    public bool IsShifting => _slots.Any(slot => slot.Shift?.IsRunning() == true);
 
     public Vector2 GetItemCenter(string itemId, int fallbackSlot)
     {
-        int slot = Array.IndexOf(_renderedIds, itemId);
-        return slot >= 0 ? _slotImages[slot].GetGlobalRect().GetCenter() : GetSlotCenter(fallbackSlot);
+        int slot = _slots.FindIndex(view => view.ItemId == itemId);
+        return slot >= 0 ? _slots[slot].Image.GetGlobalRect().GetCenter() : GetSlotCenter(fallbackSlot);
     }
 
     /// <summary>
@@ -155,10 +167,10 @@ public partial class TrayPanel : CanvasLayer
     public void PlayStoredFeedback(int slotIndex)
     {
         ValidateSlotIndex(slotIndex);
-        PanelContainer slot = _slotPanels[slotIndex];
+        PanelContainer slot = _slots[slotIndex].Panel;
         slot.PivotOffset = slot.Size / 2.0f;
         slot.Scale = new Vector2(0.88f, 0.88f);
-        var tween = CreateTween();
+        var tween = slot.CreateTween();
         tween.TweenProperty(slot, "scale", Vector2.One, 0.18)
             .SetTrans(Tween.TransitionType.Back)
             .SetEase(Tween.EaseType.Out);
@@ -182,10 +194,24 @@ public partial class TrayPanel : CanvasLayer
     public void PlayMatchedFeedback(int slotIndex)
     {
         ValidateSlotIndex(slotIndex);
-        PanelContainer slot = _slotPanels[slotIndex];
+        PanelContainer slot = _slots[slotIndex].Panel;
         slot.Modulate = new Color("bed2c0");
-        var tween = CreateTween();
+        var tween = slot.CreateTween();
         tween.TweenProperty(slot, "modulate", Colors.White, 0.32);
+    }
+
+    private UnlockButton _coinButton = null!;
+    private UnlockButton _adButton = null!;
+    internal event Action<Unlock>? UnlockRequested;
+    internal Control Slot(int index) => _slots[index].Panel;
+
+    internal void ShowOffers(RoundUnlocks unlocked, long coins, bool tutorial, bool blocked)
+    {
+        // HBox lays out all usable squares first, regardless of purchase order.
+        _coinButton.Visible = !tutorial && !unlocked.CoinTray;
+        _adButton.Visible = !tutorial && !unlocked.AdTray;
+        _coinButton.Refresh(coins, blocked);
+        _adButton.Refresh(coins, blocked);
     }
 
     private void BuildPanel()
@@ -203,7 +229,7 @@ public partial class TrayPanel : CanvasLayer
         _warning = new Label
         {
             Name = "LastSlotWarning",
-            Text = "只剩一格，放满就会失败",
+            Text = "暂存区只剩一格",
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center,
             MouseFilter = Control.MouseFilterEnum.Ignore,
@@ -236,36 +262,45 @@ public partial class TrayPanel : CanvasLayer
             Name = "TraySlots",
             MouseFilter = Control.MouseFilterEnum.Ignore
         };
-        slots.AddThemeConstantOverride("separation", 8);
-        panel.AddChild(slots);
+        slots.AddThemeConstantOverride("separation", Gap);
+        _strip = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
+        _strip.AddThemeConstantOverride("separation", 0);
+        panel.AddChild(_strip);
+        _strip.AddChild(slots);
+        for (int i = 0; i < TrayInventory.MaxCapacity; i++)
+            _slots.Add(CreateSlot(slots, i));
 
-        for (int slotIndex = 0; slotIndex < _slotPanels.Length; slotIndex++)
+        _coinButton = UnlockButton.Create(Unlock.CoinTray, () => UnlockRequested?.Invoke(Unlock.CoinTray));
+        _adButton = UnlockButton.Create(Unlock.AdTray, () => UnlockRequested?.Invoke(Unlock.AdTray));
+        slots.AddChild(_coinButton);
+        slots.AddChild(_adButton);
+    }
+
+    private static SlotView CreateSlot(Control parent, int slotIndex)
+    {
+        var slotPanel = new PanelContainer
         {
-            var slotPanel = new PanelContainer
-            {
-                Name = $"TraySlot{slotIndex + 1}",
-                CustomMinimumSize = new Vector2(SlotSize, SlotSize),
-                MouseFilter = Control.MouseFilterEnum.Ignore
-            };
-            slotPanel.AddThemeStyleboxOverride("panel", CreateSlotStyle(new Color("fbfaf5")));
-            slots.AddChild(slotPanel);
-            _slotPanels[slotIndex] = slotPanel;
+            Name = $"TraySlot{slotIndex + 1}",
+            CustomMinimumSize = new Vector2(SlotSize, SlotSize),
+            MouseFilter = Control.MouseFilterEnum.Ignore
+        };
+        slotPanel.AddThemeStyleboxOverride("panel", CreateSlotStyle(new Color("fbfaf5")));
+        parent.AddChild(slotPanel);
 
-            var imageArea = new Control { MouseFilter = Control.MouseFilterEnum.Ignore };
-            slotPanel.AddChild(imageArea);
-            var slotImage = new TextureRect
-            {
-                Name = $"SlotImage{slotIndex + 1}",
-                ZIndex = 1,
-                TextureFilter = Control.TextureFilterEnum.LinearWithMipmaps,
-                ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-                StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
-                MouseFilter = Control.MouseFilterEnum.Ignore
-            };
-            imageArea.AddChild(slotImage);
-            slotImage.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
-            _slotImages[slotIndex] = slotImage;
-        }
+        var imageArea = new Control { MouseFilter = Control.MouseFilterEnum.Ignore };
+        slotPanel.AddChild(imageArea);
+        var slotImage = new TextureRect
+        {
+            Name = $"SlotImage{slotIndex + 1}",
+            ZIndex = 1,
+            TextureFilter = Control.TextureFilterEnum.LinearWithMipmaps,
+            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+            StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
+            MouseFilter = Control.MouseFilterEnum.Ignore
+        };
+        imageArea.AddChild(slotImage);
+        slotImage.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        return new SlotView(slotPanel, slotImage);
     }
 
     private static StyleBoxFlat CreatePanelStyle(bool isFull = false)
@@ -289,7 +324,7 @@ public partial class TrayPanel : CanvasLayer
 
     private void ValidateSlotIndex(int slotIndex)
     {
-        if (slotIndex < 0 || slotIndex >= _slotPanels.Length)
+        if (slotIndex < 0 || slotIndex >= _slots.Count)
         {
             throw new ArgumentOutOfRangeException(nameof(slotIndex));
         }
@@ -307,7 +342,7 @@ public partial class TrayPanel : CanvasLayer
             ContentMarginBottom = 8.0f
         };
         style.SetBorderWidthAll(1);
-        style.SetCornerRadiusAll(10);
+        style.SetCornerRadiusAll(16);
         return style;
     }
 

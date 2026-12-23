@@ -15,17 +15,18 @@ public partial class StudyRound : Node
     private const float SpotlightPadding = 10.0f;
     private const float HomeZoom = 0.85f;
 
+    private TrayInventory _tray = new();
+    private RoundUnlocks _unlocks;
     private readonly IRewardedAds _ads = new DemoRewardedAds();
-    private readonly TrayInventory _tray = new();
     private readonly Queue<string> _pendingPicks = new();
     private string? _pressedId;
     private readonly List<string> _roundPickups = [];
     private readonly List<OrderDelivery> _deliveries = [];
     private readonly List<TrayItem> _trayPresentation = [];
     private readonly Dictionary<TrayItem, Vector2> _pendingTrayArrivals = [];
-    private readonly Queue<OrderCelebration>[] _celebrations = Enumerable.Range(0, OrderQueue.SlotCount)
+    private readonly Queue<OrderCelebration>[] _celebrations = Enumerable.Range(0, OrderQueue.MaxSlots)
         .Select(_ => new Queue<OrderCelebration>()).ToArray();
-    private readonly OrderProgress?[] _displayedOrders = new OrderProgress?[OrderQueue.SlotCount];
+    private readonly OrderProgress?[] _displayedOrders = new OrderProgress?[OrderQueue.MaxSlots];
 
     private readonly record struct OrderDelivery(int Slot, Vector2 From, OrderProgress Order, OrderProgress? Replacement, TrayItem? TrayItem)
     {
@@ -54,10 +55,10 @@ public partial class StudyRound : Node
     private Tween? _homeZoom;
     private int _levelIndex;
     private int _tutorialStepIndex;
+    private IReadOnlyList<StudyLevel.TutorialStep> _activeGuide = [];
     private RoomItem? _guidedItem;
     private Marker3D? _tutorialFocus;
     private bool _playing;
-    private IReadOnlyList<StudyLevel.TutorialStep> _activeGuide = [];
     private int _activeFeedback;
     private int _trayFlights;
     private Action? _pendingResult;
@@ -82,6 +83,8 @@ public partial class StudyRound : Node
         _playingCameraSize = _cameraControls.ViewSize;
         _progress = StudyProgress.Load();
 
+        _orderPanel.UnlockRequested += RequestOrder;
+        _trayPanel.UnlockRequested += RequestUnlock;
         _home.PlayRequested += StartFromHome;
         _settings.ExitLevelRequested += ShowHome;
         if (_progress.TutorialCompleted)
@@ -103,6 +106,8 @@ public partial class StudyRound : Node
         if (_home is not null)
         {
             GetViewport().SizeChanged -= _cameraControls.ResizeViewport;
+            _orderPanel.UnlockRequested -= RequestOrder;
+            _trayPanel.UnlockRequested -= RequestUnlock;
             _home.PlayRequested -= StartFromHome;
             _settings.ExitLevelRequested -= ShowHome;
         }
@@ -325,6 +330,8 @@ public partial class StudyRound : Node
         if (checkpoint is not null)
         {
             _room.ShowItems(CurrentLevel.Orders);
+            _unlocks = checkpoint.Unlocks;
+            _tray = new TrayInventory(_unlocks.Capacity);
             if (RestoreRound(checkpoint.Pickups))
             {
                 BeginPicking();
@@ -364,8 +371,15 @@ public partial class StudyRound : Node
             return false;
         }
 
-        foreach (string id in pickups)
+        for (int index = 0; index <= pickups.Length; index++)
         {
+            if (_unlocks.OrderAt == index)
+            {
+                if (!_orders.TryExpand()) return false;
+                DrainMatchingTrayItems(animate: false);
+            }
+            if (index == pickups.Length) break;
+            string id = pickups[index];
             if (_room.FindItem(id) is not { } item || !TryCollect(item, animate: false) || _tray.IsFull || _orders.IsComplete)
             {
                 return false;
@@ -387,7 +401,8 @@ public partial class StudyRound : Node
         CurrentLevel = level;
         _tutorialStepIndex = 0;
         _roundPickups.Clear();
-        _tray.Clear();
+        _unlocks = default;
+        _tray = new TrayInventory();
         ClearCollectionFeedback();
         _orders = new OrderQueue(CurrentLevel.Orders);
     }
@@ -404,7 +419,7 @@ public partial class StudyRound : Node
     private void BeginPicking()
     {
         _trayPresentation.AddRange(_tray.GetSnapshot().OfType<TrayItem>());
-        for (int slot = 0; slot < OrderQueue.SlotCount; slot++)
+        for (int slot = 0; slot < OrderQueue.MaxSlots; slot++)
             DisplayOrder(slot, _orders.GetOrder(slot));
         _activeGuide = CurrentLevel.OpeningGuide(_levelIndex, _progress.HiddenItemGuideCompleted, _roundPickups);
         if (_activeGuide.Count > 0) ShowTutorialStep();
@@ -413,6 +428,7 @@ public partial class StudyRound : Node
         _trayPanel.Show();
         _settings.SetBalance(_progress.Coins);
         _settings.ShowInLevel(CurrentLevel.IsTutorial);
+        RefreshOffers();
         _playing = true;
     }
 
@@ -462,8 +478,9 @@ public partial class StudyRound : Node
         else if (!CurrentLevel.IsTutorial)
         {
             _roundPickups.Add(target.Item.ItemId);
-            _progress.Checkpoint = new RoundCheckpoint(_levelIndex, _roundPickups.ToArray(), CurrentLevel.Theme);
+            _progress.Checkpoint = Checkpoint(_unlocks);
             _progress.Save();
+            RefreshOffers();
         }
 
         foreach (OrderDelivery delivery in _deliveries)
@@ -473,6 +490,79 @@ public partial class StudyRound : Node
 
         RenderTray(animateMoves: true);
         ShowPendingResult();
+    }
+
+    private RoundCheckpoint Checkpoint(RoundUnlocks unlocks) =>
+
+        new(_levelIndex, _roundPickups.ToArray(), CurrentLevel.Theme, unlocks);
+
+    private void RefreshOffers()
+    {
+        bool guided = _guidedItem != null;
+        _orderPanel.Preview(CurrentLevel.IsTutorial ? null : _orders.Preview, _itemImages, _progress.Coins, guided);
+        _trayPanel.ShowOffers(_unlocks, _progress.Coins, CurrentLevel.IsTutorial, guided);
+    }
+
+    private void RequestOrder() => RequestUnlock(Unlock.Order);
+
+    private void RequestUnlock(Unlock kind)
+    {
+        if (!_playing || CurrentLevel.IsTutorial || _guidedItem != null || _settings.IsOpen) return;
+        if (kind == Unlock.Order && _orders.Preview == null) return;
+        var next = _unlocks.Grant(kind, _roundPickups.Count);
+        if (next == _unlocks) return;
+        int price = RoundUnlocks.Price(kind);
+        bool insufficient = _progress.Coins < price;
+        _pendingPicks.Clear();
+        _cameraControls.CancelGesture();
+        _settings.ConfirmUnlock(kind, insufficient, () =>
+        {
+            if (!_playing || next == _unlocks) return;
+            bool ad = insufficient || kind == Unlock.AdTray;
+            if (ad && !_ads.Watch(kind)) return;
+            int cost = ad ? 0 : price;
+            var previous = _progress.Checkpoint;
+            _progress.Coins -= cost;
+            _progress.Checkpoint = Checkpoint(next);
+            if (!_progress.Save())
+            {
+                _progress.Coins += cost;
+                _progress.Checkpoint = previous;
+                _audio.Play(StudySound.Blocked);
+                return;
+            }
+
+            _unlocks = next;
+            _settings.SetBalance(_progress.Coins);
+            _deliveries.Clear();
+            if (kind == Unlock.Order)
+            {
+                _orders.TryExpand();
+                const int slot = OrderQueue.DefaultSlots;
+                var opening = new OrderCelebration(_orders.GetOrder(slot));
+                DisplayOrder(slot, opening.Replacement);
+                // Queue matches behind the real unlock effect, just like a card replacement.
+                _celebrations[slot].Enqueue(opening);
+                _activeFeedback++;
+                CoinEffects.UnlockSlot(_orderPanel.ExtraSlot, () =>
+                {
+                    if (_celebrations[slot].TryPeek(out var current) && current == opening)
+                        CompleteCelebration(slot);
+                });
+                DrainMatchingTrayItems(animate: true);
+            }
+            else
+            {
+                _tray.Expand();
+            }
+
+            RefreshOffers();
+            foreach (OrderDelivery delivery in _deliveries) PresentDelivery(delivery);
+            RenderTray(animateMoves: true);
+            if (kind != Unlock.Order)
+                CoinEffects.UnlockSlot(_trayPanel.Slot(_tray.Capacity - 1));
+            _audio.Play(StudySound.Delivered);
+        });
     }
 
     private void PresentDelivery(OrderDelivery delivery)
@@ -546,25 +636,18 @@ public partial class StudyRound : Node
 
     private void PlayCelebration(int slot)
     {
-        Queue<OrderCelebration> queue = _celebrations[slot];
         _audio.Play(StudySound.OrderCompleted);
-        _orderPanel.CelebrateOrder(slot, () =>
-        {
-            OrderCelebration celebration = queue.Dequeue();
-            _activeFeedback--;
-            DisplayOrder(slot, celebration.Replacement);
-            foreach (Action start in celebration.FollowUps)
-            {
-                start();
-            }
+        _orderPanel.CelebrateOrder(slot, () => CompleteCelebration(slot));
+    }
 
-            if (celebration.FollowUps.Count > 0)
-            {
-                RenderTray(animateMoves: true);
-            }
-
-            ShowPendingResult();
-        });
+    private void CompleteCelebration(int slot)
+    {
+        OrderCelebration celebration = _celebrations[slot].Dequeue();
+        _activeFeedback--;
+        DisplayOrder(slot, celebration.Replacement);
+        foreach (Action start in celebration.FollowUps) start();
+        if (celebration.FollowUps.Count > 0) RenderTray(animateMoves: true);
+        ShowPendingResult();
     }
 
     private void FlyPickup(Texture2D texture, Vector2 from, Func<Vector2> destination, bool usesTray,
@@ -784,7 +867,8 @@ public partial class StudyRound : Node
         {
             slots[slot] = _trayPresentation[slot];
         }
-        _trayPanel.Render(slots, animateMoves, _tray.Count);
+        int remaining = _tray.Capacity - _tray.Count;
+        _trayPanel.Render(slots, animateMoves, slots.Length - remaining);
         for (int slot = 0; slot < visible; slot++)
         {
             TrayItem item = _trayPresentation[slot];

@@ -55,6 +55,7 @@ public partial class LevelChecks : Node
             CheckHiddenItemGuide(room, camera);
             CheckContacts(room, camera);
             CheckBedroomHistory(room);
+            CheckUnlocks();
             GD.Print("Level checks passed");
             GetTree().Quit();
         }
@@ -62,6 +63,42 @@ public partial class LevelChecks : Node
         {
             GD.PushError(error.ToString());
             GetTree().Quit(1);
+        }
+    }
+
+    private static void CheckUnlocks()
+    {
+        var orders = new OrderQueue(StudyLevel.ForNumber(1).Orders);
+        var tray = new TrayInventory();
+        var box = new TrayItem("box", "archive_box", "档案盒");
+        tray.TryStore(box, out _);
+        if (orders.Preview?.CategoryId != box.CategoryId || orders.FindSlot(box.CategoryId) >= 0 ||
+            tray.TryRemoveFirstOrderMatch(orders.GetRemainingByCategory()) != null)
+            throw new Exception("An order preview accepted a pickup");
+
+        if (!orders.TryExpand() || orders.TryExpand() || orders.Preview != null ||
+            orders.FindSlot(box.CategoryId) != 2 ||
+            tray.TryRemoveFirstOrderMatch(orders.GetRemainingByCategory())?.Item != box)
+            throw new Exception("The third order did not open exactly once and accept its tray match");
+        for (int i = 0; i < 4; i++) orders.Deliver(2);
+        if (orders.GetOrder(2)?.CategoryId != "mug") throw new Exception("Third order did not advance");
+
+        foreach (bool adFirst in new[] { true, false })
+        {
+            tray = new TrayInventory();
+            RoundUnlocks state = default;
+            for (int i = 0; i < 4; i++) tray.TryStore(new TrayItem($"pen{i}", "pen", "钢笔"), out _);
+            foreach (Unlock kind in adFirst ? new[] { Unlock.AdTray, Unlock.CoinTray } : new[] { Unlock.CoinTray, Unlock.AdTray })
+            {
+                state = state.Grant(kind, tray.Count);
+                tray.Expand();
+                tray.TryStore(new TrayItem($"pen{tray.Count}", "pen", "钢笔"), out _);
+                if (tray.Capacity != state.Capacity || tray.IsFull || state.Grant(kind, tray.Count) != state)
+                    throw new Exception("Incorrect tray expansion");
+            }
+            tray.TryStore(box, out _);
+            if (!tray.IsFull || tray.Count != 7 || tray.GetSnapshot()[0]?.ItemId != "pen0")
+                throw new Exception("Expanded tray lost items or failed at the wrong capacity");
         }
     }
 

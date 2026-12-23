@@ -18,6 +18,8 @@ public partial class SettingsPanel : CanvasLayer
     private CoinLabel _balance = null!;
     private PanelContainer _rewardPill = null!;
     private CoinLabel _reward = null!;
+    private Button _dismiss = null!;
+    private HBoxContainer _payment = null!;
     private Control? _coins;
     private long _total;
     private Button _gear = null!;
@@ -107,6 +109,20 @@ public partial class SettingsPanel : CanvasLayer
         _wallet.Show();
     }
 
+    internal void ConfirmUnlock(Unlock kind, bool insufficient, Action confirm)
+    {
+        bool ad = insufficient || kind == Unlock.AdTray;
+        string title = insufficient ? "金币不足" : kind == Unlock.Order ? "解锁新的订单栏" : "解锁新的暂存格";
+        ShowChoice(title, "", "", insufficient ? null : "取消", yes =>
+        {
+            if (yes) confirm();
+        }, hideFocus: true);
+        _dismiss.Visible = insufficient;
+        _primaryChoice.AccessibilityName = ad ? "观看广告解锁" : $"花费 {RoundUnlocks.Price(kind)} 金币确认解锁";
+        _primaryChoice.SizeFlagsStretchRatio = 2;
+        ShowPayment(ad, ad ? "观看广告解锁" : "确认解锁", RoundUnlocks.Price(kind));
+    }
+
     private static TextureRect VideoIcon() => new()
     {
         CustomMinimumSize = new Vector2(30, 30),
@@ -115,6 +131,24 @@ public partial class SettingsPanel : CanvasLayer
         StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
         MouseFilter = Control.MouseFilterEnum.Ignore
     };
+
+    private void ShowPayment(bool ad, string text, int price)
+    {
+        _payment.Show();
+        if (ad)
+        {
+            _payment.AddChild(VideoIcon());
+        }
+        else
+        {
+            var cost = CoinLabel.Create(20, 34, "fff3be");
+            cost.SetValue(price);
+            _payment.AddChild(cost);
+        }
+        var caption = CreateLabel(text, 20, new Color("fffdf3"));
+        caption.MouseFilter = Control.MouseFilterEnum.Ignore;
+        _payment.AddChild(caption);
+    }
 
     public void ShowOnHome()
     {
@@ -459,12 +493,32 @@ public partial class SettingsPanel : CanvasLayer
                 style.ShadowOffset = Vector2.Down * (state.Contains("pressed") ? 1 : 4);
             }
         }
+        _payment = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center, MouseFilter = Control.MouseFilterEnum.Ignore };
+        _payment.AddThemeConstantOverride("separation", 10);
+        _primaryChoice.AddChild(_payment);
+        _payment.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        var corner = new Control { MouseFilter = Control.MouseFilterEnum.Ignore };
+        _choiceDialog.AddChild(corner);
+        _dismiss = MakeButton("×", "DismissOffer", new Color("f6ebd6"), new Color("e4d4b8"), new Color("72593d"));
+        _dismiss.Pressed += () => Choose(false);
+        _dismiss.CustomMinimumSize = new Vector2(38, 38);
+        _dismiss.AddThemeFontSizeOverride("font_size", 25);
+        corner.AddChild(_dismiss);
+        _dismiss.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.TopRight);
+        _dismiss.Position += new Vector2(16, -14);
     }
 
     private void ShowChoice(string title, string message, string primary, string? secondary, Action<bool> onChoice, bool hideFocus)
     {
         _rewardPill.Hide();
         _doubleReward.Hide();
+        _dismiss.Hide();
+        _payment.Hide();
+        foreach (Node child in _payment.GetChildren())
+        {
+            _payment.RemoveChild(child);
+            child.QueueFree();
+        }
         _primaryChoice.AccessibilityName = primary;
         _primaryChoice.SizeFlagsStretchRatio = 1;
         _choiceTitle.Text = title;

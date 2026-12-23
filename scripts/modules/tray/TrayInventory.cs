@@ -12,7 +12,9 @@ public sealed class TrayInventory
     /// </summary>
     public const int DefaultCapacity = 5;
 
-    private readonly TrayItem?[] _slots;
+    public const int MaxCapacity = DefaultCapacity + 2;
+
+    private TrayItem?[] _slots;
 
     /// <summary>
     /// Creates an empty tray with a validated positive capacity.
@@ -22,14 +24,19 @@ public sealed class TrayInventory
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(capacity);
 
-        Capacity = capacity;
         _slots = new TrayItem?[capacity];
     }
 
     /// <summary>
-    /// Gets the fixed number of tray slots.
+    /// Gets the current number of tray slots.
     /// </summary>
-    public int Capacity { get; }
+    public int Capacity => _slots.Length;
+
+    public void Expand()
+    {
+        if (Capacity >= MaxCapacity) throw new InvalidOperationException("No more tray slots.");
+        Array.Resize(ref _slots, Capacity + 1);
+    }
 
     /// <summary>
     /// Gets the number of currently occupied slots.

@@ -3,19 +3,30 @@ namespace DTidyRoom.Orders;
 public sealed record OrderProgress(string CategoryId, string DisplayName, int Quantity, int Collected = 0);
 
 /// <summary>
-/// Tracks two open orders and replaces each completed order with the next request.
+/// Starts with two open orders and replaces each completed order with the next request.
 /// </summary>
 public sealed class OrderQueue
 {
-    public const int SlotCount = 2;
+    public const int DefaultSlots = 2;
+    public const int MaxSlots = 3;
+    public bool Expanded { get; private set; }
+    public OrderProgress? Preview => !Expanded && _waiting.TryPeek(out var next) ? next : null;
 
-    private readonly OrderProgress?[] _active = new OrderProgress?[SlotCount];
+    public bool TryExpand()
+    {
+        if (Expanded || !_waiting.TryDequeue(out var next)) return false;
+        _active[DefaultSlots] = next;
+        Expanded = true;
+        return true;
+    }
+
+    private readonly OrderProgress?[] _active = new OrderProgress?[MaxSlots];
     private readonly Queue<OrderProgress> _waiting;
 
     public OrderQueue(IEnumerable<OrderProgress> orders)
     {
         _waiting = new Queue<OrderProgress>(orders);
-        for (int slot = 0; slot < SlotCount; slot++)
+        for (int slot = 0; slot < DefaultSlots; slot++)
         {
             _active[slot] = TakeNextOrder();
         }

@@ -1,3 +1,4 @@
+using TidyRoom.App;
 using DTidyRoom.Items;
 using Godot;
 
@@ -8,23 +9,36 @@ namespace DTidyRoom.Orders;
 /// </summary>
 public partial class OrderPanel : CanvasLayer
 {
-    private const float CardHeight = 76.0f;
+    private const float CardHeight = 84.0f;
     private const float TopMargin = 22.0f;
 
     private static readonly Color Ink = new("24373b");
     private static readonly Color Progress = new("47655b");
     private static readonly Color Paper = new("fffdf7");
 
-    private readonly PanelContainer[] _cards = new PanelContainer[OrderQueue.SlotCount];
-    private readonly Tween?[] _pulses = new Tween?[OrderQueue.SlotCount];
-    private readonly TextureRect[] _icons = new TextureRect[OrderQueue.SlotCount];
-    private readonly Label[] _names = new Label[OrderQueue.SlotCount];
-    private readonly Label[] _counts = new Label[OrderQueue.SlotCount];
+    private readonly PanelContainer[] _cards = new PanelContainer[OrderQueue.MaxSlots];
+    private readonly Tween?[] _pulses = new Tween?[OrderQueue.MaxSlots];
+    private readonly TextureRect[] _icons = new TextureRect[OrderQueue.MaxSlots];
+    private readonly Label[] _names = new Label[OrderQueue.MaxSlots];
+    private readonly Label[] _counts = new Label[OrderQueue.MaxSlots];
     private readonly Control _flights = new() { Name = "PickupFlights", MouseFilter = Control.MouseFilterEnum.Ignore };
     private ColorRect _spotlight = null!;
     private ShaderMaterial _spotlightMaterial = null!;
     private CenterContainer _hintRoot = null!;
     private Label _hint = null!;
+
+    private UnlockButton _preview = null!;
+    internal event Action? UnlockRequested;
+
+    internal void Preview(OrderProgress? next, ItemImageCatalog images, long coins, bool blocked)
+    {
+        bool locked = next != null;
+        _cards[^1].GetParent<Control>().Visible = !locked && _cards[^1].Visible;
+        _preview.Visible = locked;
+        _preview.Refresh(coins, blocked, next == null ? null : images.GetImage(next.CategoryId));
+    }
+
+    internal Control ExtraSlot => _cards[^1];
 
     public override void _Ready()
     {
@@ -39,11 +53,13 @@ public partial class OrderPanel : CanvasLayer
         var row = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
         row.AddThemeConstantOverride("separation", 16);
         root.AddChild(row);
-        for (int slot = 0; slot < OrderQueue.SlotCount; slot++)
+        for (int slot = 0; slot < OrderQueue.MaxSlots; slot++)
         {
             BuildCard(row, slot);
         }
 
+        _preview = UnlockButton.Create(Unlock.Order, () => UnlockRequested?.Invoke());
+        row.AddChild(_preview);
         BuildTutorialHint();
         AddChild(_flights);
     }
@@ -51,6 +67,8 @@ public partial class OrderPanel : CanvasLayer
     public void RenderSlot(int slot, OrderProgress? order, ItemImageCatalog itemImages)
     {
         _cards[slot].Visible = order is not null;
+        if (slot == OrderQueue.DefaultSlots)
+            _cards[slot].GetParent<Control>().Visible = order != null;
         if (order is not null)
         {
             _icons[slot].Texture = itemImages.GetImage(order.CategoryId);
@@ -269,7 +287,7 @@ public partial class OrderPanel : CanvasLayer
     {
         var holder = new Control
         {
-            CustomMinimumSize = new Vector2(158.0f, CardHeight),
+            CustomMinimumSize = new Vector2(173.0f, CardHeight),
             MouseFilter = Control.MouseFilterEnum.Ignore
         };
         row.AddChild(holder);
@@ -299,7 +317,7 @@ public partial class OrderPanel : CanvasLayer
         details.AddThemeConstantOverride("separation", 1);
         contents.AddChild(details);
 
-        _names[slot] = CreateLabel(string.Empty, 15, Ink);
+        _names[slot] = CreateLabel(string.Empty, 18, Ink);
         _names[slot].Name = $"OrderName{slot + 1}";
         details.AddChild(_names[slot]);
 
@@ -331,7 +349,7 @@ public partial class OrderPanel : CanvasLayer
             ContentMarginBottom = padding
         };
         style.SetBorderWidthAll(1);
-        style.SetCornerRadiusAll(14);
+        style.SetCornerRadiusAll(19);
         return style;
     }
 }
