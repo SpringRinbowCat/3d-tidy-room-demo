@@ -47,11 +47,6 @@ public partial class StudyRound
         if (_requested is not { } kind || !_feedback.IsSettled) return;
         _requested = null;
         if (_settings.IsOpen || !CanUse(kind)) return;
-        if (_progress.Tools[kind] == 0 && _progress.Coins < Stock.Cost)
-        {
-            _settings.ShowInsufficientCoins();
-            return;
-        }
 
         switch (kind)
         {

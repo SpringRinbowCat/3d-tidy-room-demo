@@ -9,7 +9,7 @@ internal sealed partial class BoosterBar : CanvasLayer
     private const float Edge = TrayPanel.SlotSize * 5 / 6;
     internal const float FocusRadius = Edge * 0.8f;
     private const float Pitch = Edge + 16;
-    private sealed record Cell(Button Button, TextureRect Icon, Label Badge, CoinLabel Price);
+    private sealed record Cell(Button Button, TextureRect Icon, Label Badge, CoinLabel Price, TextureRect Ad);
     private readonly Dictionary<Booster, Cell> _cells = [];
     internal event Action<Booster>? Requested;
 
@@ -20,7 +20,6 @@ internal sealed partial class BoosterBar : CanvasLayer
         foreach (var kind in Stock.Kinds)
         {
             var button = MakeButton("", "Use" + kind, new Color("fffaf0"), new Color("c79f68"), new Color("395438"));
-            button.AccessibilityName = Stock.Title(kind);
             button.CustomMinimumSize = Vector2.One * Edge;
             button.AddThemeStyleboxOverride("disabled", RoundedStyle(new Color("f4f0e6"), new Color("c7bda9"), 13));
             foreach (string state in new[] { "normal", "hover", "pressed", "hover_pressed", "disabled" })
@@ -39,7 +38,7 @@ internal sealed partial class BoosterBar : CanvasLayer
             button.Pressed += () => Requested?.Invoke(kind);
             var icon = new TextureRect
             {
-                Texture = Stock.Icon(kind), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+                Name = "ToolIcon", Texture = Stock.Icon(kind), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
                 StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
                 TextureFilter = Control.TextureFilterEnum.LinearWithMipmaps, MouseFilter = Control.MouseFilterEnum.Ignore
             };
@@ -54,10 +53,20 @@ internal sealed partial class BoosterBar : CanvasLayer
             badge.AddThemeStyleboxOverride("normal", green);
             button.AddChild(badge);
             var price = CoinLabel.Create(14, 17, "80501d");
+            price.Name = "Price";
+            price.SetValue(Stock.Cost);
             price.Position = new Vector2(0, Edge - 22);
             price.Size = new Vector2(Edge, 18);
             button.AddChild(price);
-            _cells[kind] = new Cell(button, icon, badge, price);
+            var ad = new TextureRect
+            {
+                Name = "AdIcon", Texture = GD.Load<Texture2D>("res://assets/art/ui/video.svg"),
+                Position = new Vector2((Edge - 21) / 2, Edge - 23), Size = Vector2.One * 21,
+                ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, MouseFilter = Control.MouseFilterEnum.Ignore,
+                TextureFilter = Control.TextureFilterEnum.LinearWithMipmaps
+            };
+            button.AddChild(ad);
+            _cells[kind] = new Cell(button, icon, badge, price, ad);
         }
     }
 
@@ -77,8 +86,10 @@ internal sealed partial class BoosterBar : CanvasLayer
             };
             cell.Button.FocusMode = cell.Button.Disabled ? Control.FocusModeEnum.None : Control.FocusModeEnum.All;
             cell.Button.Modulate = cell.Button.Disabled ? new Color(.77f, .77f, .77f, .76f) : Colors.White;
-            cell.Price.Visible = count == 0;
-            cell.Price.SetValue(Stock.Cost, coins >= Stock.Cost);
+            bool ad = tools.RequiresAd(kind, coins);
+            cell.Button.AccessibilityName = ad ? $"观看广告使用{Stock.Title(kind)}" : Stock.Title(kind);
+            cell.Ad.Visible = ad;
+            cell.Price.Visible = count == 0 && !ad;
             cell.Badge.Visible = count > 0;
             cell.Badge.Text = count.ToString(System.Globalization.CultureInfo.InvariantCulture);
             cell.Badge.Size = new Vector2(23, 23);

@@ -95,9 +95,6 @@ public partial class SettingsPanel
         ShowPayment(ad, ad ? insufficient ? "广告解锁 · 仅本局" : "观看广告解锁" : "确认解锁", RoundUnlocks.Price(kind));
     }
 
-    internal void ShowInsufficientCoins() =>
-        ShowChoice("金币不足", "", "知道了", null, _ => { }, true);
-
     internal void ShowRevive(Action<bool> choose)
     {
         _gear.Hide();

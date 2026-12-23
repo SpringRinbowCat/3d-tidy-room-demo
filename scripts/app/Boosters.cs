@@ -7,6 +7,8 @@ internal enum Booster { Lens, Undo, Space }
 internal readonly record struct Stock(int Lens, int Undo, int Space)
 {
     public const int Cost = 50;
+    internal bool RequiresAd(Booster kind, long coins) => this[kind] == 0 && coins < Cost;
+
     internal static readonly Booster[] Kinds = Enum.GetValues<Booster>();
     public int this[Booster kind] => kind switch
     {

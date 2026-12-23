@@ -48,6 +48,7 @@ public partial class PlayChecks : Node
             await CheckLens();
             await CheckUndo();
             await CheckLegacyLesson();
+            CheckBoosterPayment();
             await CheckExpansion();
             await CheckStorage();
             _game.QueueFree();
@@ -320,6 +321,38 @@ public partial class PlayChecks : Node
         GD.Print("Pre-update round restored after tool practice");
     }
 
+    private sealed class TestAds : IRewardedAds
+    {
+        public bool Success { get; set; }
+        public int Views { get; private set; }
+
+        public bool Watch(Unlock placement)
+        {
+            if (placement != Unlock.Booster) throw new InvalidOperationException("Wrong ad placement");
+            Views++;
+            return Success;
+        }
+    }
+
+    private static void CheckBoosterPayment()
+    {
+        var ads = new TestAds();
+        var profile = new StudyProgress { Coins = 49, Tools = new Stock(1, 0, 0) };
+        var economy = new RoundEconomy(profile, ads, () => true);
+        var next = new RoundCheckpoint(2, ["pillow_2"], RoomTheme.Bedroom, default, []);
+        if (!economy.Use(Booster.Lens, null) || ads.Views != 0 || profile.Tools != default)
+            throw new InvalidOperationException("Inventory must be used before ads");
+        if (economy.Use(Booster.Space, next) || ads.Views != 1 || profile.Checkpoint != null || profile.Coins != 49)
+            throw new InvalidOperationException("Unfinished ad granted a tool or changed progress");
+        ads.Success = true;
+        if (!economy.Use(Booster.Space, next) || ads.Views != 2 || profile.Checkpoint != next ||
+            profile.Coins != 49 || profile.Tools != default)
+            throw new InvalidOperationException("Incorrect ad tool reward");
+        profile.Coins = 50;
+        if (!economy.Use(Booster.Undo, null) || ads.Views != 2 || profile.Coins != 0)
+            throw new InvalidOperationException("Exact tool price should bypass ads");
+    }
+
     private async Task CheckExpansion()
     {
         new StudyProgress { TutorialCompleted = true, HiddenItemGuideCompleted = true, LevelIndex = 2, Coins = 50 }.Save();
@@ -330,25 +363,26 @@ public partial class PlayChecks : Node
             var button = Button("Use" + kind);
             var border = (StyleBoxFlat)button.GetThemeStylebox("normal");
             if (button.Size != Vector2.One * 60 || button.Size.X >= DTidyRoom.Presentation.TrayPanel.SlotSize ||
-                border.BorderWidthLeft != 3 || button.GetChildren().OfType<TextureRect>().Single().Size.X <= 26)
+                border.BorderWidthLeft != 3 || button.GetNode<TextureRect>("ToolIcon").Size.X <= 26 ||
+                button.GetNode<Control>("AdIcon").Visible || !button.GetNode<Control>("Price").Visible)
                 throw new InvalidOperationException($"Incorrect {kind} button, border or icon size");
         }
         Tap(Target(Room.FindItem("pillow_2")!));
         await Delay(.55);
         await UseTool(Booster.Space);
+        if (!Button("UseLens").GetNode<Control>("AdIcon").Visible || Button("UseLens").GetNode<Control>("Price").Visible)
+            throw new InvalidOperationException("Tool price did not change to an ad after spending the last coins");
         await Boot();
         await Click("PrimaryChoice");
         var panel = _game.GetChildren().OfType<DTidyRoom.Presentation.TrayPanel>().Single();
         if (panel.TemporaryCount != 3 || !Button("UseSpace").Disabled ||
             StudyProgress.Load()!.Coins != 0 || !((TextureRect)panel.Slot(3).FindChild("SlotImage1", true, false)).IsVisibleInTree())
             throw new InvalidOperationException("Resuming tool expansion moved existing tray items");
-        await Click("UseLens");
-        if (!Button("PrimaryChoice").IsVisibleInTree() || Button("PrimaryChoice").Text != "知道了")
-            throw new InvalidOperationException("Missing insufficient balance prompt");
-        await Click("PrimaryChoice");
-        if (StudyProgress.Load() is not { Coins: 0, Checkpoint.Hint: null })
-            throw new InvalidOperationException("Used a tool without funds");
-        GD.Print("Single-tap expansion, restore and insufficient balance passed");
+        await UseTool(Booster.Lens);
+        if (StudyProgress.Load() is not { Coins: 0, Checkpoint.Hint: not null, Tools.Lens: 0 } ||
+            !Button("UseLens").Disabled)
+            throw new InvalidOperationException("Ad did not activate the lens exactly once");
+        GD.Print("Single-tap expansion, restore and ad tools passed");
     }
 
     private async Task CheckStorage()
