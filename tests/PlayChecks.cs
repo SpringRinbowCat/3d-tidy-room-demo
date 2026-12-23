@@ -37,6 +37,7 @@ public partial class PlayChecks : Node
                 _game.GetNode<AudioStreamPlayer>("StudyAudio/StudyMusic").Bus != "Music" ||
                 _game.GetNode<AudioStreamPlayer>("StudyAudio/Stored").Bus != "Effects")
                 throw new InvalidOperationException("Independent audio settings failed");
+            await CheckZoomAlternatives();
             await Play(0);
             await Click("PrimaryChoice");
             await Click("PlayLevel");
@@ -87,6 +88,35 @@ public partial class PlayChecks : Node
             GD.PushError(error.ToString());
             GetTree().Quit(1);
         }
+    }
+
+    private async Task CheckZoomAlternatives()
+    {
+        foreach (bool pinch in new[] { false, true })
+        {
+            var steps = StudyLevel.ForNumber(0).TutorialSteps;
+            foreach (var step in steps.Take(3))
+            {
+                Tap(Target(Room.FindItem(step.ItemId)!));
+                await Delay(.3);
+            }
+            var cover = Room.FindItem(steps[3].ItemId)!;
+            if (pinch)
+            {
+                Touch(new Vector2(600, 420), true);
+                GetViewport().PushInput(new InputEventScreenTouch { Position = new Vector2(800, 420), Index = 1, Pressed = true }, true);
+                GetViewport().PushInput(new InputEventScreenDrag { Position = new Vector2(960, 420), Index = 1 }, true);
+                GetViewport().PushInput(new InputEventScreenTouch { Position = new Vector2(960, 420), Index = 1 }, true);
+                Touch(new Vector2(600, 420), false);
+            }
+            else Tap(Target(cover));
+            await Delay(.4);
+            if (Camera.Fov >= 8 || Room.FindItem(cover.ItemId) == null || !LabelText("TutorialHint").Contains("暂存区"))
+                throw new InvalidOperationException($"Tutorial zoom fallback failed, pinch={pinch}");
+            await Boot();
+            if (Room.Remaining.Count() != 12) throw new InvalidOperationException("Partial tutorial was not reset");
+        }
+        GD.Print("Pinch, tap fallback and tutorial restart passed");
     }
 
     private async Task Play(int number)
