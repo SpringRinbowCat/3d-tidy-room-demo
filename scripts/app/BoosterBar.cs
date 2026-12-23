@@ -76,9 +76,11 @@ internal sealed partial class BoosterBar : CanvasLayer
             cell.Price.Visible = count == 0;
             cell.Price.SetValue(Stock.Cost, coins >= Stock.Cost);
             cell.Badge.Visible = count > 0;
-            cell.Badge.Text = count.ToString();
+            cell.Badge.Text = count.ToString(System.Globalization.CultureInfo.InvariantCulture);
             cell.Badge.Size = new Vector2(23, 23);
-            cell.Badge.Position = new Vector2(Edge + 8 - cell.Badge.Size.X, -8);
+            float fit = Math.Min(1f, (Edge + 8) / cell.Badge.Size.X);
+            cell.Badge.Scale = Vector2.One * fit;
+            cell.Badge.Position = new Vector2(Edge + 8 - cell.Badge.Size.X * fit, -8);
             cell.Icon.Size = Vector2.One * (count > 0 ? 32 : 26);
             cell.Icon.Position = count > 0 ? new Vector2(7, 9) : new Vector2(11, 3);
         }
