@@ -182,8 +182,26 @@ public partial class LevelChecks : Node
         controls.Continue(new InputEventScreenDrag { Index = 1, Position = new Vector2(1200, 600) }, out _);
         controls.CancelGesture();
         if (camera.Fov != fov || camera.GlobalTransform != initial) throw new InvalidOperationException("Tutorial camera moved");
-        foreach (var step in level.OpeningGuide(0, false, []))
+        var guide = level.OpeningGuide(0, false, []);
+        var first = level.Orders[0];
+        if (guide.Count != 5 || first.Quantity != 4)
+            throw new InvalidOperationException("Tutorial requires three visible pickups, a cover and a final pickup");
+        var cover = room.FindItem(guide[3].ItemId)!;
+        var hidden = room.FindItem(guide[4].ItemId)!;
+        if (!hidden.IsConcealed || cover.BehindStack != hidden || hidden.CategoryId != first.CategoryId ||
+            cover.CategoryId != level.Orders[2].CategoryId ||
+            level.Orders.Take(2).Any(order => order.CategoryId == cover.CategoryId) ||
+            guide.Take(3).Any(step => room.FindItem(step.ItemId)?.CategoryId != first.CategoryId))
+            throw new InvalidOperationException("The cover must enter the tray until the first order is completed");
+        foreach (var step in guide)
+        {
             CheckGuideTarget(room, camera, step);
+            var item = room.FindItem(step.ItemId)!;
+            if (item == cover && !hidden.IsConcealed)
+                throw new InvalidOperationException("Tutorial book was revealed too early");
+            room.RemoveItem(item, false);
+        }
+        room.ShowItems(level.Orders);
     }
 
     private static void CheckGuideTarget(RoomStage room, Camera3D camera, StudyLevel.TutorialStep step)
@@ -446,7 +464,7 @@ public partial class LevelChecks : Node
         room.RemoveItem(book.Support!, false);
         if (hinge.DistanceTo(book.Transform * book.Hinge) > 0.001f) throw new InvalidOperationException("Book slipped at hinge");
         CheckProjection(room, camera);
-        foreach (var level in levels.Where(candidate => !candidate.IsTutorial))
+        foreach (var level in levels)
         foreach (bool takeLower in new[] { true, false })
         {
             room.PrepareLevel(level.ScenePath);

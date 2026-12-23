@@ -3,7 +3,7 @@
 [ext_resource type="PackedScene" path="res://scenes/rooms/study.tscn" id="room"]
 [ext_resource type="PackedScene" path="res://assets/art/items/book.tscn" id="book"]
 [ext_resource type="PackedScene" path="res://assets/art/items/mug.tscn" id="mug"]
-[ext_resource type="PackedScene" path="res://assets/art/items/folder.tscn" id="folder"]
+[ext_resource type="PackedScene" path="res://assets/art/items/archive-box.tscn" id="archive_box"]
 
 [node name="Tutorial" type="Node3D"]
 
@@ -53,30 +53,31 @@ scale = Vector3(0.76, 0.76, 0.76)
 ItemId = "mug_6"
 ArrivalDelay = 0.46
 
-[node name="Item_book_7" parent="RoomItems" instance=ExtResource("book")]
-position = Vector3(-1.9, 1.76, -1.12)
-rotation = Vector3(0, 0.32, 0)
+[node name="Item_book_7" parent="RoomItems" groups=["small_pickup"] instance=ExtResource("book")]
+position = Vector3(-2.335, 1.76, -1.699)
+rotation = Vector3(0, 1.98, 0)
 scale = Vector3(0.7, 0.7, 0.7)
 ItemId = "book_7"
 ArrivalDelay = 0.12
 
 [node name="TutorialFocus" type="Marker3D" parent="RoomItems/Item_book_7"]
-position = Vector3(0, 0.104, 0.25)
+position = Vector3(0.14, 0.14, 0)
 
-[node name="Item_folder_7_top" parent="RoomItems" node_paths=PackedStringArray("Support") instance=ExtResource("folder")]
-position = Vector3(-1.956, 1.85765, -1.306)
-rotation = Vector3(0, 0.25, 0)
-scale = Vector3(0.76, 0.76, 0.76)
-ItemId = "folder_7_top"
-ArrivalDelay = 0.16
-Support = NodePath("../Item_book_7")
+[node name="Item_archive_box_8" parent="RoomItems" instance=ExtResource("archive_box")]
+position = Vector3(-2.09, 1.76, -1.12)
+rotation = Vector3(0, 0.30, 0)
+scale = Vector3(1.4, 1.4, 1.4)
+ItemId = "archive_box_8"
+ArrivalDelay = 0.12
 
-[node name="Item_folder_8" parent="RoomItems" instance=ExtResource("folder")]
-position = Vector3(-0.46, 1.76, -1.53)
-rotation = Vector3(0, -0.36, 0)
-scale = Vector3(0.76, 0.76, 0.76)
-ItemId = "folder_8"
-ArrivalDelay = 0.095
+[node name="Item_archive_box_7_top" parent="RoomItems" node_paths=PackedStringArray("Support", "BehindStack") instance=ExtResource("archive_box")]
+position = Vector3(-2.137, 1.96524, -1.145)
+rotation = Vector3(0, 0.41, 0)
+scale = Vector3(1.4, 1.4, 1.4)
+ItemId = "archive_box_7_top"
+Support = NodePath("../Item_archive_box_8")
+BehindStack = NodePath("../Item_book_7")
+ArrivalDelay = 0.12
 
 [node name="Item_mug_8_top" parent="RoomItems" instance=ExtResource("mug")]
 position = Vector3(1.27, 1.76, -2.39)
@@ -85,16 +86,16 @@ scale = Vector3(0.76, 0.76, 0.76)
 ItemId = "mug_8_top"
 ArrivalDelay = 0.13
 
-[node name="Item_folder_9" parent="RoomItems" instance=ExtResource("folder")]
+[node name="Item_archive_box_9" parent="RoomItems" instance=ExtResource("archive_box")]
 position = Vector3(0.39, 0.96, 0.53)
 rotation = Vector3(0, 0.32, 0)
-scale = Vector3(0.76, 0.76, 0.76)
-ItemId = "folder_9"
+scale = Vector3(1.4, 1.4, 1.4)
+ItemId = "archive_box_9"
 ArrivalDelay = 0.31
 
-[node name="Item_folder_10" parent="RoomItems" instance=ExtResource("folder")]
+[node name="Item_archive_box_10" parent="RoomItems" instance=ExtResource("archive_box")]
 position = Vector3(-3.15, 0.0865, 0.88)
 rotation = Vector3(0, -0.82, 0)
-scale = Vector3(0.76, 0.76, 0.76)
-ItemId = "folder_10"
+scale = Vector3(1.4, 1.4, 1.4)
+ItemId = "archive_box_10"
 ArrivalDelay = 0.36

@@ -61,15 +61,15 @@ internal sealed class StudyLevel
     [
         new StudyLevel(
             scenePath: "res://scenes/levels/tutorial.tscn",
-            minimumTrayPeak: 1, hiddenItemCount: 0,
-            orders: [(Book, 4), (Mug, 4), (Folder, 4)],
+            minimumTrayPeak: 1, hiddenItemCount: 1,
+            orders: [(Book, 4), (Mug, 4), (ArchiveBox, 4)],
             tutorial:
             [
-                new("folder_8", "暂时没有文件夹订单，点击文件夹放入下方暂存区。"),
                 new("book_1", "点击第一本课本，把它放进上方的订单箱。"),
                 new("book_3", "点击矮柜上的第二本课本。"),
                 new("book_5", "点击地毯上的第三本课本。"),
-                new("book_7", "点击文件夹下方露出的课本，完成订单。")
+                new("archive_box_7_top", "最后一本课本藏在档案盒后面。点击上层档案盒，先放入暂存区。"),
+                new("book_7", "点击刚露出的课本，完成课本订单。")
             ]),
         new StudyLevel(
             scenePath: "res://scenes/levels/study.tscn",

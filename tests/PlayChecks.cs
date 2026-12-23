@@ -71,6 +71,14 @@ public partial class PlayChecks : Node
         var guide = level.IsTutorial ? level.TutorialSteps : level.OpeningGuide(number, false, []);
         string[] route = LevelChecks.FindRoute(level, Room.Remaining.ToArray(), level.MinimumTrayPeak, guide);
         GD.Print($"Playing {number} with {route.Length} pickups");
+        if (level.IsTutorial)
+        {
+            var cover = Room.FindItem(guide[3].ItemId)!;
+            Tap(Target(cover));
+            await Delay(.1);
+            if (Room.FindItem(cover.ItemId) == null)
+                throw new InvalidOperationException("Tutorial accepted storage before three books");
+        }
         foreach (string id in route)
         {
             if (number == 1 && id == "book_8") continue;
@@ -81,6 +89,15 @@ public partial class PlayChecks : Node
             Tap(point);
             for (int i = 0; i < 150 && Room.FindItem(id) != null; i++) await Frame();
             if (Room.FindItem(id) != null) throw new InvalidOperationException($"Tap rejected {id} at {point}");
+            if (level.IsTutorial && id == guide[3].ItemId)
+            {
+                Tap(Target(Room.FindItem(guide[4].ItemId)!));
+                await Delay(.65);
+                if (Room.FindItem(guide[4].ItemId)?.IsConcealed != false ||
+                    LabelText("OrderCount1") != "3 / 4" || LabelText("OrderName1") != "课本")
+                    throw new InvalidOperationException("Expected one exposed book before order completion");
+            }
+            if (level.IsTutorial && id == guide[4].ItemId) await CheckTutorialUnlock();
             if (number == 1 && id == "book_1") await PlayLesson();
         }
         for (int i = 0; i < 1800 && !Button("PrimaryChoice").IsVisibleInTree(); i++) await Frame();
@@ -107,6 +124,22 @@ public partial class PlayChecks : Node
                 throw new InvalidOperationException("Incorrect doubled rewards");
         }
         GD.Print($"Cleared {number}: coins={saved.Coins}");
+    }
+
+    private string LabelText(string name) => ((Label)_game.FindChild(name, true, false)).Text;
+
+    private async Task CheckTutorialUnlock()
+    {
+        for (int i = 0; i < 240 && LabelText("OrderName1") == "课本"; i++)
+        {
+            if (LabelText("TutorialHint").Contains("已解锁", StringComparison.Ordinal))
+                throw new InvalidOperationException("Unlock announced before card replacement");
+            await Frame();
+        }
+        await Delay(.65);
+        if (LabelText("OrderName1") != "档案盒" || LabelText("OrderCount1") != "1 / 4" ||
+            !LabelText("TutorialHint").Contains("已解锁", StringComparison.Ordinal))
+            throw new InvalidOperationException("Missing tutorial unlock notice or tray delivery");
     }
 
     private async Task PlayLesson(bool legacy = false)

@@ -48,6 +48,8 @@ public partial class StudyRound : Node
     private IReadOnlyList<StudyLevel.TutorialStep> _activeGuide = [];
     private RoomItem? _guidedItem;
     private Marker3D? _tutorialFocus;
+    private bool _waitingForTutorialDelivery;
+    private double _unlockHintSeconds;
     private bool _playing;
 
 
@@ -176,7 +178,8 @@ public partial class StudyRound : Node
     }
 
     private bool CanControl(InputEvent input) =>
-        _playing && !BoosterBusy && (!InLesson || _guidedItem != null) && !_settings.IsOpen && input.Device != InputEvent.DeviceIdEmulation;
+        _playing && !_waitingForTutorialDelivery && !BoosterBusy && (!InLesson || _guidedItem != null)
+        && !_settings.IsOpen && input.Device != InputEvent.DeviceIdEmulation;
 
     private bool HomePreviewActive => _home is { Visible: true } && _homeZoom is null && !_settings.IsOpen;
 
@@ -212,6 +215,7 @@ public partial class StudyRound : Node
 
     public override void _Process(double delta)
     {
+        UpdateTutorialOrder(delta);
         UpdateLesson();
         PresentTool();
         if (HomePreviewActive)
@@ -227,20 +231,13 @@ public partial class StudyRound : Node
 
         Vector2 center = _camera.UnprojectPosition(target.FocusPosition);
         float radius = target.GetFocusRadius(_camera, center);
-        if (!CurrentLevel.IsTutorial && _tutorialStepIndex < _activeGuide.Count)
+        if (target.BehindStack != null || _tutorialFocus != null)
         {
             // Frame the wide lid and then the narrow visible strip of the book.
             Vector2 focus = _tutorialFocus == null ? center : _camera.UnprojectPosition(_tutorialFocus.GlobalPosition);
             _orderPanel.FocusTutorial(focus, radius * 0.46f, horizontalScale: 2.1f);
             return;
         }
-        if (_tutorialFocus is { } marker)
-        {
-            // A covered item's center may point at the pickup resting on top of it.
-            _orderPanel.FocusTutorial(_camera.UnprojectPosition(marker.GlobalPosition), radius * 0.38f);
-            return;
-        }
-
         _orderPanel.FocusTutorial(center, radius + SpotlightPadding);
     }
 
@@ -484,6 +481,8 @@ public partial class StudyRound : Node
 
     private void ClearTutorial()
     {
+        _waitingForTutorialDelivery = false;
+        _unlockHintSeconds = 0;
         _cameraControls.GestureLocked = false;
         _guidedItem = null;
         _tutorialFocus = null;
@@ -513,7 +512,17 @@ public partial class StudyRound : Node
                 // Persist together with this pick, even if the player exits before winning.
                 _progress.HiddenItemGuideCompleted = true;
             }
-            if (InLesson && _tutorialStepIndex == _activeGuide.Count) QueueLessonStep();
+            if (CurrentLevel.IsTutorial && (_deliveries.Count == 0 || _tutorialStepIndex == _activeGuide.Count))
+            {
+                // Show the stored cover and the new card before accepting the next tap.
+                _waitingForTutorialDelivery = true;
+                _pendingPicks.Clear();
+                _cameraControls.CancelGesture();
+                _guidedItem = null;
+                _orderPanel.ClearTutorialFocus();
+                _orderPanel.SetTutorialHint(null);
+            }
+            else if (InLesson && _tutorialStepIndex == _activeGuide.Count) QueueLessonStep();
             else ShowTutorialStep();
         }
 
@@ -716,6 +725,30 @@ public partial class StudyRound : Node
             Deliver(Vector2.Zero, orderSlot, animate, match.Item);
 
             remaining = _orders.GetRemainingByCategory();
+        }
+    }
+
+    private void UpdateTutorialOrder(double delta)
+    {
+        if (_waitingForTutorialDelivery)
+        {
+            if (_feedback.HasPendingReplacement) return;
+            if (_tutorialStepIndex < _activeGuide.Count)
+            {
+                if (_feedback.TrayBusy) return;
+                _waitingForTutorialDelivery = false;
+                ShowTutorialStep();
+                return;
+            }
+            // The replacement card is visible and the stored box is flying to it.
+            ClearTutorial();
+            _orderPanel.SetTutorialHint("课本订单完成！已解锁档案盒订单，暂存的档案盒会自动入箱。");
+            _unlockHintSeconds = 3.5;
+        }
+        else if (_unlockHintSeconds > 0 && !_settings.IsOpen)
+        {
+            _unlockHintSeconds -= delta;
+            if (_unlockHintSeconds <= 0) _orderPanel.SetTutorialHint(null);
         }
     }
 
