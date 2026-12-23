@@ -136,8 +136,34 @@ public partial class SettingsPanel
         _payment.AddChild(caption);
     }
 
-    public void ShowRoundResult(bool cleared, string title, string primary, Action onPrimary,
-        Action? returnHome = null, int reward = 0, Func<bool>? claimDouble = null)
+    private HBoxContainer _rewards = null!;
+
+    private void ShowTools(Stock stock, int multiplier)
+    {
+        foreach (var node in _rewards.GetChildren().Where(n => n != _reward))
+        {
+            _rewards.RemoveChild(node);
+            node.QueueFree();
+        }
+        foreach (var kind in Stock.Kinds.Where(kind => stock[kind] > 0))
+        {
+            var column = new VBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
+            column.AddThemeConstantOverride("separation", 0);
+            _rewards.AddChild(column);
+            column.AddChild(new TextureRect
+            {
+                Texture = Stock.Icon(kind), CustomMinimumSize = new Vector2(51, 40),
+                ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+                StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered
+            });
+            var count = CreateLabel($"×{stock[kind] * multiplier}", 17, Ink);
+            count.HorizontalAlignment = HorizontalAlignment.Center;
+            column.AddChild(count);
+        }
+    }
+
+    internal void ShowRoundResult(bool cleared, string title, string primary, Action onPrimary,
+        Action? returnHome = null, int reward = 0, Func<bool>? claimDouble = null, Stock tools = default)
     {
         _gear.Hide();
         Show();
@@ -158,6 +184,7 @@ public partial class SettingsPanel
             _fireworks.Play();
             if (reward > 0)
             {
+                ShowTools(tools, 1);
                 _reward.SetValue(reward);
                 _rewardPill.Show();
                 long displayed = _total - reward;
@@ -173,6 +200,7 @@ public partial class SettingsPanel
                     {
                         if (!claimDouble()) return false;
                         _total += reward;
+                        ShowTools(tools, 2);
                         _reward.SetValue(2 * reward);
                         CoinEffects.FlyReward(_coins, _reward, _balance, reward, Credit, delay: .08);
                         return true;
@@ -185,7 +213,7 @@ public partial class SettingsPanel
     private void ShowDoubleOffer(Func<bool> claim)
     {
         _doubleReward.Text = "";
-        _doubleReward.AccessibilityName = "观看广告双倍领取金币";
+        _doubleReward.AccessibilityName = "观看广告双倍领取金币和道具";
         _doubleReward.Disabled = false;
         _doubleOffer.Show();
         _doubleReward.Show();

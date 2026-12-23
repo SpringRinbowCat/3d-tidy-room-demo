@@ -82,8 +82,24 @@ public partial class PlayChecks : Node
         var saved = StudyProgress.Load()!;
         if (Room.Remaining.Any() || !Button("PrimaryChoice").IsVisibleInTree() ||
             saved.LevelIndex != number + 1 || saved.Checkpoint != null || !saved.TutorialCompleted ||
-            saved.Coins != StudyProgress.TutorialReward + number * StudyProgress.LevelReward)
+            saved.Coins != StudyProgress.TutorialReward + (number + Math.Max(0, number - 1)) * StudyProgress.LevelReward)
             throw new InvalidOperationException($"Incomplete round {number} at {saved.LevelIndex}, coins={saved.Coins}");
+        if (number == 0)
+        {
+            if (saved.Tools != default || Button("DoubleReward").IsVisibleInTree())
+                throw new InvalidOperationException("Tutorial paid tool rewards");
+        }
+        else
+        {
+            var before = saved.Tools;
+            await Click("DoubleReward");
+            var doubled = StudyProgress.Load()!;
+            var bonus = doubled.Tools - before;
+            if (doubled.Coins != saved.Coins + 50 || !Button("DoubleReward").Disabled ||
+                (number == 1 ? before != new Stock(3, 3, 3) || bonus != before :
+                    !Stock.Kinds.Any(kind => bonus == Stock.Unit(kind))))
+                throw new InvalidOperationException("Incorrect doubled rewards");
+        }
         GD.Print($"Cleared {number}: coins={saved.Coins}");
     }
 

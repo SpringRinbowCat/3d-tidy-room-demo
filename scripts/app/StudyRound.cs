@@ -18,6 +18,7 @@ public partial class StudyRound : Node
 
     private TrayInventory _tray = new();
     private RoundUnlocks _unlocks;
+    private Stock _toolReward;
     private RoundEconomy _economy = null!;
     private readonly Queue<string> _pendingPicks = new();
     private string? _pressedId;
@@ -416,6 +417,7 @@ public partial class StudyRound : Node
         _roundPickups.Clear();
         _revivals.Clear();
         _unlocks = default;
+        _toolReward = default;
         _tray = new TrayInventory();
         _feedback.ClearCollectionFeedback();
         _orders = new OrderBook(CurrentLevel.Orders);
@@ -729,6 +731,8 @@ public partial class StudyRound : Node
         _progress.Checkpoint = null;
         if (cleared)
         {
+            _toolReward = Stock.Reward(currentLevel == 1 && _progress.HighestClearedLevel == 0);
+            _progress.Tools += _toolReward;
             _progress.Coins += StudyProgress.LevelReward;
             _progress.HighestClearedLevel = Math.Max(_progress.HighestClearedLevel, currentLevel);
             _progress.LevelIndex = Math.Max(_progress.LevelIndex, nextLevel);
@@ -767,14 +771,14 @@ public partial class StudyRound : Node
             _settings.SetBalance(_progress.Coins);
             _settings.ShowRoundResult(true, title, button, action, returnHome,
                 CurrentLevel.IsTutorial ? StudyProgress.TutorialReward : StudyProgress.LevelReward,
-                CurrentLevel.IsTutorial ? null : ClaimDoubleReward);
+                CurrentLevel.IsTutorial ? null : ClaimDoubleReward, _toolReward);
         }));
     }
 
     private bool ClaimDoubleReward()
     {
         if (CurrentLevel.IsTutorial) return false;
-        if (_economy.DoubleReward())
+        if (_economy.DoubleReward(_toolReward))
         {
             _audio.Play(StudySound.Delivered);
             return true;

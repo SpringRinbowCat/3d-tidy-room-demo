@@ -316,7 +316,10 @@ public partial class SettingsPanel : CanvasLayer
         gold.ContentMarginRight = 24;
         _rewardPill.AddThemeStyleboxOverride("panel", gold);
         _reward = CoinLabel.Create(33, 54, "a65916", reward: true);
-        _rewardPill.AddChild(_reward);
+        _rewards = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
+        _rewards.AddThemeConstantOverride("separation", 12);
+        _rewardPill.AddChild(_rewards);
+        _rewards.AddChild(_reward);
         content.AddChild(_rewardPill);
 
         var actions = new HBoxContainer();
@@ -354,7 +357,7 @@ public partial class SettingsPanel : CanvasLayer
         _doubleReward.AddChild(_doubleOffer);
         _doubleOffer.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         _doubleOffer.AddChild(VideoIcon());
-        _doubleOffer.AddChild(CreateLabel("观看广告双倍领取金币", 21, new Color("704415")));
+        _doubleOffer.AddChild(CreateLabel("双倍领取", 21, new Color("704415")));
         _choiceDialog.CustomMinimumSize = new Vector2(476, 0);
         var paper = (StyleBoxFlat)_choiceDialog.GetThemeStylebox("panel");
         paper.ContentMarginLeft = paper.ContentMarginRight = 36;

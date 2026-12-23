@@ -19,11 +19,13 @@ internal sealed class RoundEconomy(StudyProgress progress, IRewardedAds ads, Fun
         return false;
     }
 
-    public bool DoubleReward()
+    public bool DoubleReward(Stock tools)
     {
         if (!ads.Watch(Unlock.DoubleReward)) return false;
+        progress.Tools += tools;
         progress.Coins += StudyProgress.LevelReward;
         if (save()) return true;
+        progress.Tools -= tools;
         progress.Coins -= StudyProgress.LevelReward;
         return false;
     }

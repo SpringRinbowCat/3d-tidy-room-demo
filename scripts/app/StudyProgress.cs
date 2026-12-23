@@ -19,6 +19,7 @@ internal sealed class StudyProgress
     public bool HiddenItemGuideCompleted { get; set; }
     public int LevelIndex { get; set; } = 1;
     public int HighestClearedLevel { get; set; }
+    public Stock Tools { get; set; }
     public long Coins { get; set; }
     public RoundCheckpoint? Checkpoint { get; set; }
 
@@ -54,6 +55,14 @@ internal sealed class StudyProgress
         progress.HiddenItemGuideCompleted = config.GetValue(TutorialSection, "hidden_item_completed",
             progress.HighestClearedLevel > 0 || progress.LevelIndex > 1).AsBool();
         progress.Coins = Math.Max(0L, config.GetValue(PlayerSection, "coins", 0L).AsInt64());
+
+        foreach (var kind in Stock.Kinds)
+        {
+            var count = config.GetValue("boosters", kind.ToString(), 0);
+            if (count.VariantType != Variant.Type.Int || count.AsInt64() is < 0 or > 1000000000) return null;
+        }
+        progress.Tools = new Stock(config.GetValue("boosters", "Lens", 0).AsInt32(),
+            config.GetValue("boosters", "Undo", 0).AsInt32(), config.GetValue("boosters", "Space", 0).AsInt32());
 
         int roundLevel = config.GetValue(RoundSection, "level_index", 0).AsInt32();
         int version = config.GetValue(RoundSection, "version", 0).AsInt32();
@@ -130,6 +139,7 @@ internal sealed class StudyProgress
         config.SetValue(PlayerSection, "highest_cleared_level", HighestClearedLevel);
         config.SetValue(PlayerSection, "coins", Coins);
         config.SetValue(PlayerSection, "tutorial_rewarded", TutorialCompleted);
+        foreach (var kind in Stock.Kinds) config.SetValue("boosters", kind.ToString(), Tools[kind]);
         if (Checkpoint is { } round)
         {
             config.SetValue(RoundSection, "version", RoundVersion);
