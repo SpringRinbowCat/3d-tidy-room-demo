@@ -37,6 +37,7 @@ public partial class LevelChecks : Node
                 room.PrepareLevel(level.ScenePath);
                 room.ShowItems(level.Orders);
                 var items = Items(room);
+                LevelRhythm.CheckLayout(items, enforce: false);
                 int hidden = items.Count(item => item.IsConcealed);
                 int expected = level.MinimumTrayPeak;
                 if (hidden != level.HiddenItemCount)
@@ -263,14 +264,17 @@ public partial class LevelChecks : Node
 
         var path = new List<int>();
         var visited = new HashSet<RouteState>();
-        for (int budget = 0; budget <= expected; budget++)
+        var pressure = LevelRhythm.Pressure(level, items, expanded ? OrderBook.MaxSlots : OrderBook.DefaultSlots);
+        for (int budget = pressure.Max(); budget <= expected; budget++)
         {
             visited.Clear();
             if (!Walk(0, budget)) continue;
             if (!expanded && budget != expected)
                 throw new InvalidOperationException($"Unexpected peak {budget} for {level.ScenePath}");
             GD.Print($"slots={(expanded ? 3 : 2)} minimum={budget} states={visited.Count}");
-            return path.Select(i => items[i].ItemId).ToArray();
+            var route = path.Select(i => items[i].ItemId).ToArray();
+            LevelRhythm.Report(level, items, route, expanded, pressure);
+            return route;
         }
         throw new InvalidOperationException($"No route at peak {expected} for {level.ScenePath}");
 
