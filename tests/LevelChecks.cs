@@ -242,7 +242,7 @@ public partial class LevelChecks : Node
     private readonly record struct RouteState(BigInteger Mask, int Waiting, OrderProgress? First,
         OrderProgress? Second, OrderProgress? Third, string Tray);
 
-    private static string[] FindRoute(StudyLevel level, RoomItem[] items, int expected,
+    internal static string[] FindRoute(StudyLevel level, RoomItem[] items, int expected,
         IReadOnlyList<StudyLevel.TutorialStep>? guide = null, bool expanded = false)
     {
         guide ??= level.TutorialSteps;

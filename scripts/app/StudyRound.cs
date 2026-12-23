@@ -160,8 +160,9 @@ public partial class StudyRound : Node
 
     public override void _Notification(int what)
     {
-        if (what == NotificationApplicationFocusOut)
+        if (what == NotificationApplicationFocusOut || what == NotificationApplicationPaused)
         {
+            _pressedId = null;
             _homePreview?.EndDrag();
             _cameraControls?.CancelGesture();
             _pendingPicks.Clear();

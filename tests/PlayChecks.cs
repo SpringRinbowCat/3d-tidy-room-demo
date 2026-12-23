@@ -1,0 +1,250 @@
+using Godot;
+using TidyRoom.App;
+using TidyRoom.World;
+
+namespace TidyRoom.Tests;
+
+/// <summary>Run from Test-Play.ps1. Exercises real viewport events and isolated disk saves.</summary>
+public partial class PlayChecks : Node
+{
+    private Node _game = null!;
+    private RoomStage Room => _game.GetNode<RoomStage>("RoomStage");
+    private Camera3D Camera => _game.GetNode<Camera3D>("Camera3D");
+
+    public override async void _Ready()
+    {
+        try
+        {
+            string profile = OS.GetEnvironment("TIDY_TEST_PROFILE");
+            if (profile.Length == 0 || !ProjectSettings.GlobalizePath("user://").Replace('\\', '/')
+                .StartsWith(profile.Replace('\\', '/') + "/", StringComparison.OrdinalIgnoreCase) ||
+                Godot.FileAccess.FileExists("user://study-progress.cfg"))
+                throw new InvalidOperationException("A fresh, isolated test profile is required");
+
+            await Boot();
+            await Play(0);
+            await Click("PrimaryChoice");
+            await Click("PlayLevel");
+            for (int number = 1; number < StudyLevel.Sequence.Count; number++)
+            {
+                await Play(number);
+                await Click("PrimaryChoice");
+            }
+            if (Room.GetNode("Level").SceneFilePath != StudyLevel.ForNumber(1).ScenePath)
+                throw new InvalidOperationException("Round six did not cycle back to the study");
+
+            await InterruptBridge();
+            await CheckRevive();
+            await CheckStorage();
+            _game.QueueFree();
+            await Frame();
+            // Fixed FPS advances game time faster than the audio mixer's wall clock.
+            await Task.Delay(450);
+            await Frame();
+            GD.Print("Play checks passed");
+            GetTree().Quit();
+        }
+        catch (Exception error)
+        {
+            GD.PushError(error.ToString());
+            GetTree().Quit(1);
+        }
+    }
+
+    private async Task Play(int number)
+    {
+        var level = StudyLevel.ForNumber(number);
+        var guide = level.IsTutorial ? level.TutorialSteps : level.OpeningGuide(number, false, []);
+        string[] route = LevelChecks.FindRoute(level, Room.Remaining.ToArray(), level.MinimumTrayPeak, guide);
+        GD.Print($"Playing {number} with {route.Length} pickups");
+        foreach (string id in route)
+        {
+            var item = Room.FindItem(id) ?? throw new InvalidOperationException($"Lost {id}");
+            // Wait only for a falling model or a final slot, never re-aim after a tap.
+            if (!CanAim(item)) await Delay(.36);
+            Vector2 point = Target(item);
+            Tap(point);
+            for (int i = 0; i < 150 && Room.FindItem(id) != null; i++) await Frame();
+            if (Room.FindItem(id) != null) throw new InvalidOperationException($"Tap rejected {id} at {point}");
+        }
+        for (int i = 0; i < 1800 && !Button("PrimaryChoice").IsVisibleInTree(); i++) await Frame();
+        await Delay(.4);
+        var saved = StudyProgress.Load()!;
+        if (Room.Remaining.Any() || !Button("PrimaryChoice").IsVisibleInTree() ||
+            saved.LevelIndex != number + 1 || saved.Checkpoint != null || !saved.TutorialCompleted ||
+            saved.Coins != StudyProgress.TutorialReward + number * StudyProgress.LevelReward)
+            throw new InvalidOperationException($"Incomplete round {number} at {saved.LevelIndex}, coins={saved.Coins}");
+        GD.Print($"Cleared {number}: coins={saved.Coins}");
+    }
+
+    private async Task InterruptBridge()
+    {
+        NewProfile(3);
+        await Boot();
+        await Click("PlayLevel");
+        var paint = Room.FindItem("Window/paint")!;
+        var left = paint.Support!;
+        var point = Target(left);
+        Touch(point, true);
+        LoseFocus();
+        Touch(point, false);
+        Tap(point);
+        _game.PropagateNotification((int)NotificationApplicationPaused);
+        _game.PropagateNotification((int)NotificationApplicationResumed);
+        await Delay(.4);
+        if (Room.FindItem(left.ItemId) == null || StudyProgress.Load()!.Checkpoint != null)
+            throw new InvalidOperationException("Interrupted touch was accepted");
+
+        Tap(point);
+        Tap(point);
+        await Delay(.04);
+        LoseFocus();
+        var checkpoint = StudyProgress.Load()!.Checkpoint;
+        if (checkpoint?.Pickups.Length != 1 || checkpoint.Pickups[0] != left.ItemId)
+            throw new InvalidOperationException("Duplicate pickup during collapse");
+        await Boot();
+        await Click("PrimaryChoice");
+        paint = Room.FindItem("Window/paint")!;
+        if (!paint.Transform.IsEqualApprox(paint.SecondaryOnlyPose!.Transform))
+            throw new InvalidOperationException("Lost support on reload");
+        Tap(Target(paint.SecondarySupport!));
+        await Delay(.4);
+        if (!paint.Transform.IsEqualApprox(paint.RestPose!.Transform))
+            throw new InvalidOperationException("Bad final landing");
+
+        NewProfile(3);
+        await Boot();
+        await Click("PlayLevel");
+        paint = Room.FindItem("Window/paint")!;
+        Tap(Target(paint.SecondarySupport!));
+        await Delay(.035);
+        Tap(Target(paint.Support!));
+        await Delay(.04);
+        LoseFocus();
+        await Delay(.4);
+        if (!paint.Transform.IsEqualApprox(paint.RestPose!.Transform) ||
+            StudyProgress.Load()!.Checkpoint?.Pickups.Length != 2)
+            throw new InvalidOperationException("Interrupted dual collapse did not settle");
+        GD.Print("Focus loss, double tap, interrupted fall and reload passed");
+    }
+
+    private async Task CheckRevive()
+    {
+        NewProfile(1);
+        await Boot();
+        await Click("PlayLevel");
+        foreach (string id in new[] { "pen_5", "pen_9", "pen_14", "pen_16", "mug_3" })
+        {
+            Tap(Target(Room.FindItem(id)!));
+            await Delay(.16);
+        }
+        await Delay(1.6);
+        await Click("PrimaryChoice");
+        await Boot();
+        await Click("PrimaryChoice");
+        if (StudyProgress.Load()?.Checkpoint?.Revivals.Length != 1)
+            throw new InvalidOperationException("Lost revival");
+        foreach (string id in new[] { "mug_4_top", "mug_11_top", "mug_13" })
+        {
+            Tap(Target(Room.FindItem(id)!));
+            await Delay(.21);
+        }
+        await Delay(1.9);
+        if (Button("PrimaryChoice").Text != "重新开始" || StudyProgress.Load()?.Checkpoint != null)
+            throw new InvalidOperationException("Second revival was offered");
+        GD.Print("One revival including resume passed");
+    }
+
+    private async Task CheckStorage()
+    {
+        NewProfile(5);
+        await Boot();
+        await Click("PlayLevel");
+        Tap(Target(Room.FindItem("ledger")!));
+        await Delay(.1);
+        var file = ProjectSettings.GlobalizePath("user://study-progress.cfg");
+        var original = System.IO.File.ReadAllText(file);
+        System.IO.File.WriteAllText(file, original[..^30]);
+        await Boot();
+        await Click("PrimaryChoice");
+        if (Room.FindItem("ledger") != null || Room.Remaining.Count() != 199 ||
+            StudyProgress.Load()!.Checkpoint?.ScenePath != StudyLevel.ForNumber(5).ScenePath)
+            throw new InvalidOperationException("Checkpoint backup recovery failed");
+
+        var old = new RoundCheckpoint(3, ["book_4"], RoomTheme.Study, default, []);
+        if (StudyLevel.ForCheckpoint(old) != StudyLevel.ForNumber(1))
+            throw new InvalidOperationException("Legacy cycle changed scenes");
+        GD.Print("Backup recovery and legacy scene resolution passed");
+    }
+
+    private void LoseFocus()
+    {
+        _game.PropagateNotification((int)NotificationApplicationFocusOut);
+        _game.PropagateNotification((int)NotificationApplicationFocusIn);
+    }
+
+    private static void NewProfile(int level)
+    {
+        var progress = new StudyProgress { LevelIndex = level, TutorialCompleted = true, HiddenItemGuideCompleted = true };
+        if (!progress.Save()) throw new InvalidOperationException("Cannot initialize test save");
+    }
+
+    private async Task Boot()
+    {
+        if (_game != null)
+        {
+            _game.QueueFree();
+            await Frame();
+        }
+        _game = GD.Load<PackedScene>("res://scenes/main.tscn").Instantiate();
+        AddChild(_game);
+        await Delay(1.6);
+    }
+
+    private bool CanAim(RoomItem item)
+    {
+        var pixel = Camera.UnprojectPosition(item.FocusPosition);
+        return Room.PickItem(Camera, pixel, true) == item;
+    }
+
+    private Vector2 Target(RoomItem item)
+    {
+        if (item.IsConcealed) throw new InvalidOperationException($"Concealed {item.ItemId}");
+        Vector2 center = Camera.UnprojectPosition(item.FocusPosition);
+        float radius = item.GetFocusRadius(Camera, center);
+        for (float distance = 0; distance < radius + 1; distance += 2)
+        for (int i = 0; i < 24; i++)
+        {
+            Vector2 pixel = center + Vector2.FromAngle(i * Mathf.Tau / 24) * distance;
+            Vector3 ray = Camera.ProjectRayOrigin(pixel);
+            if (float.IsFinite(item.HitDistanceSquared(ray, ray + Camera.ProjectRayNormal(pixel) * Camera.Far)) &&
+                Room.PickItem(Camera, pixel, true) == item) return pixel;
+        }
+        throw new InvalidOperationException($"No touch point for {item.ItemId}");
+    }
+
+    private void Tap(Vector2 point)
+    {
+        Touch(point, true);
+        Touch(point, false);
+    }
+
+    private void Touch(Vector2 point, bool down)
+    {
+        using var input = new InputEventScreenTouch { Position = point, Pressed = down, Index = 0 };
+        GetViewport().PushInput(input, true);
+    }
+
+    private Button Button(string name) => (Button)_game.FindChild(name, true, false);
+
+    private async Task Click(string name)
+    {
+        var button = Button(name);
+        if (!button.IsVisibleInTree() || button.Disabled) throw new InvalidOperationException($"Unavailable {name}");
+        button.EmitSignal(BaseButton.SignalName.Pressed);
+        await Delay(1.65);
+    }
+
+    private SignalAwaiter Frame() => ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+    private SignalAwaiter Delay(double seconds) => ToSignal(GetTree().CreateTimer(seconds), SceneTreeTimer.SignalName.Timeout);
+}
