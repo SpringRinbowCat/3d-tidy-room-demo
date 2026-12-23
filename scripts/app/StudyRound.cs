@@ -487,7 +487,7 @@ public partial class StudyRound : Node
         }
 
         bool cleared = _orders.IsComplete;
-        if (cleared || (CurrentLevel.IsTutorial && _tray.IsFull))
+        if (cleared || (_tray.IsFull && !CanRevive))
         {
             _pendingResult = FinishRound(cleared);
         }
@@ -516,8 +516,16 @@ public partial class StudyRound : Node
     private RoundCheckpoint Checkpoint(RoundUnlocks unlocks) =>
         new(_levelIndex, _roundPickups.ToArray(), CurrentLevel.Theme, unlocks, _revivals.ToArray());
 
+    private bool CanRevive => !CurrentLevel.IsTutorial && _revivals.Count == 0;
+
     private void OfferRevive()
     {
+        // A checkpoint from an older version can already contain multiple revivals.
+        if (!CanRevive)
+        {
+            FinishRound(false).Invoke();
+            return;
+        }
         _settings.ShowRevive(accept =>
         {
             if (!accept)
