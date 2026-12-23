@@ -94,6 +94,9 @@ public partial class StudyRound : Node
     {
         if (StudyProgress.Load() is not { } progress)
         {
+            _home.Hide();
+            _trayPanel.Hide();
+            _orderPanel.Hide();
             _settings.ShowRecovery(LoadProgress);
             return;
         }
@@ -273,7 +276,7 @@ public partial class StudyRound : Node
 
     private void StartFromHome()
     {
-        if (_settings.IsOpen)
+        if (_progress == null || _settings.IsOpen)
         {
             return;
         }

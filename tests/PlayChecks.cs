@@ -471,7 +471,27 @@ public partial class PlayChecks : Node
         var mail = new RoundCheckpoint(5, ["ledger"], RoomTheme.Study, default, [], previous);
         if (StudyLevel.ForCheckpoint(mail).ScenePath != previous || StudyLevel.ForNumber(5).ScenePath == previous)
             throw new InvalidOperationException("Legacy mail round lost its layout");
-        GD.Print("Backup recovery and legacy scene resolution passed");
+        const string broken = ";tidy1 broken\ninvalid";
+        System.IO.File.WriteAllText(file, broken);
+        System.IO.File.WriteAllText(file + ".bak", broken);
+        await Boot();
+        await Click("PrimaryChoice"); // Retry without rewriting either damaged file.
+        await Click("SecondaryChoice");
+        foreach (bool down in new[] { true, false })
+            GetViewport().PushInput(new InputEventKey { Keycode = Key.Escape, Pressed = down }, true);
+        await Delay(.5);
+        if (Button("PlayLevel").IsVisibleInTree() || !Button("PrimaryChoice").IsVisibleInTree() ||
+            Button("PrimaryChoice").Text != "重试" || System.IO.File.ReadAllText(file) != broken)
+            throw new InvalidOperationException("Escape bypassed save recovery");
+        await Click("SecondaryChoice");
+        await Click("SecondaryChoice"); // Cancel.
+        await Click("SecondaryChoice");
+        await Click("PrimaryChoice"); // Explicit reset.
+        if (StudyProgress.Load() is not { TutorialCompleted: false } ||
+            !System.IO.Directory.EnumerateFiles(System.IO.Path.GetDirectoryName(file)!, "*.damaged-*")
+                .Any(path => System.IO.File.ReadAllText(path) == broken))
+            throw new InvalidOperationException("Reset failed to preserve damaged progress");
+        GD.Print("Backup recovery, cancellation, reset and legacy scene resolution passed");
     }
 
     private void LoseFocus()

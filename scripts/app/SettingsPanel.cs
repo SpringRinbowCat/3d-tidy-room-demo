@@ -46,7 +46,8 @@ public partial class SettingsPanel : CanvasLayer
     private CheckButton _fullScreen = null!;
     private Button _exitLevel = null!;
     private bool _volumeChanged;
-    private bool _roundResult;
+    private enum CancelAction { Dismiss, Secondary, Block }
+    private CancelAction _cancelAction;
     private Tween? _gearAnimation;
     private Tween? _dialogAnimation;
 
@@ -82,10 +83,8 @@ public partial class SettingsPanel : CanvasLayer
         if (IsOpen && @event.IsActionPressed("ui_cancel"))
         {
             GetViewport().SetInputAsHandled();
-            if (!_roundResult)
-            {
-                CloseDialog();
-            }
+            if (_cancelAction == CancelAction.Secondary) Choose(false);
+            else if (_cancelAction == CancelAction.Dismiss) CloseDialog();
         }
     }
 
@@ -132,7 +131,6 @@ public partial class SettingsPanel : CanvasLayer
     {
         _gear.Hide();
         Show();
-        _roundResult = true;
         ShowChoice("无法读取存档", "请检查本机存储后重试。原存档将保留。", "重试", "新建存档", again =>
         {
             if (again) retry();
@@ -140,8 +138,8 @@ public partial class SettingsPanel : CanvasLayer
             {
                 if (reset) ProgressStorage.Reset();
                 retry();
-            }, true);
-        }, true);
+            }, true, CancelAction.Secondary);
+        }, true, CancelAction.Block);
     }
 
     public void ShowResumePrompt(int levelNumber, Action<bool> onChoice)
@@ -385,8 +383,10 @@ public partial class SettingsPanel : CanvasLayer
         _payment.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
     }
 
-    private void ShowChoice(string title, string message, string primary, string? secondary, Action<bool> onChoice, bool hideFocus)
+    private void ShowChoice(string title, string message, string primary, string? secondary, Action<bool> onChoice,
+        bool hideFocus, CancelAction cancel = CancelAction.Dismiss)
     {
+        _cancelAction = cancel;
         _duration.GetParent<Control>().Hide();
         _adAlternative.Hide();
         _rewardPill.Hide();
@@ -450,7 +450,7 @@ public partial class SettingsPanel : CanvasLayer
         }
         _overlay.Hide();
         Layer = _gear.Disabled ? 6 : DialogLayer;
-        _roundResult = false;
+        _cancelAction = CancelAction.Dismiss;
         _watchInstead = null;
         _onDoubleReward = null;
         _onChoice = null;

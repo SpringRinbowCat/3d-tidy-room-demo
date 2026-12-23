@@ -96,8 +96,7 @@ public partial class SettingsPanel
     {
         _gear.Hide();
         Show();
-        _roundResult = true;
-        ShowChoice("暂存区已满", "", "", "算了吧", choose, hideFocus: true);
+        ShowChoice("暂存区已满", "", "", "算了吧", choose, hideFocus: true, cancel: CancelAction.Block);
         _duration.Text = "临时暂存格 +3   ·   本局仅一次";
         _nextItem.Hide();
         _duration.GetParent<Control>().Show();
@@ -164,7 +163,6 @@ public partial class SettingsPanel
     {
         _gear.Hide();
         Show();
-        _roundResult = true;
         ShowChoice(title, string.Empty, primary, returnHome is null ? null : "返回主页", advance =>
         {
             if (advance)
@@ -175,7 +173,7 @@ public partial class SettingsPanel
             {
                 returnHome?.Invoke();
             }
-        }, hideFocus: true);
+        }, hideFocus: true, cancel: CancelAction.Block);
         if (cleared)
         {
             _fireworks.Play();
