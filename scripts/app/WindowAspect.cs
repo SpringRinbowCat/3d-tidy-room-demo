@@ -19,9 +19,8 @@ internal sealed class WindowAspect : IDisposable
         _window = window;
         _callback = OnWindowMessage;
         _handle = (nint)DisplayServer.WindowGetNativeHandle(DisplayServer.HandleType.WindowHandle, window.GetWindowId());
-        // Maximizing to the taskbar's work area would change the aspect ratio.
-        // The in-game fullscreen toggle remains available.
-        window.MaximizeDisabled = true;
+        // Native maximization uses the monitor's work area. Only normal windows snap to 16:9.
+        window.MaximizeDisabled = false;
         window.MinSize = Ratio * MinUnits;
         _lastSize = window.Size;
         if (!SetWindowSubclass(_handle, _callback, 1, 0))
