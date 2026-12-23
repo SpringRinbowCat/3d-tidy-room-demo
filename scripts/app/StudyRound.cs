@@ -627,12 +627,10 @@ public partial class StudyRound : Node
         if (kind == Unlock.Order && (_orders.Preview == null || _feedback.HasPendingReplacement)) return;
         var next = _unlocks.Grant(kind, _roundPickups.Count);
         if (next == _unlocks) return;
-        int price = RoundUnlocks.Price(kind);
-        bool insufficient = _progress.Coins < price;
         _pendingPicks.Clear();
         _cameraControls.CancelGesture();
         var preview = kind == Unlock.Order ? _itemImages.GetImage(_orders.Preview!.CategoryId) : null;
-        _settings.ConfirmUnlock(kind, insufficient, preview, ad =>
+        _settings.ConfirmUnlock(kind, RoundUnlocks.RequiresAd(kind, _progress.Coins), preview, ad =>
         {
             if (!_playing || next == _unlocks) return;
             if (!_economy.TryPurchase(kind, ad, Checkpoint(next)))

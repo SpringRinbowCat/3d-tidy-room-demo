@@ -50,6 +50,7 @@ public partial class PlayChecks : Node
             await CheckLegacyLesson();
             CheckBoosterPayment();
             await CheckExpansion();
+            await CheckUnlockOffers();
             await CheckStorage();
             _game.QueueFree();
             await Frame();
@@ -384,6 +385,54 @@ public partial class PlayChecks : Node
             !Button("UseLens").Disabled)
             throw new InvalidOperationException("Ad did not activate the lens exactly once");
         GD.Print("Single-tap expansion, restore and ad tools passed");
+    }
+
+    private void CheckOffer(string name, bool ad)
+    {
+        var button = Button(name);
+        var label = button.GetNode<Panel>("AdOffer").GetChildren().OfType<Label>().Single();
+        if (!button.IsVisibleInTree() || label.Text != "广告解锁" || label.IsVisibleInTree() != ad ||
+            button.GetNodeOrNull<Control>("CoinOffer")?.Visible == ad)
+            throw new InvalidOperationException($"Wrong payment display for {name}");
+    }
+
+    private async Task CheckUnlockOffers()
+    {
+        foreach (int coins in new[] { 500, 200 })
+        {
+            new StudyProgress { TutorialCompleted = true, LevelIndex = 2, Coins = coins }.Save();
+            await Boot();
+            await Click("PlayLevel");
+            CheckOffer("UnlockOrder", coins < 500);
+            CheckOffer("UnlockCoinTray", false);
+            CheckOffer("UnlockAdTray", true);
+
+            string paid = coins == 500 ? "UnlockOrder" : "UnlockCoinTray";
+            string fallback = coins == 500 ? "UnlockCoinTray" : "UnlockOrder";
+            await Click(paid);
+            if (!Button("AdInstead").IsVisibleInTree()) throw new InvalidOperationException("No alternative ad");
+            await Click("PrimaryChoice");
+            if (StudyProgress.Load()!.Coins != 0) throw new InvalidOperationException("Incorrect slot charge");
+            CheckOffer(fallback, true);
+
+            await Click(fallback);
+            if (Button("AdInstead").IsVisibleInTree() || Button("PrimaryChoice").AccessibilityName != "观看广告解锁")
+                throw new InvalidOperationException("Incorrect ad confirmation");
+            await Click("SecondaryChoice");
+            CheckOffer(fallback, true);
+            await Click("UnlockAdTray");
+            await Click("PrimaryChoice");
+            CheckOffer(fallback, true);
+            await Click(fallback);
+            await Click("PrimaryChoice");
+            await Boot();
+            await Click("PrimaryChoice");
+            if (StudyProgress.Load() is not { Coins: 0, Checkpoint.Unlocks: { OrderAt: 0, Capacity: 7 } } ||
+                Button("UnlockOrder").IsVisibleInTree() || Button("UnlockCoinTray").IsVisibleInTree() ||
+                Button("UnlockAdTray").IsVisibleInTree())
+                throw new InvalidOperationException("Ad slots did not persist on resume");
+        }
+        GD.Print("Unlock price thresholds, ad confirmation, cancellation and resume passed");
     }
 
     private async Task CheckStorage()

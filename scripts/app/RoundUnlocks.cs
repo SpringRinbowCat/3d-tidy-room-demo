@@ -21,6 +21,8 @@ internal readonly record struct RoundUnlocks(int? OrderAt, bool CoinTray, bool A
     public const int TrayCost = 200;
     public int Capacity => TrayInventory.DefaultCapacity + (CoinTray ? 1 : 0) + (AdTray ? 1 : 0);
 
+    public static bool RequiresAd(Unlock choice, long coins) => choice == Unlock.AdTray || coins < Price(choice);
+
     public static int Price(Unlock choice) => choice switch
     {
         Unlock.Order => OrderCost,

@@ -383,15 +383,6 @@ public partial class SettingsPanel : CanvasLayer
         _payment.AddThemeConstantOverride("separation", 10);
         _primaryChoice.AddChild(_payment);
         _payment.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
-        var corner = new Control { MouseFilter = Control.MouseFilterEnum.Ignore };
-        _choiceDialog.AddChild(corner);
-        _dismiss = MakeButton("×", "DismissOffer", new Color("f6ebd6"), new Color("e4d4b8"), new Color("72593d"));
-        _dismiss.Pressed += () => Choose(false);
-        _dismiss.CustomMinimumSize = new Vector2(38, 38);
-        _dismiss.AddThemeFontSizeOverride("font_size", 25);
-        corner.AddChild(_dismiss);
-        _dismiss.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.TopRight);
-        _dismiss.Position += new Vector2(16, -14);
     }
 
     private void ShowChoice(string title, string message, string primary, string? secondary, Action<bool> onChoice, bool hideFocus)
@@ -400,7 +391,6 @@ public partial class SettingsPanel : CanvasLayer
         _adAlternative.Hide();
         _rewardPill.Hide();
         _doubleReward.Hide();
-        _dismiss.Hide();
         _payment.Hide();
         foreach (Node child in _payment.GetChildren())
         {

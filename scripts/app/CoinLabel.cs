@@ -13,7 +13,6 @@ internal sealed partial class CoinLabel : Control
     private float _icon;
     private Color _ink;
     private bool _reward;
-    private bool _affordable = true;
     private Vector2 _center;
 
     public Vector2 CoinCenter => GlobalPosition + _center;
@@ -31,13 +30,12 @@ internal sealed partial class CoinLabel : Control
 
     private static int Advance(char c) => c switch { ',' => 9, '1' => 18, _ => 23 };
 
-    public void SetValue(long value, bool affordable = true)
+    public void SetValue(long value)
     {
         _text = (_reward ? "+" : "") + value.ToString(_reward ? "0" : "N0", CultureInfo.InvariantCulture);
         AccessibilityName = $"{_text} 金币";
         float width = _icon + _height * (0.35f + _text.Sum(Advance) / 28f);
         CustomMinimumSize = new Vector2(width, Math.Max(_height * 1.15f, _icon));
-        _affordable = affordable;
         QueueRedraw();
     }
 
@@ -52,8 +50,7 @@ internal sealed partial class CoinLabel : Control
         {
             int index = "0123456789+,".IndexOf(c);
             var target = new Rect2(x, Size.Y / 2 - 14 * unit, 24 * unit, 32 * unit);
-            DrawTextureRectRegion(_digits, target, new Rect2(index * 96, 0, 96, 128),
-                _affordable ? _ink : new Color("c63e2c"));
+            DrawTextureRectRegion(_digits, target, new Rect2(index * 96, 0, 96, 128), _ink);
             x += Advance(c) * unit;
         }
     }

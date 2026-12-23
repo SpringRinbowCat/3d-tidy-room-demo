@@ -10,7 +10,6 @@ public partial class SettingsPanel
     private CoinLabel _balance = null!;
     private PanelContainer _rewardPill = null!;
     private CoinLabel _reward = null!;
-    private Button _dismiss = null!;
     private HBoxContainer _payment = null!;
     private Control? _coins;
     private long _total;
@@ -67,19 +66,17 @@ public partial class SettingsPanel
         _wallet.Show();
     }
 
-    internal void ConfirmUnlock(Unlock kind, bool insufficient, Texture2D? preview, Action<bool> confirm)
+    internal void ConfirmUnlock(Unlock kind, bool ad, Texture2D? preview, Action<bool> confirm)
     {
-        bool ad = insufficient || kind == Unlock.AdTray;
-        string title = insufficient ? "金币不足" : kind == Unlock.Order ? "解锁新的订单栏" : "解锁新的暂存格";
-        ShowChoice(title, "", "", insufficient ? null : "取消", yes =>
+        string title = kind == Unlock.Order ? "解锁新的订单栏" : "解锁新的暂存格";
+        ShowChoice(title, "", "", "取消", yes =>
         {
             if (yes) confirm(ad);
         }, hideFocus: true);
-        _dismiss.Visible = insufficient;
         _duration.Text = "仅本局有效";
         _nextItem.Visible = preview != null;
         _nextItem.Texture = preview;
-        _duration.GetParent<Control>().Visible = !insufficient;
+        _duration.GetParent<Control>().Show();
         if (!ad)
         {
             _adAlternative.Show();
@@ -92,7 +89,7 @@ public partial class SettingsPanel
         }
         _primaryChoice.AccessibilityName = ad ? "观看广告解锁" : $"花费 {RoundUnlocks.Price(kind)} 金币确认解锁";
         _primaryChoice.SizeFlagsStretchRatio = 2;
-        ShowPayment(ad, ad ? insufficient ? "广告解锁 · 仅本局" : "观看广告解锁" : "确认解锁", RoundUnlocks.Price(kind));
+        ShowPayment(ad, ad ? "观看广告解锁" : "确认解锁", RoundUnlocks.Price(kind));
     }
 
     internal void ShowRevive(Action<bool> choose)
