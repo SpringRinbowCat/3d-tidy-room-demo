@@ -139,7 +139,7 @@ public partial class LevelChecks : Node
     }
 
     private static RoomItem[] Items(RoomStage room) =>
-        room.GetNode("Level/RoomItems").GetChildren().OfType<RoomItem>().ToArray();
+        room.Remaining.ToArray();
 
     private static void CheckGuide(RoomStage room, Camera3D camera, StudyLevel level)
     {

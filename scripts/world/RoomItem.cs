@@ -52,9 +52,50 @@ public partial class RoomItem : StaticBody3D
 
     public Vector3 FocusPosition => _model.ToGlobal(_bounds.GetCenter());
 
+    private Transform3D _initialPose;
+    private RoomItem? _initialSupport;
+    private RoomItem? _initialSecondary;
+    private RoomItem? _initialBehind;
+
+    internal void Retire()
+    {
+        Hide();
+        SetCollisionLayerValue(2, false);
+        _highlight?.Kill();
+    }
+
+    private void ResetPose()
+    {
+        _fall?.Kill();
+        _highlight?.Kill();
+        CompressionMaterial?.SetShaderParameter("compression", Vector2.Zero);
+        _model.Scale = Vector3.One;
+        Transform = _initialPose;
+        Support = _initialSupport;
+        SecondarySupport = _initialSecondary;
+        BehindStack = _initialBehind;
+        SetOccluder(null);
+        _above.Clear();
+        Show();
+    }
+
     internal void Activate(TrayItem item, Tween? arrival)
     {
         Item = item;
+        if (_surfaces.Count == 0) CaptureModel();
+        else ResetPose();
+        _landingY = Position.Y;
+        var contact = GetNode<MeshInstance3D>("TableContact");
+        contact.Visible = Support is null;
+        if (arrival != null) AnimateArrival(arrival, contact.Visible ? contact : null);
+    }
+
+    private void CaptureModel()
+    {
+        _initialPose = Transform;
+        _initialSupport = Support;
+        _initialSecondary = SecondarySupport;
+        _initialBehind = BehindStack;
         _model = GetNode<Node3D>("ItemModel");
         MeasureCollision();
         // Read the existing model's triangles for picking. The contact shadow is a sibling.
@@ -64,14 +105,6 @@ public partial class RoomItem : StaticBody3D
             Aabb bounds = (inverse * part.GlobalTransform) * part.GetAabb();
             _visualBounds = _surfaces.Count == 0 ? bounds : _visualBounds.Merge(bounds);
             _surfaces.Add((part, part.Mesh.GenerateTriangleMesh()));
-        }
-        _landingY = Position.Y;
-
-        var contact = GetNode<MeshInstance3D>("TableContact");
-        contact.Visible = Support is null;
-        if (arrival != null)
-        {
-            AnimateArrival(arrival, contact.Visible ? contact : null);
         }
     }
 

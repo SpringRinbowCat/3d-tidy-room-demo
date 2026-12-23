@@ -9,7 +9,7 @@ public enum RoomTheme { Study = 0, Bedroom = 1 }
 
 /// <summary>
 /// Hosts one authored level. The home preview uses its interior, then the round
-/// activates the same scene's pickups. A used layout is replaced before replay.
+/// activates the same scene's pickups. Replay restores the authored poses.
 /// </summary>
 public partial class RoomStage : Node3D
 {
@@ -18,6 +18,8 @@ public partial class RoomStage : Node3D
         .Select(i => Vector2.FromAngle(Mathf.Tau * i / SampleCount)).ToArray();
 
     private readonly Dictionary<string, RoomItem> _pickups = new(StringComparer.Ordinal);
+    private RoomItem[] _layout = [];
+    internal IEnumerable<RoomItem> Remaining => _pickups.Values;
     private Node3D _level = null!;
     private Node3D _items = null!;
 
@@ -31,8 +33,10 @@ public partial class RoomStage : Node3D
 
     internal bool PrepareLevel(string scenePath)
     {
-        if (_level.SceneFilePath == scenePath && !_items.Visible)
+        if (_level.SceneFilePath == scenePath)
         {
+            _items.Hide();
+            _items.ProcessMode = ProcessModeEnum.Disabled;
             return false;
         }
 
@@ -53,18 +57,20 @@ public partial class RoomStage : Node3D
         _items = level.GetNode<Node3D>("RoomItems");
         _items.Hide();
         _items.ProcessMode = ProcessModeEnum.Disabled;
+        _layout = _items.GetChildren().OfType<RoomItem>().ToArray();
         _pickups.Clear();
-        foreach (RoomItem item in _items.GetChildren().OfType<RoomItem>())
+    }
+
+    internal void ShowItems(IReadOnlyList<OrderProgress> orders, Tween? arrival = null)
+    {
+        _pickups.Clear();
+        foreach (RoomItem item in _layout)
         {
             if (string.IsNullOrWhiteSpace(item.ItemId) || !_pickups.TryAdd(item.ItemId, item))
             {
                 throw new InvalidOperationException($"Missing or duplicate item ID on '{item.GetPath()}'.");
             }
         }
-    }
-
-    internal void ShowItems(IReadOnlyList<OrderProgress> orders, Tween? arrival = null)
-    {
         var categories = orders.ToLookup(order => order.CategoryId);
         foreach (var group in categories)
         {
@@ -150,7 +156,6 @@ public partial class RoomStage : Node3D
     {
         item.ReleaseSupport(animate);
         _pickups.Remove(item.ItemId);
-        _items.RemoveChild(item);
-        item.QueueFree();
+        item.Retire();
     }
 }
