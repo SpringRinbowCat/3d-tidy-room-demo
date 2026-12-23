@@ -592,10 +592,10 @@ public partial class StudyRound : Node
         bool insufficient = _progress.Coins < price;
         _pendingPicks.Clear();
         _cameraControls.CancelGesture();
-        _settings.ConfirmUnlock(kind, insufficient, () =>
+        var preview = kind == Unlock.Order ? _itemImages.GetImage(_orders.Preview!.CategoryId) : null;
+        _settings.ConfirmUnlock(kind, insufficient, preview, ad =>
         {
             if (!_playing || next == _unlocks) return;
-            bool ad = insufficient || kind == Unlock.AdTray;
             if (!_economy.TryPurchase(kind, ad, Checkpoint(next)))
             {
                 _audio.Play(StudySound.Blocked);

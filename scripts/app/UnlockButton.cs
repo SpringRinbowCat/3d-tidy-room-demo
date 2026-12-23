@@ -60,6 +60,7 @@ internal sealed partial class UnlockButton : Button
     public void Refresh(long coins, bool blocked, Texture2D? preview = null)
     {
         Disabled = blocked;
+        Modulate = new Color(1, 1, 1, blocked ? .48f : 1f);
         FocusMode = blocked ? FocusModeEnum.None : FocusModeEnum.All;
         _price?.SetValue(_cost, coins >= _cost);
         if (_preview != null) _preview.Texture = preview;

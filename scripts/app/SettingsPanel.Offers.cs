@@ -14,6 +14,28 @@ public partial class SettingsPanel
     private HBoxContainer _payment = null!;
     private Control? _coins;
     private long _total;
+    private Button _adAlternative = null!;
+    private Label _duration = null!;
+    private TextureRect _nextItem = null!;
+    private Action? _watchInstead;
+
+    private void BuildUnlockHint(VBoxContainer content)
+    {
+        var row = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
+        row.AddThemeConstantOverride("separation", 12);
+        content.AddChild(row);
+        _nextItem = new TextureRect
+        {
+            CustomMinimumSize = new Vector2(52, 52),
+            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+            StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered
+        };
+        row.AddChild(_nextItem);
+        _duration = CreateLabel("", 20, new Color("925313"));
+        row.AddChild(_duration);
+        row.Hide();
+    }
+
     private Button _doubleReward = null!;
     private HBoxContainer _doubleOffer = null!;
     private Action? _onDoubleReward;
@@ -45,18 +67,32 @@ public partial class SettingsPanel
         _wallet.Show();
     }
 
-    internal void ConfirmUnlock(Unlock kind, bool insufficient, Action confirm)
+    internal void ConfirmUnlock(Unlock kind, bool insufficient, Texture2D? preview, Action<bool> confirm)
     {
         bool ad = insufficient || kind == Unlock.AdTray;
         string title = insufficient ? "金币不足" : kind == Unlock.Order ? "解锁新的订单栏" : "解锁新的暂存格";
         ShowChoice(title, "", "", insufficient ? null : "取消", yes =>
         {
-            if (yes) confirm();
+            if (yes) confirm(ad);
         }, hideFocus: true);
         _dismiss.Visible = insufficient;
+        _duration.Text = "仅本局有效";
+        _nextItem.Visible = preview != null;
+        _nextItem.Texture = preview;
+        _duration.GetParent<Control>().Visible = !insufficient;
+        if (!ad)
+        {
+            _adAlternative.Show();
+            _watchInstead = () =>
+            {
+                CloseDialog();
+                confirm(true);
+            };
+            SetFocusLoop(_primaryChoice, _adAlternative, _secondaryChoice);
+        }
         _primaryChoice.AccessibilityName = ad ? "观看广告解锁" : $"花费 {RoundUnlocks.Price(kind)} 金币确认解锁";
         _primaryChoice.SizeFlagsStretchRatio = 2;
-        ShowPayment(ad, ad ? "观看广告解锁" : "确认解锁", RoundUnlocks.Price(kind));
+        ShowPayment(ad, ad ? insufficient ? "广告解锁 · 仅本局" : "观看广告解锁" : "确认解锁", RoundUnlocks.Price(kind));
     }
 
     internal void ShowRevive(Action<bool> choose)
@@ -65,6 +101,9 @@ public partial class SettingsPanel
         Show();
         _roundResult = true;
         ShowChoice("暂存区已满", "", "", "算了吧", choose, hideFocus: true);
+        _duration.Text = "临时暂存格 +3   ·   本局仅一次";
+        _nextItem.Hide();
+        _duration.GetParent<Control>().Show();
         _primaryChoice.AccessibilityName = "观看广告复活";
         _primaryChoice.SizeFlagsStretchRatio = 2;
         ShowPayment(true, "观看广告复活", 0);

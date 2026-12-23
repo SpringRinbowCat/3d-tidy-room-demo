@@ -308,6 +308,7 @@ public partial class SettingsPanel : CanvasLayer
         _choiceTitle = CreateLabel(string.Empty, 27, Ink);
         _choiceTitle.HorizontalAlignment = HorizontalAlignment.Center;
         content.AddChild(_choiceTitle);
+        BuildUnlockHint(content);
 
         _choiceMessage = CreateLabel(string.Empty, 17, MutedInk);
         _choiceMessage.AutowrapMode = TextServer.AutowrapMode.WordSmart;
@@ -348,6 +349,18 @@ public partial class SettingsPanel : CanvasLayer
         _doubleReward.AddThemeStyleboxOverride("disabled", RoundedStyle(new Color("f3ecdd"), new Color("e3d9c5"), 19));
         _doubleReward.AddThemeColorOverride("font_disabled_color", MutedInk);
         content.AddChild(_doubleReward);
+        _adAlternative = MakeButton("观看广告解锁", "AdInstead", new Color("ffdf91"), new Color("e7b354"), Ink);
+        _adAlternative.AccessibilityName = _adAlternative.Text;
+        _adAlternative.Text = "";
+        _adAlternative.CustomMinimumSize = new Vector2(0, 54);
+        var adContent = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center, MouseFilter = Control.MouseFilterEnum.Ignore };
+        _adAlternative.AddChild(adContent);
+        adContent.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        adContent.AddThemeConstantOverride("separation", 10);
+        adContent.AddChild(VideoIcon());
+        adContent.AddChild(CreateLabel(_adAlternative.AccessibilityName, 20, Ink));
+        _adAlternative.Pressed += () => _watchInstead?.Invoke();
+        content.AddChild(_adAlternative);
         _doubleOffer = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center, MouseFilter = Control.MouseFilterEnum.Ignore };
         _doubleOffer.AddThemeConstantOverride("separation", 10);
         _doubleReward.AddChild(_doubleOffer);
@@ -392,6 +405,8 @@ public partial class SettingsPanel : CanvasLayer
 
     private void ShowChoice(string title, string message, string primary, string? secondary, Action<bool> onChoice, bool hideFocus)
     {
+        _duration.GetParent<Control>().Hide();
+        _adAlternative.Hide();
         _rewardPill.Hide();
         _doubleReward.Hide();
         _dismiss.Hide();
@@ -453,6 +468,7 @@ public partial class SettingsPanel : CanvasLayer
         }
         _overlay.Hide();
         _roundResult = false;
+        _watchInstead = null;
         _onDoubleReward = null;
         _onChoice = null;
         SaveVolume();
