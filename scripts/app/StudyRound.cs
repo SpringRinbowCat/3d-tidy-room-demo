@@ -296,13 +296,20 @@ public partial class StudyRound : Node
         {
             if (!resume)
             {
-                _progress.Checkpoint = null;
-                SaveProgress();
+                DiscardCheckpoint(checkpoint);
                 return;
             }
 
             EnterFromHome(checkpoint.LevelIndex, checkpoint);
         });
+    }
+
+    private void DiscardCheckpoint(RoundCheckpoint checkpoint)
+    {
+        _progress.Checkpoint = null;
+        if (SaveProgress()) return;
+        _progress.Checkpoint = checkpoint;
+        _settings.ShowWriteFailure(() => DiscardCheckpoint(checkpoint), () => OfferResume(checkpoint), "取消");
     }
 
     private void EnterFromHome(int index, RoundCheckpoint? checkpoint = null)

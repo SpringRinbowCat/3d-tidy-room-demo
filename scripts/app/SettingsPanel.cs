@@ -142,6 +142,13 @@ public partial class SettingsPanel : CanvasLayer
         }, true, CancelAction.Block);
     }
 
+    internal void ShowWriteFailure(Action retry, Action cancel, string cancelText = "返回主页")
+    {
+        Show();
+        ShowChoice("进度未保存", "请检查存储空间和写入权限后重试。", "重试", cancelText,
+            again => { if (again) retry(); else cancel(); }, true, CancelAction.Secondary);
+    }
+
     public void ShowResumePrompt(int levelNumber, Action<bool> onChoice)
     {
         ShowChoice("继续游戏", $"第 {levelNumber} 关尚未完成。要继续上次的进度吗？",

@@ -56,6 +56,7 @@ public partial class PlayChecks : Node
             CheckBoosterPayment();
             await CheckExpansion();
             await CheckUnlockOffers();
+            await CheckWriteFailure();
             await CheckStorage();
             _game.QueueFree();
             await Frame();
@@ -460,6 +461,38 @@ public partial class PlayChecks : Node
                 throw new InvalidOperationException("Ad slots did not persist on resume");
         }
         GD.Print("Unlock price thresholds, ad confirmation, cancellation and resume passed");
+    }
+
+    private async Task CheckWriteFailure()
+    {
+        new StudyProgress { TutorialCompleted = true, HiddenItemGuideCompleted = true, LevelIndex = 1 }.Save();
+        await Boot();
+        await Click("PlayLevel");
+        var temp = ProjectSettings.GlobalizePath("user://study-progress.cfg.tmp");
+        System.IO.Directory.CreateDirectory(temp);
+        try
+        {
+            await Click("UseLens");
+            if (StudyProgress.Load() is not { Tools.Lens: 1, Lesson: ToolLesson.Lens })
+                throw new InvalidOperationException("Failed guided use was charged");
+            await Click("SecondaryChoice");
+            if (!Button("PlayLevel").IsVisibleInTree()) throw new InvalidOperationException("Lesson trapped on write failure");
+        }
+        finally { System.IO.Directory.Delete(temp); }
+        await Click("PlayLevel");
+        await UseTool(Booster.Lens);
+        await Boot();
+        System.IO.Directory.CreateDirectory(temp);
+        try
+        {
+            await Click("SecondaryChoice");
+            if (StudyProgress.Load()!.Checkpoint == null || Button("PrimaryChoice").Text != "重试")
+                throw new InvalidOperationException("Decline lost progress after a failed write");
+        }
+        finally { System.IO.Directory.Delete(temp); }
+        await Click("PrimaryChoice");
+        if (StudyProgress.Load()!.Checkpoint != null) throw new InvalidOperationException("Discard retry failed");
+        GD.Print("Guided save rollback, exit and discard retry passed");
     }
 
     private async Task CheckStorage()

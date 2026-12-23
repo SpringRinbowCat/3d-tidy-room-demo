@@ -122,6 +122,7 @@ public partial class StudyRound
         if (!_economy.Use(kind, next))
         {
             _progress.Lesson = before;
+            if (guided) _settings.ShowWriteFailure(() => RequestTool(kind), ShowHome);
             return false;
         }
         if (guided)
