@@ -62,6 +62,7 @@ public partial class PlayChecks : Node
             if (Room.GetNode("Level").SceneFilePath != StudyLevel.ForNumber(1).ScenePath)
                 throw new InvalidOperationException("Round six did not cycle back to the study");
 
+            await CheckToolPlate();
             await CheckHold();
             await InterruptBridge();
             await CheckRevive();
@@ -221,6 +222,38 @@ public partial class PlayChecks : Node
         {
             ButtonIndex = MouseButton.WheelUp, Factor = 1, Position = point, Pressed = true
         }, true);
+    }
+
+    private async Task CheckToolPlate()
+    {
+        NewProfile(5);
+        await Boot();
+        await Click("PlayLevel");
+        var panel = (Panel)_game.FindChild("ToolPlate", true, false);
+        var center = panel.GetGlobalRect().GetCenter();
+        if (!Mathf.IsEqualApprox(center.X, GetViewport().GetVisibleRect().Size.X / 2))
+            throw new InvalidOperationException("Tool plate drifted off center");
+        var target = Room.FindItem("stick")!;
+        for (int i = 0; i < 7; ++i) Wheel(Target(target));
+        await Delay(.2);
+        var gap = center + Vector2.Right * 38;
+        foreach (var dest in new[] { gap, Button("UseSpace").GetGlobalRect().GetCenter() })
+        {
+            var from = new Vector2(720, 400);
+            var to = from + dest - Target(target);
+            Touch(from, true);
+            GetViewport().PushInput(new InputEventScreenDrag { Position = to, Index = 0 }, true);
+            Touch(to, false);
+            await Delay(.15);
+            if (Room.PickItem(Camera, dest, false) != target)
+                throw new InvalidOperationException($"Missing test target under tool plate at {dest}");
+            if (dest == gap) Tap(dest);
+            MouseClick(dest);
+            await Delay(.9);
+            if (Room.FindItem("stick") == null || Button("UseSpace").Disabled != (dest != gap))
+                throw new InvalidOperationException("Tool plate passed input through or intercepted the tool button");
+        }
+        GD.Print("Centered tool plate intercepted taps and allowed direct tool use");
     }
 
     private async Task CheckHold()
