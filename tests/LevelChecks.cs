@@ -1,6 +1,7 @@
 using DTidyRoom.Orders;
 using DTidyRoom.Tray;
 using Godot;
+using BigInteger = System.Numerics.BigInteger;
 using TidyRoom.App;
 using TidyRoom.World;
 
@@ -34,10 +35,15 @@ public partial class LevelChecks : Node
                 int expected = level.MinimumTrayPeak;
                 if (hidden != level.HiddenItemCount)
                     throw new InvalidOperationException($"{level.ScenePath}: expected {level.HiddenItemCount} hidden, found {hidden}");
+                if (level.Orders.Any(o => o.Quantity is < 4 or > 7))
+                    throw new InvalidOperationException("Order quantity out of range");
+                if (!level.IsTutorial) FindRoute(level, items, 4, expanded: true);
                 string[] route = FindRoute(level, items, expected);
                 GD.Print($"{level.ScenePath} hidden={hidden} peak={expected}: {string.Join(" ", route)}");
+                Pixels.Clear();
                 CheckProjection(room, camera);
                 CheckStackPicking(room, camera, items);
+                CheckBridges(room, camera, level);
                 if (level.IsTutorial) CheckGuide(room, camera, level);
                 foreach (string id in route)
                 {
@@ -193,6 +199,8 @@ public partial class LevelChecks : Node
         foreach (RoomItem upper in items.Where(item => item.Support != null))
         {
             var lower = upper.Support!;
+            if (upper.SecondarySupport is { } other && lower.CategoryId == other.CategoryId)
+                throw new InvalidOperationException($"Repeated support category for {upper.ItemId}");
             Vector2 center = camera.UnprojectPosition(lower.FocusPosition);
             int radius = (int)Math.Ceiling(lower.GetFocusRadius(camera, center));
             bool exposed = false, overlap = false;
@@ -220,41 +228,46 @@ public partial class LevelChecks : Node
         }
     }
 
-    // Search smaller tray budgets first. For these levels there is exactly one order
-    // per category. A picked set uniquely determines which orders have completed:
-    // open two, replace every fully picked category, repeat until stable.
+    // A picked mask alone cannot identify the current cards when categories repeat.
+    private readonly record struct RouteState(BigInteger Mask, int Waiting, OrderProgress? First,
+        OrderProgress? Second, OrderProgress? Third, string Tray);
+
     private static string[] FindRoute(StudyLevel level, RoomItem[] items, int expected,
-        IReadOnlyList<StudyLevel.TutorialStep>? guide = null)
+        IReadOnlyList<StudyLevel.TutorialStep>? guide = null, bool expanded = false)
     {
         guide ??= level.TutorialSteps;
-        if (items.Length > 63 || level.Orders.Select(order => order.CategoryId).Distinct().Count() != level.Orders.Count)
-            throw new NotSupportedException("This solver requires <=63 pickups and one order per category.");
-        // Both visible members of a stack can independently reveal the target.
-        var blockers = new ulong[items.Length];
+        var bits = Enumerable.Range(0, items.Length).Select(i => BigInteger.One << i).ToArray();
+        var blockers = new BigInteger[items.Length];
+        var reveals = new Dictionary<RoomItem, RoomItem>();
         foreach (RoomItem upper in items)
         {
             if (upper.BehindStack is not { } target) continue;
             RoomItem lower = upper.Support!;
             CheckGap(lower, target);
             CheckGap(upper, target);
-            blockers[Array.IndexOf(items, target)] = (1UL << Array.IndexOf(items, upper)) |
-                (1UL << Array.IndexOf(items, lower));
+            reveals.Add(upper, target);
+            reveals.Add(lower, target);
+            blockers[Array.IndexOf(items, target)] = bits[Array.IndexOf(items, upper)] |
+                bits[Array.IndexOf(items, lower)];
         }
+
         var path = new List<int>();
-        var visited = new HashSet<ulong>();
-        for (int budget = 0; budget <= expected; ++budget)
+        var visited = new HashSet<RouteState>();
+        for (int budget = 0; budget <= expected; budget++)
         {
             visited.Clear();
             if (!Walk(0, budget)) continue;
-            if (budget != expected) throw new InvalidOperationException($"Unexpected peak {budget} for {level.ScenePath}");
+            if (!expanded && budget != expected)
+                throw new InvalidOperationException($"Unexpected peak {budget} for {level.ScenePath}");
+            GD.Print($"slots={(expanded ? 3 : 2)} minimum={budget} states={visited.Count}");
             return path.Select(i => items[i].ItemId).ToArray();
         }
         throw new InvalidOperationException($"No route at peak {expected} for {level.ScenePath}");
 
-        bool Walk(ulong picked, int budget)
+        bool Walk(BigInteger picked, int budget)
         {
-            if (!visited.Add(picked)) return false;
             var orders = new OrderBook(level.Orders);
+            if (expanded && !orders.TryExpand()) throw new InvalidOperationException("Cannot open third slot");
             var tray = new TrayInventory();
             foreach (int index in path)
             {
@@ -272,18 +285,44 @@ public partial class LevelChecks : Node
                 }
             }
             if (orders.IsComplete) return path.Count == items.Length && tray.Count == 0;
+            if (!visited.Add(new RouteState(picked, orders.WaitingCount, orders.GetOrder(0), orders.GetOrder(1),
+                orders.GetOrder(2), string.Join('|', tray.GetSnapshot().OfType<TrayItem>().Select(t => t.ItemId)))))
+                return false;
+
+            bool Available(int i) => (picked & bits[i]) == 0 &&
+                (blockers[i].IsZero || !(picked & blockers[i]).IsZero);
+            // Until the next replacement there can be no automatic tray drain. Each
+            // nonmatching cover reveals at most one target. Count all free reveals
+            // optimistically, even if they would complete another order first.
+            bool canFinish = false;
+            for (int slot = 0; slot < OrderBook.MaxSlots; slot++)
+            {
+                if (orders.GetOrder(slot) is not { } card) continue;
+                int free = 0;
+                for (int i = 0; i < items.Length; i++)
+                    if (Available(i) && items[i].CategoryId == card.CategoryId) free++;
+                free += reveals.Where(pair => pair.Value.CategoryId == card.CategoryId &&
+                    orders.FindSlot(pair.Key.CategoryId) >= 0).Select(pair => pair.Value).Distinct().Count();
+                if (card.Quantity - card.Collected <= free + budget - tray.Count) canFinish = true;
+            }
+            if (!canFinish) return false;
+
             string? guided = path.Count < guide.Count ? guide[path.Count].ItemId : null;
-            // Prefer deliveries, then actual covers, then unrelated items. Explore both orders.
-            for (int priority = 0; priority < 3; priority++)
+            // Retain every distinct branch. Unrelated pieces of one type are
+            // interchangeable once guidance is over and they reveal nothing.
+            var equivalent = new HashSet<string>(StringComparer.Ordinal);
+            for (int priority = 0; priority < 4; priority++)
             for (int i = 0; i < items.Length; i++)
             {
                 RoomItem item = items[i];
-                if ((picked & (1UL << i)) != 0 || (guided != null && guided != item.ItemId)) continue;
-                if (blockers[i] != 0 && (picked & blockers[i]) == 0) continue;
-                int rank = orders.FindSlot(item.CategoryId) >= 0 ? 0 : item.BehindStack != null ? 1 : 2;
+                if (!Available(i) || (guided != null && guided != item.ItemId)) continue;
+                bool cover = reveals.TryGetValue(item, out var hidden);
+                int rank = orders.FindSlot(item.CategoryId) >= 0 ? 0 :
+                    !cover ? 3 : orders.FindSlot(hidden!.CategoryId) >= 0 ? 1 : 2;
                 if (rank != priority || (rank > 0 && tray.Count == budget)) continue;
+                if (guided == null && !cover && !equivalent.Add(item.CategoryId)) continue;
                 path.Add(i);
-                if (Walk(picked | (1UL << i), budget)) return true;
+                if (Walk(picked | bits[i], budget)) return true;
                 path.RemoveAt(path.Count - 1);
             }
             return false;
@@ -298,7 +337,7 @@ public partial class LevelChecks : Node
         {
             var collision = item.GetNode<CollisionShape3D>("Collision");
             var transform = collision.GlobalTransform;
-            return ((ConcavePolygonShape3D)collision.Shape).GetFaces().Select(v => transform * v).ToArray();
+            return item.HullVertices().Select(v => transform * v).ToArray();
         }
         Vector3[] a = Footprint(front);
         Vector3[] b = Footprint(target);
@@ -308,6 +347,47 @@ public partial class LevelChecks : Node
                 b.Max(v => v.Dot(axis)) < a.Min(v => v.Dot(axis))) return;
         }
         throw new InvalidOperationException($"No gap between {front.ItemId} and {target.ItemId}");
+    }
+
+    private static void CheckBridges(RoomStage room, Camera3D camera, StudyLevel level)
+    {
+        foreach (var bridge in Items(room).Where(i => i.SecondarySupport != null).ToArray())
+        {
+            foreach (bool leftFirst in new[] { true, false })
+            {
+                var first = bridge.Support!;
+                var second = bridge.SecondarySupport!;
+                if (first.CategoryId == second.CategoryId) throw new InvalidOperationException("Duplicate supports");
+                CheckContact(first);
+                CheckContact(second);
+                room.RemoveItem(leftFirst ? first : second, false);
+                CheckContact(leftFirst ? second : first);
+                CheckProjection(room, camera);
+                room.RemoveItem(leftFirst ? second : first, false);
+                if (!bridge.Transform.IsEqualApprox(bridge.RestPose!.Transform))
+                    throw new InvalidOperationException($"Unsettled {bridge.ItemId}");
+                CheckProjection(room, camera);
+                room.PrepareLevel(level.ScenePath);
+                room.ShowItems(level.Orders);
+            }
+
+            void CheckContact(RoomItem support)
+            {
+                // Flat-topped supports and a rigid rectangular underside. Transform
+                // both authored hulls into the bridge frame to measure the gap.
+                var collision = bridge.GetNode<CollisionShape3D>("Collision");
+                var inverse = collision.GlobalTransform.AffineInverse();
+                var hull = bridge.HullVertices();
+                float bottom = hull.Min(p => p.Y);
+                var relative = inverse * support.GetNode<CollisionShape3D>("Collision").GlobalTransform;
+                var points = support.HullVertices().Select(p => relative * p).ToArray();
+                float gap = bottom - points.Max(p => p.Y);
+                if (Math.Abs(gap) > .005f || !points.Any(p => Math.Abs(p.Y - bottom) <= .005f &&
+                    p.X >= hull.Min(v => v.X) && p.X <= hull.Max(v => v.X) &&
+                    p.Z >= hull.Min(v => v.Z) && p.Z <= hull.Max(v => v.Z)))
+                    throw new InvalidOperationException($"{bridge.ItemId} support {support.ItemId} gap {gap}");
+            }
+        }
     }
 
     private static void CheckContacts(RoomStage room, Camera3D camera)
@@ -362,6 +442,8 @@ public partial class LevelChecks : Node
         if (Items(room).Length != 0) throw new InvalidOperationException("Incomplete legacy replay");
     }
 
+    private static readonly Dictionary<(RoomItem, Transform3D, int), Dictionary<Vector2I, float>> Pixels = [];
+
     private static void CheckProjection(RoomStage room, Camera3D camera)
     {
         // Measure rendered geometry, since collision hulls simplify curved edges.
@@ -378,7 +460,21 @@ public partial class LevelChecks : Node
         var areas = new Dictionary<RoomItem, int>();
         foreach (RoomItem item in items)
         {
-            var pixels = new HashSet<Vector2I>();
+            var key = (item, item.GlobalTransform, height);
+            if (!Pixels.TryGetValue(key, out var pixels))
+            {
+                pixels = Rasterize(item);
+                Pixels.Add(key, pixels);
+            }
+            areas[item] = pixels.Count;
+            foreach (var (pixel, z) in pixels)
+                if (!depth.TryGetValue(pixel, out var nearest) || z > nearest.Z)
+                    depth[pixel] = (z, item);
+        }
+
+        Dictionary<Vector2I, float> Rasterize(RoomItem item)
+        {
+            var pixels = new Dictionary<Vector2I, float>();
             var parts = item.GetNode("ItemModel").FindChildren("*", "MeshInstance3D", owned: false);
             foreach (var mesh in parts.OfType<MeshInstance3D>().Where(part => part.IsVisibleInTree()))
             {
@@ -402,17 +498,16 @@ public partial class LevelChecks : Node
                         if (s < 0 || t < 0 || s + t > 1) continue;
                         float z = a.Z + s * u.Z + t * v.Z;
                         Vector2I pixel = new(x, y);
-                        pixels.Add(pixel);
-                        if (!depth.TryGetValue(pixel, out var nearest) || z > nearest.Z)
-                            depth[pixel] = (z, item);
+                        if (!pixels.TryGetValue(pixel, out float previous) || z > previous) pixels[pixel] = z;
                     }
                 }
             }
-            areas[item] = pixels.Count;
+            return pixels;
         }
+        var counts = depth.Values.CountBy(hit => hit.Item).ToDictionary();
         foreach (RoomItem item in items)
         {
-            int visible = depth.Values.Count(hit => hit.Item == item);
+            int visible = counts.GetValueOrDefault(item);
             double minimum = item.IsInGroup("small_pickup") ? 0.50 : 0.30;
             if (areas[item] == 0 || (item.IsConcealed ? visible != 0 : visible < minimum * areas[item]))
                 throw new InvalidOperationException($"{item.ItemId} at {height}p: {visible}/{areas[item]} pixels, " +

@@ -9,6 +9,7 @@ public sealed class OrderBook
 {
     public const int DefaultSlots = 2;
     public const int MaxSlots = 3;
+    internal int WaitingCount => _waiting.Count;
     public bool Expanded { get; private set; }
     public OrderProgress? Preview => !Expanded && _waiting.TryPeek(out var next) ? next : null;
 

@@ -108,13 +108,23 @@ public partial class RoomItem : StaticBody3D
         }
     }
 
+    internal Vector3[] HullVertices()
+    {
+        var collision = GetNode<CollisionShape3D>("Collision");
+        if (collision.Shape is ConcavePolygonShape3D mesh && mesh.GetFaces() is { Length: > 0 } vertices)
+            return vertices;
+        if (collision.Shape is BoxShape3D box)
+        {
+            var bounds = new Aabb(-box.Size / 2, box.Size);
+            return Enumerable.Range(0, 8).Select(bounds.GetEndpoint).ToArray();
+        }
+        throw new InvalidOperationException($"Missing pickup collision mesh at '{GetPath()}'.");
+    }
+
     private void MeasureCollision()
     {
         var collision = GetNode<CollisionShape3D>("Collision");
-        if (collision.Shape is not ConcavePolygonShape3D shape || shape.GetFaces() is not { Length: > 0 } vertices)
-        {
-            throw new InvalidOperationException($"Missing pickup collision mesh at '{GetPath()}'.");
-        }
+        var vertices = HullVertices();
 
         // Transform the actual vertices so a tilted pickup lands on its lowest point.
         Transform3D local = collision.Transform;
@@ -150,7 +160,7 @@ public partial class RoomItem : StaticBody3D
                 throw InvalidSupport();
             if (SecondarySupport is { } other)
             {
-                if (other == this || other == lower || other.GetParent() != GetParent() ||
+                if (other == this || other == lower || other.CategoryId == lower.CategoryId || other.GetParent() != GetParent() ||
                     other.Support != null || other.IsConcealed ||
                     PrimaryOnlyPose?.GetParent() != GetParent() || SecondaryOnlyPose?.GetParent() != GetParent())
                     throw InvalidSupport();
