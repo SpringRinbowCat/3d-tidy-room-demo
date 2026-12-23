@@ -31,7 +31,7 @@ public partial class StudyAudio : Node
             music.LoopMode = AudioStreamWav.LoopModeEnum.Forward;
             music.LoopBegin = 0;
             music.LoopEnd = (int)Math.Round(music.GetLength() * music.MixRate);
-            var background = new AudioStreamPlayer { Name = "StudyMusic", Stream = music, VolumeDb = -14.0f };
+            var background = new AudioStreamPlayer { Name = "StudyMusic", Bus = "Music", Stream = music, VolumeDb = -14.0f };
             AddChild(background);
             background.Play();
         }
@@ -64,6 +64,7 @@ public partial class StudyAudio : Node
         var player = new AudioStreamPlayer
         {
             Name = sound.ToString(),
+            Bus = "Effects",
             Stream = stream,
             VolumeDb = volume,
             MaxPolyphony = 2

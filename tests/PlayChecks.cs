@@ -22,6 +22,16 @@ public partial class PlayChecks : Node
                 throw new InvalidOperationException("A fresh, isolated test profile is required");
 
             await Boot();
+            var music = (HSlider)_game.FindChild("MusicVolume", true, false);
+            var effects = (HSlider)_game.FindChild("EffectsVolume", true, false);
+            music.Value = 0;
+            effects.Value = 65;
+            await Boot();
+            if (!AudioServer.IsBusMute(AudioServer.GetBusIndex("Music")) ||
+                !Mathf.IsEqualApprox(AudioServer.GetBusVolumeLinear(AudioServer.GetBusIndex("Effects")), .65f) ||
+                _game.GetNode<AudioStreamPlayer>("StudyAudio/StudyMusic").Bus != "Music" ||
+                _game.GetNode<AudioStreamPlayer>("StudyAudio/Stored").Bus != "Effects")
+                throw new InvalidOperationException("Independent audio settings failed");
             await Play(0);
             await Click("PrimaryChoice");
             await Click("PlayLevel");

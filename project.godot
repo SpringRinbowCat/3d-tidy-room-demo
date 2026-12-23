@@ -16,6 +16,10 @@ config/features=PackedStringArray("4.8", "C#", "GL Compatibility")
 config/icon="res://assets/art/ui/game-icon.png"
 config/windows_native_icon="res://assets/art/ui/game-icon.ico"
 
+[audio]
+
+buses/default_bus_layout="res://assets/audio/default_bus_layout.tres"
+
 [display]
 
 window/size/viewport_width=1600

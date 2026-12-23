@@ -8,8 +8,6 @@ public partial class SettingsPanel : CanvasLayer
 {
     private const string SavePath = "user://settings.cfg";
     private const string AudioSection = "audio";
-    private const string VolumeKey = "master_volume";
-    private const int MasterBus = 0;
     private const int DialogLayer = 11;
     private const float ButtonSize = 56.0f;
     private static readonly Color Ink = new("2c4536");
@@ -42,8 +40,8 @@ public partial class SettingsPanel : CanvasLayer
     private Button _close = null!;
     private string _exitMessage = string.Empty;
     private Action<bool>? _onChoice;
-    private HSlider _volume = null!;
-    private Label _volumePercent = null!;
+    private HSlider _music = null!;
+    private HSlider _effects = null!;
     private CheckButton _fullScreen = null!;
     private Button _exitLevel = null!;
     private bool _volumeChanged;
@@ -235,49 +233,16 @@ public partial class SettingsPanel : CanvasLayer
         _close.Pressed += CloseDialog;
         header.AddChild(_close);
 
-        var volumeCard = new PanelContainer();
-        var volumeStyle = RoundedStyle(new Color("edf0e5"), new Color("dbe3d1"), 16);
-        volumeStyle.ContentMarginLeft = volumeStyle.ContentMarginRight = 18.0f;
-        volumeStyle.ContentMarginTop = 13.0f;
-        volumeStyle.ContentMarginBottom = 15.0f;
-        volumeCard.AddThemeStyleboxOverride("panel", volumeStyle);
-        content.AddChild(volumeCard);
-
-        var volumeContent = new VBoxContainer();
-        volumeContent.AddThemeConstantOverride("separation", 9);
-        volumeCard.AddChild(volumeContent);
-
-        var volumeHeader = new HBoxContainer();
-        volumeContent.AddChild(volumeHeader);
-        Label volumeTitle = CreateLabel("游戏音量", 18, Ink);
-        volumeTitle.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-        volumeHeader.AddChild(volumeTitle);
-        _volumePercent = CreateLabel(string.Empty, 16, MutedInk);
-        volumeHeader.AddChild(_volumePercent);
-
-        _volume = new HSlider
+        using var config = new ConfigFile();
+        config.Load(SavePath);
+        double legacy = config.GetValue(AudioSection, "master_volume", 100.0).AsDouble();
+        double Load(string key)
         {
-            Name = "GameVolume",
-            AccessibilityName = "游戏音量",
-            CustomMinimumSize = new Vector2(0.0f, 28.0f),
-            MaxValue = 100.0,
-            Step = 1.0,
-            Value = LoadVolume()
-        };
-        Texture2D thumb = ArtTexture.Load("res://assets/art/ui/settings-slider-thumb.svg", 22);
-        _volume.AddThemeIconOverride("grabber", thumb);
-        _volume.AddThemeIconOverride("grabber_highlight", thumb);
-        _volume.AddThemeStyleboxOverride("slider", SliderTrack(new Color("ced8c7")));
-        _volume.AddThemeStyleboxOverride("grabber_area", SliderTrack(new Color("65836a")));
-        _volume.AddThemeStyleboxOverride("grabber_area_highlight", SliderTrack(new Color("4c7055")));
-        _volume.AddThemeStyleboxOverride("focus", FocusStyle());
-        volumeContent.AddChild(_volume);
-        ApplyVolume(_volume.Value);
-        _volume.ValueChanged += value =>
-        {
-            ApplyVolume(value);
-            _volumeChanged = true;
-        };
+            double value = config.GetValue(AudioSection, key, legacy).AsDouble();
+            return double.IsFinite(value) ? Math.Clamp(value, 0, 100) : 100;
+        }
+        _music = AddSlider(content, "Music", "音乐音量", Load("music_volume"));
+        _effects = AddSlider(content, "Effects", "音效音量", Load("effects_volume"));
 
         _fullScreen = new CheckButton { Text = "全屏", CustomMinimumSize = new Vector2(0.0f, 46.0f) };
         ApplyButtonStyle(_fullScreen, new Color("f5eddd"), new Color("e3d5bb"), Ink);
@@ -446,7 +411,7 @@ public partial class SettingsPanel : CanvasLayer
 
         _fullScreen.SetPressedNoSignal(GetWindow().Mode == Window.ModeEnum.Fullscreen);
         DropDialog(_dialog);
-        SetFocusLoop(_close, _volume, _fullScreen.Visible ? _fullScreen : _exitLevel);
+        SetFocusLoop(_close, _music, _effects, _fullScreen.Visible ? _fullScreen : _exitLevel);
         _close.GrabFocus(hideFocus: !_gear.HasFocus(ignoreHiddenFocus: true));
     }
 
@@ -495,23 +460,59 @@ public partial class SettingsPanel : CanvasLayer
             .SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.Out);
     }
 
-    private void ApplyVolume(double percent)
+    private HSlider AddSlider(VBoxContainer content, string busName, string caption, double initial)
     {
-        _volumePercent.Text = $"{percent:0}%";
-        AudioServer.SetBusMute(MasterBus, percent == 0.0);
-        AudioServer.SetBusVolumeLinear(MasterBus, Math.Max(0.0001f, (float)(percent / 100.0)));
-    }
+        var volumeCard = new PanelContainer();
+        var volumeStyle = RoundedStyle(new Color("edf0e5"), new Color("dbe3d1"), 16);
+        volumeStyle.ContentMarginLeft = volumeStyle.ContentMarginRight = 18.0f;
+        volumeStyle.ContentMarginTop = 13.0f;
+        volumeStyle.ContentMarginBottom = 15.0f;
+        volumeCard.AddThemeStyleboxOverride("panel", volumeStyle);
+        content.AddChild(volumeCard);
 
-    private static double LoadVolume()
-    {
-        using var config = new ConfigFile();
-        if (config.Load(SavePath) != Error.Ok)
+        var volumeContent = new VBoxContainer();
+        volumeContent.AddThemeConstantOverride("separation", 9);
+        volumeCard.AddChild(volumeContent);
+
+        var volumeHeader = new HBoxContainer();
+        volumeContent.AddChild(volumeHeader);
+        Label volumeTitle = CreateLabel(caption, 18, Ink);
+        volumeTitle.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        volumeHeader.AddChild(volumeTitle);
+        var percent = CreateLabel(string.Empty, 16, MutedInk);
+        volumeHeader.AddChild(percent);
+
+        var volume = new HSlider
         {
-            return 100.0;
+            Name = busName + "Volume",
+            AccessibilityName = caption,
+            CustomMinimumSize = new Vector2(0.0f, 28.0f),
+            MaxValue = 100.0,
+            Step = 1.0,
+            Value = initial
+        };
+        Texture2D thumb = ArtTexture.Load("res://assets/art/ui/settings-slider-thumb.svg", 22);
+        volume.AddThemeIconOverride("grabber", thumb);
+        volume.AddThemeIconOverride("grabber_highlight", thumb);
+        volume.AddThemeStyleboxOverride("slider", SliderTrack(new Color("ced8c7")));
+        volume.AddThemeStyleboxOverride("grabber_area", SliderTrack(new Color("65836a")));
+        volume.AddThemeStyleboxOverride("grabber_area_highlight", SliderTrack(new Color("4c7055")));
+        volume.AddThemeStyleboxOverride("focus", FocusStyle());
+        volumeContent.AddChild(volume);
+        void ApplyVolume(double value)
+        {
+            percent.Text = $"{value:0}%";
+            int index = AudioServer.GetBusIndex(busName);
+            AudioServer.SetBusMute(index, value == 0);
+            AudioServer.SetBusVolumeLinear(index, Math.Max(.0001f, (float)(value / 100)));
         }
-
-        double savedVolume = config.GetValue(AudioSection, VolumeKey, 100.0).AsDouble();
-        return double.IsFinite(savedVolume) ? Math.Clamp(savedVolume, 0.0, 100.0) : 100.0;
+        ApplyVolume(volume.Value);
+        volume.ValueChanged += value =>
+        {
+            ApplyVolume(value);
+            _volumeChanged = true;
+        };
+        return volume;
     }
 
     private void SaveVolume()
@@ -522,7 +523,8 @@ public partial class SettingsPanel : CanvasLayer
         }
 
         using var config = new ConfigFile();
-        config.SetValue(AudioSection, VolumeKey, _volume.Value);
+        config.SetValue(AudioSection, "music_volume", _music.Value);
+        config.SetValue(AudioSection, "effects_volume", _effects.Value);
         string temporary = SavePath + ".tmp";
         Error result = config.Save(temporary);
         if (result == Error.Ok)
