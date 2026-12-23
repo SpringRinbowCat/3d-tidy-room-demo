@@ -333,7 +333,14 @@ public partial class PlayChecks : Node
         new StudyProgress { TutorialCompleted = true, HiddenItemGuideCompleted = true, LevelIndex = 2, Coins = 50 }.Save();
         await Boot();
         await Click("PlayLevel");
-        if (Button("UseSpace").Size != Vector2.One * 48) throw new InvalidOperationException("Incorrect tool size");
+        foreach (var kind in Stock.Kinds)
+        {
+            var button = Button("Use" + kind);
+            var border = (StyleBoxFlat)button.GetThemeStylebox("normal");
+            if (button.Size != Vector2.One * 60 || button.Size.X >= DTidyRoom.Presentation.TrayPanel.SlotSize ||
+                border.BorderWidthLeft != 3 || button.GetChildren().OfType<TextureRect>().Single().Size.X <= 26)
+                throw new InvalidOperationException($"Incorrect {kind} button, border or icon size");
+        }
         Tap(Target(Room.FindItem("pillow_2")!));
         await Delay(.55);
         await Click("UseSpace");

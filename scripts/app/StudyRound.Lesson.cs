@@ -87,7 +87,7 @@ public partial class StudyRound
             RefreshOffers();
         }
         if (RequiredTool is { } kind)
-            _orderPanel.FocusTutorial(_bar.Center(kind), 37);
+            _orderPanel.FocusTutorial(_bar.Center(kind), BoosterBar.FocusRadius);
     }
 
     private void AfterPracticePickup()

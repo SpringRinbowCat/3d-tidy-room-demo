@@ -6,7 +6,8 @@ namespace TidyRoom.App;
 
 internal sealed partial class BoosterBar : CanvasLayer
 {
-    private const float Edge = TrayPanel.SlotSize * 2 / 3;
+    private const float Edge = TrayPanel.SlotSize * 5 / 6;
+    internal const float FocusRadius = Edge * 0.8f;
     private const float Pitch = Edge + 16;
     private sealed record Cell(Button Button, TextureRect Icon, Label Badge, CoinLabel Price);
     private readonly Dictionary<Booster, Cell> _cells = [];
@@ -18,10 +19,12 @@ internal sealed partial class BoosterBar : CanvasLayer
         Hide();
         foreach (var kind in Stock.Kinds)
         {
-            var button = MakeButton("", "Use" + kind, new Color("fffaf0"), new Color("dacaae"), new Color("395438"));
+            var button = MakeButton("", "Use" + kind, new Color("fffaf0"), new Color("c79f68"), new Color("395438"));
             button.AccessibilityName = Stock.Title(kind);
             button.CustomMinimumSize = Vector2.One * Edge;
-            button.AddThemeStyleboxOverride("disabled", RoundedStyle(new Color("f4f0e6"), new Color("d4cebf"), 13));
+            button.AddThemeStyleboxOverride("disabled", RoundedStyle(new Color("f4f0e6"), new Color("c7bda9"), 13));
+            foreach (string state in new[] { "normal", "hover", "pressed", "hover_pressed", "disabled" })
+                ((StyleBoxFlat)button.GetThemeStylebox(state)).SetBorderWidthAll(3);
             var normal = (StyleBoxFlat)button.GetThemeStylebox("normal");
             normal.ShadowColor = new Color("62442944");
             normal.ShadowSize = 4;
@@ -30,7 +33,8 @@ internal sealed partial class BoosterBar : CanvasLayer
             button.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.CenterBottom);
             button.OffsetLeft = ((int)kind - 1) * Pitch - Edge / 2;
             button.OffsetRight = button.OffsetLeft + Edge;
-            button.OffsetBottom = -TrayPanel.TrayTop - 10;
+            // Leave clearance for the first-level spotlight around the badge.
+            button.OffsetBottom = -TrayPanel.TrayTop - (FocusRadius - Edge / 2 + 5);
             button.OffsetTop = button.OffsetBottom - Edge;
             button.Pressed += () => Requested?.Invoke(kind);
             var icon = new TextureRect
@@ -49,9 +53,9 @@ internal sealed partial class BoosterBar : CanvasLayer
             green.ContentMarginLeft = green.ContentMarginRight = 4;
             badge.AddThemeStyleboxOverride("normal", green);
             button.AddChild(badge);
-            var price = CoinLabel.Create(12, 16, "80501d");
-            price.Position = new Vector2(0, 29);
-            price.Size = new Vector2(Edge, 17);
+            var price = CoinLabel.Create(14, 17, "80501d");
+            price.Position = new Vector2(0, Edge - 22);
+            price.Size = new Vector2(Edge, 18);
             button.AddChild(price);
             _cells[kind] = new Cell(button, icon, badge, price);
         }
@@ -81,8 +85,8 @@ internal sealed partial class BoosterBar : CanvasLayer
             float fit = Math.Min(1f, (Edge + 8) / cell.Badge.Size.X);
             cell.Badge.Scale = Vector2.One * fit;
             cell.Badge.Position = new Vector2(Edge + 8 - cell.Badge.Size.X * fit, -8);
-            cell.Icon.Size = Vector2.One * (count > 0 ? 32 : 26);
-            cell.Icon.Position = count > 0 ? new Vector2(7, 9) : new Vector2(11, 3);
+            cell.Icon.Size = Vector2.One * (count > 0 ? 42 : 34);
+            cell.Icon.Position = count > 0 ? new Vector2(7, 10) : new Vector2((Edge - cell.Icon.Size.X) / 2, 4);
         }
     }
 }
