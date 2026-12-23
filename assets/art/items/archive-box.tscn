@@ -1,0 +1,113 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/RoomItem.cs" id="item"]
+[ext_resource type="Material" path="res://assets/art/items/table-contact.tres" id="contact"]
+
+[sub_resource type="StandardMaterial3D" id="Card"]
+albedo_color = Color(0.72, 0.32, 0.19, 1)
+roughness = 0.84
+
+[sub_resource type="StandardMaterial3D" id="Linen"]
+albedo_color = Color(0.84, 0.43, 0.26, 1)
+roughness = 0.78
+
+[sub_resource type="StandardMaterial3D" id="Edge"]
+albedo_color = Color(0.45, 0.19, 0.105, 1)
+
+[sub_resource type="StandardMaterial3D" id="Brass"]
+albedo_color = Color(0.82, 0.55, 0.27, 1)
+metallic = 0.33
+roughness = 0.47
+
+[sub_resource type="StandardMaterial3D" id="Paper"]
+albedo_color = Color(0.99, 0.88, 0.68, 1)
+
+[sub_resource type="BoxMesh" id="Case"]
+size = Vector3(0.613, 0.106, 0.385)
+
+[sub_resource type="BoxMesh" id="Lip"]
+size = Vector3(0.621, 0.009, 0.393)
+
+[sub_resource type="BoxMesh" id="Cap"]
+size = Vector3(0.634, 0.037, 0.41)
+
+[sub_resource type="BoxMesh" id="LabelFrame"]
+size = Vector3(0.176, 0.059, 0.011)
+
+[sub_resource type="BoxMesh" id="Label"]
+size = Vector3(0.15, 0.038, 0.005)
+
+[sub_resource type="BoxMesh" id="IndexLine"]
+size = Vector3(0.087, 0.006, 0.002)
+
+[sub_resource type="BoxMesh" id="Trim"]
+size = Vector3(0.022, 0.0015, 0.406)
+
+[sub_resource type="PlaneMesh" id="Shadow"]
+size = Vector2(0.789, 0.55)
+
+[sub_resource type="ConcavePolygonShape3D" id="Outline"]
+backface_collision = true
+data = PackedVector3Array(
+-0.317,0.1466,-0.205, 0.317,0.1466,-0.205, 0.317,0.1466,0.205,
+-0.317,0.1466,-0.205, 0.317,0.1466,0.205, -0.317,0.1466,0.205,
+-0.317,0.1466,0.205, 0.317,0.1466,0.205, 0.307,0,0.195,
+-0.317,0.1466,0.205, 0.307,0,0.195, -0.307,0,0.195,
+-0.317,0.1466,-0.205, -0.307,0,-0.195, 0.307,0,-0.195,
+-0.317,0.1466,-0.205, 0.307,0,-0.195, 0.317,0.1466,-0.205,
+0.317,0.1466,0.205, 0.317,0.1466,-0.205, 0.307,0,-0.195,
+0.317,0.1466,0.205, 0.307,0,-0.195, 0.307,0,0.195,
+-0.317,0.1466,0.205, -0.307,0,0.195, -0.307,0,-0.195,
+-0.317,0.1466,0.205, -0.307,0,-0.195, -0.317,0.1466,-0.205)
+
+[node name="ArchiveBox" type="StaticBody3D"]
+collision_layer = 2
+script = ExtResource("item")
+CategoryId = "archive_box"
+
+[node name="ItemModel" type="Node3D" parent="."]
+
+[node name="Box" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0, 0.053, 0)
+mesh = SubResource("Case")
+material_override = SubResource("Card")
+
+[node name="Rim" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0, 0.1055, 0)
+mesh = SubResource("Lip")
+material_override = SubResource("Edge")
+
+[node name="Lid" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0, 0.1281, 0)
+mesh = SubResource("Cap")
+material_override = SubResource("Linen")
+
+[node name="Binding" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(-0.22, 0.1467, 0)
+mesh = SubResource("Trim")
+material_override = SubResource("Card")
+
+[node name="Holder" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0, 0.053, 0.196)
+mesh = SubResource("LabelFrame")
+material_override = SubResource("Brass")
+
+[node name="Card" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0, 0.053, 0.203)
+mesh = SubResource("Label")
+material_override = SubResource("Paper")
+
+[node name="Index" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(-0.007, 0.053, 0.206)
+mesh = SubResource("IndexLine")
+material_override = SubResource("Edge")
+
+[node name="Collision" type="CollisionShape3D" parent="."]
+shape = SubResource("Outline")
+
+[node name="TableContact" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.003, 0)
+visible = false
+material_override = ExtResource("contact")
+cast_shadow = 0
+mesh = SubResource("Shadow")

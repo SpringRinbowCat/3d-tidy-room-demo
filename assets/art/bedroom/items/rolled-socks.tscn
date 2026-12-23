@@ -1,0 +1,153 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/RoomItem.cs" id="item"]
+[ext_resource type="Material" path="res://assets/art/items/table-contact.tres" id="contact"]
+
+[sub_resource type="StandardMaterial3D" id="Wool"]
+albedo_color = Color(0.2, 0.59, 0.64, 1)
+roughness = 0.91
+
+[sub_resource type="StandardMaterial3D" id="Stripe"]
+albedo_color = Color(0.98, 0.89, 0.70, 1)
+roughness = 0.84
+
+[sub_resource type="StandardMaterial3D" id="Fold"]
+albedo_color = Color(0.09, 0.35, 0.43, 1)
+roughness = 0.94
+
+[sub_resource type="CylinderMesh" id="Roll"]
+top_radius = 0.105
+bottom_radius = 0.105
+height = 0.249
+radial_segments = 28
+
+[sub_resource type="TorusMesh" id="Cuff"]
+inner_radius = 0.061
+outer_radius = 0.107
+rings = 28
+ring_segments = 10
+
+[sub_resource type="TorusMesh" id="Inner"]
+inner_radius = 0.035
+outer_radius = 0.057
+rings = 24
+ring_segments = 8
+
+[sub_resource type="SphereMesh" id="KnitEnd"]
+radius = 0.084
+height = 0.044
+radial_segments = 24
+rings = 8
+
+[sub_resource type="CylinderMesh" id="Band"]
+top_radius = 0.108
+bottom_radius = 0.108
+height = 0.031
+radial_segments = 28
+
+[sub_resource type="PlaneMesh" id="Shadow"]
+size = Vector2(0.61, 0.405)
+
+[sub_resource type="ConcavePolygonShape3D" id="Outline"]
+backface_collision = true
+data = PackedVector3Array(
+-0.218,0.105,-0.139, -0.114,0.215,-0.139, -0.114,0.215,0.14,
+-0.218,0.105,-0.139, -0.114,0.215,0.14, -0.218,0.105,0.14,
+-0.114,0.215,-0.139, 0,0.138,-0.12, 0,0.138,0.14,
+-0.114,0.215,-0.139, 0,0.138,0.14, -0.114,0.215,0.14,
+0,0.138,-0.12, 0.114,0.215,-0.11, 0.114,0.215,0.17,
+0,0.138,-0.12, 0.114,0.215,0.17, 0,0.138,0.14,
+0.114,0.215,-0.11, 0.218,0.105,-0.11, 0.218,0.105,0.17,
+0.114,0.215,-0.11, 0.218,0.105,0.17, 0.114,0.215,0.17,
+-0.218,0.105,0.14, -0.114,0.215,0.14, 0,0.138,0.14,
+-0.218,0.105,0.14, 0,0.138,0.14, -0.114,0,0.14,
+0,0.138,0.14, 0.114,0.215,0.17, 0.218,0.105,0.17,
+0,0.138,0.14, 0.218,0.105,0.17, 0.114,0,0.17,
+0.218,0.105,-0.11, 0.218,0.105,0.17, 0.114,0,0.17,
+0.218,0.105,-0.11, 0.114,0,0.17, 0.114,0,-0.11,
+-0.218,0.105,-0.139, -0.218,0.105,0.14, -0.114,0,0.14,
+-0.218,0.105,-0.139, -0.114,0,0.14, -0.114,0,-0.139)
+
+[node name="RolledSocks" type="StaticBody3D"]
+collision_layer = 2
+script = ExtResource("item")
+CategoryId = "socks"
+
+[node name="ItemModel" type="Node3D" parent="."]
+
+[node name="Left" type="Node3D" parent="ItemModel"]
+position = Vector3(-0.113, 0.108, -0.014)
+rotation = Vector3(1.570796, -0.045, 0)
+
+[node name="Sock" type="MeshInstance3D" parent="ItemModel/Left"]
+mesh = SubResource("Roll")
+material_override = SubResource("Wool")
+
+[node name="Cuff" type="MeshInstance3D" parent="ItemModel/Left"]
+position = Vector3(0, 0.122, 0)
+mesh = SubResource("Cuff")
+material_override = SubResource("Stripe")
+
+[node name="Toe" type="MeshInstance3D" parent="ItemModel/Left"]
+position = Vector3(0, 0.134, 0)
+mesh = SubResource("Inner")
+material_override = SubResource("Fold")
+
+[node name="Turn" type="MeshInstance3D" parent="ItemModel/Left"]
+position = Vector3(0, 0.14, 0)
+scale = Vector3(0.455, 0.52, 0.455)
+mesh = SubResource("KnitEnd")
+material_override = SubResource("Wool")
+
+[node name="Stripe" type="MeshInstance3D" parent="ItemModel/Left"]
+position = Vector3(0, 0.047, 0)
+mesh = SubResource("Band")
+material_override = SubResource("Stripe")
+
+[node name="Heel" type="MeshInstance3D" parent="ItemModel/Left"]
+position = Vector3(0, -0.112, 0)
+mesh = SubResource("Cuff")
+material_override = SubResource("Wool")
+
+[node name="Right" type="Node3D" parent="ItemModel"]
+position = Vector3(0.113, 0.108, 0.017)
+rotation = Vector3(-1.570796, 0.043, 0)
+
+[node name="Sock" type="MeshInstance3D" parent="ItemModel/Right"]
+mesh = SubResource("Roll")
+material_override = SubResource("Wool")
+
+[node name="Cuff" type="MeshInstance3D" parent="ItemModel/Right"]
+position = Vector3(0, 0.122, 0)
+mesh = SubResource("Cuff")
+material_override = SubResource("Stripe")
+
+[node name="Toe" type="MeshInstance3D" parent="ItemModel/Right"]
+position = Vector3(0, 0.124, 0)
+mesh = SubResource("Inner")
+material_override = SubResource("Fold")
+
+[node name="Stripe" type="MeshInstance3D" parent="ItemModel/Right"]
+position = Vector3(0, 0.047, 0)
+mesh = SubResource("Band")
+material_override = SubResource("Stripe")
+
+[node name="Heel" type="MeshInstance3D" parent="ItemModel/Right"]
+position = Vector3(0, -0.112, 0)
+mesh = SubResource("Cuff")
+material_override = SubResource("Wool")
+
+[node name="Turn" type="MeshInstance3D" parent="ItemModel/Right"]
+position = Vector3(0, -0.122, 0)
+mesh = SubResource("KnitEnd")
+material_override = SubResource("Stripe")
+
+[node name="Collision" type="CollisionShape3D" parent="."]
+shape = SubResource("Outline")
+
+[node name="TableContact" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.003, 0)
+mesh = SubResource("Shadow")
+material_override = ExtResource("contact")
+cast_shadow = 0
+visible = false

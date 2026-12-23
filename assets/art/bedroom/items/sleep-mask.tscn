@@ -1,0 +1,134 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/RoomItem.cs" id="item"]
+[ext_resource type="Material" path="res://assets/art/items/table-contact.tres" id="contact"]
+
+[sub_resource type="StandardMaterial3D" id="Satin"]
+albedo_color = Color(0.52, 0.45, 0.78, 1)
+roughness = 0.65
+
+[sub_resource type="StandardMaterial3D" id="Piping"]
+albedo_color = Color(0.31, 0.24, 0.52, 1)
+roughness = 0.78
+
+[sub_resource type="StandardMaterial3D" id="Thread"]
+albedo_color = Color(1, 0.86, 0.55, 1)
+roughness = 0.76
+
+[sub_resource type="SphereMesh" id="Pad"]
+radius = 0.173
+height = 0.095
+radial_segments = 32
+rings = 12
+
+[sub_resource type="TorusMesh" id="Band"]
+inner_radius = 0.24
+outer_radius = 0.28
+rings = 40
+ring_segments = 8
+
+[sub_resource type="CapsuleMesh" id="Stitch"]
+radius = 0.0105
+height = 0.082
+radial_segments = 10
+rings = 3
+
+[sub_resource type="PlaneMesh" id="Shadow"]
+size = Vector2(0.78, 0.435)
+
+[sub_resource type="ConcavePolygonShape3D" id="Outline"]
+backface_collision = true
+data = PackedVector3Array(
+-0.139,0.102,0, -0.32,0.04,-0.04, -0.23,0.044,-0.14,
+-0.139,0.102,0, -0.23,0.044,-0.14, 0,0.06,-0.14,
+-0.139,0.102,0, 0,0.06,-0.14, 0,0.062,0.08,
+-0.139,0.102,0, 0,0.062,0.08, -0.117,0.04,0.155,
+-0.139,0.102,0, -0.117,0.04,0.155, -0.256,0.04,0.12,
+-0.139,0.102,0, -0.256,0.04,0.12, -0.32,0.04,-0.04,
+0.139,0.102,0, 0.32,0.04,-0.04, 0.23,0.044,-0.14,
+0.139,0.102,0, 0.23,0.044,-0.14, 0,0.06,-0.14,
+0.139,0.102,0, 0,0.06,-0.14, 0,0.062,0.08,
+0.139,0.102,0, 0,0.062,0.08, 0.117,0.04,0.155,
+0.139,0.102,0, 0.117,0.04,0.155, 0.256,0.04,0.12,
+0.139,0.102,0, 0.256,0.04,0.12, 0.32,0.04,-0.04,
+-0.256,0.04,0.12, -0.117,0.04,0.155, -0.139,0,0.045,
+-0.117,0.04,0.155, 0,0.062,0.08, -0.139,0,0.045,
+0.256,0.04,0.12, 0.117,0.04,0.155, 0.139,0,0.045,
+0.117,0.04,0.155, 0,0.062,0.08, 0.139,0,0.045)
+
+[node name="SleepMask" type="StaticBody3D"]
+collision_layer = 2
+script = ExtResource("item")
+CategoryId = "sleep_mask"
+
+[node name="ItemModel" type="Node3D" parent="."]
+
+[node name="Elastic" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0, 0.019, -0.022)
+scale = Vector3(1.26, 0.92, 0.45)
+mesh = SubResource("Band")
+material_override = SubResource("Piping")
+
+[node name="EdgeLeft" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(-0.139, 0.034, 0.008)
+scale = Vector3(1.045, 0.71, 0.907)
+mesh = SubResource("Pad")
+material_override = SubResource("Piping")
+
+[node name="EdgeRight" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0.139, 0.034, 0.008)
+scale = Vector3(1.045, 0.71, 0.907)
+mesh = SubResource("Pad")
+material_override = SubResource("Piping")
+
+[node name="Bridge" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0, 0.047, -0.047)
+scale = Vector3(1.20, 0.86, 0.61)
+mesh = SubResource("Pad")
+material_override = SubResource("Satin")
+
+[node name="PadLeft" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(-0.139, 0.052, 0.008)
+scale = Vector3(1, 1, 0.865)
+mesh = SubResource("Pad")
+material_override = SubResource("Satin")
+
+[node name="PadRight" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0.139, 0.052, 0.008)
+scale = Vector3(1, 1, 0.865)
+mesh = SubResource("Pad")
+material_override = SubResource("Satin")
+
+[node name="LeftOuter" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(-0.174, 0.099, 0.025)
+rotation = Vector3(0, -0.39, -1.51)
+mesh = SubResource("Stitch")
+material_override = SubResource("Thread")
+
+[node name="LeftInner" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(-0.104, 0.099, 0.025)
+rotation = Vector3(0, 0.39, -1.63)
+mesh = SubResource("Stitch")
+material_override = SubResource("Thread")
+
+[node name="RightInner" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0.104, 0.099, 0.025)
+rotation = Vector3(0, -0.39, -1.51)
+mesh = SubResource("Stitch")
+material_override = SubResource("Thread")
+
+[node name="RightOuter" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0.174, 0.099, 0.025)
+rotation = Vector3(0, 0.39, -1.63)
+mesh = SubResource("Stitch")
+material_override = SubResource("Thread")
+
+[node name="Collision" type="CollisionShape3D" parent="."]
+shape = SubResource("Outline")
+
+[node name="TableContact" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.003, 0)
+visible = false
+material_override = ExtResource("contact")
+cast_shadow = 0
+mesh = SubResource("Shadow")
