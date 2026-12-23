@@ -176,7 +176,7 @@ public partial class StudyRound : Node
     }
 
     private bool CanControl(InputEvent input) =>
-        _playing && !BoosterBusy && !_settings.IsOpen && input.Device != InputEvent.DeviceIdEmulation;
+        _playing && !BoosterBusy && (!InLesson || _guidedItem != null) && !_settings.IsOpen && input.Device != InputEvent.DeviceIdEmulation;
 
     private bool HomePreviewActive => _home is { Visible: true } && _homeZoom is null && !_settings.IsOpen;
 
@@ -212,6 +212,7 @@ public partial class StudyRound : Node
 
     public override void _Process(double delta)
     {
+        UpdateLesson();
         PresentTool();
         if (HomePreviewActive)
         {
@@ -226,7 +227,7 @@ public partial class StudyRound : Node
 
         Vector2 center = _camera.UnprojectPosition(target.FocusPosition);
         float radius = target.GetFocusRadius(_camera, center);
-        if (!CurrentLevel.IsTutorial)
+        if (!CurrentLevel.IsTutorial && _tutorialStepIndex < _activeGuide.Count)
         {
             // Frame the wide lid and then the narrow visible strip of the book.
             Vector2 focus = _tutorialFocus == null ? center : _camera.UnprojectPosition(_tutorialFocus.GlobalPosition);
@@ -339,6 +340,7 @@ public partial class StudyRound : Node
     {
         StudyLevel level = checkpoint is null ? StudyLevel.ForNumber(index) : StudyLevel.ForCheckpoint(checkpoint);
         PrepareRound(index, level);
+        checkpoint = LessonLayout(checkpoint);
         if (checkpoint is not null)
         {
             _room.ShowItems(CurrentLevel.Orders);
@@ -452,6 +454,7 @@ public partial class StudyRound : Node
             _feedback.DisplayOrder(slot, _orders.GetOrder(slot));
         _activeGuide = CurrentLevel.OpeningGuide(_levelIndex, _progress.HiddenItemGuideCompleted, _roundPickups);
         if (_activeGuide.Count > 0) ShowTutorialStep();
+        PrepareLesson();
         _feedback.RenderTray(animateMoves: false);
         _orderPanel.Show();
         _trayPanel.Show();
@@ -469,6 +472,7 @@ public partial class StudyRound : Node
     private void StopPicking()
     {
         _playing = false;
+        _lessonPending = false;
         _requested = null;
         _bar.Hide();
         SetHint(null);
@@ -497,7 +501,11 @@ public partial class StudyRound : Node
         }
 
         if (_hint == target) SetHint(null);
-        if (_guidedItem == target)
+        if (_guidedItem == target && InLesson && _tutorialStepIndex >= _activeGuide.Count)
+        {
+            AfterPracticePickup();
+        }
+        else if (_guidedItem == target)
         {
             _tutorialStepIndex++;
             if (!CurrentLevel.IsTutorial && _tutorialStepIndex == _activeGuide.Count)
@@ -505,7 +513,8 @@ public partial class StudyRound : Node
                 // Persist together with this pick, even if the player exits before winning.
                 _progress.HiddenItemGuideCompleted = true;
             }
-            ShowTutorialStep();
+            if (InLesson && _tutorialStepIndex == _activeGuide.Count) QueueLessonStep();
+            else ShowTutorialStep();
         }
 
         bool cleared = _orders.IsComplete;
@@ -516,7 +525,7 @@ public partial class StudyRound : Node
         else if (!CurrentLevel.IsTutorial)
         {
             _roundPickups.Add(target.Item.ItemId);
-            _progress.Checkpoint = Checkpoint(_unlocks);
+            _progress.Checkpoint = _pausedRound ?? Checkpoint(_unlocks);
             SaveProgress();
             if (_tray.IsFull)
             {
@@ -588,7 +597,7 @@ public partial class StudyRound : Node
     private void RefreshOffers()
     {
         RefreshTools();
-        bool guided = _guidedItem != null || BoosterBusy;
+        bool guided = _guidedItem != null || InLesson || BoosterBusy;
         // A replacement is reserved on pickup but isn't an active card on screen yet.
         // Preserve the queue order even when two slots finish back to back.
         OrderProgress? pending = null;
@@ -605,7 +614,7 @@ public partial class StudyRound : Node
 
     private void RequestUnlock(Unlock kind)
     {
-        if (!_playing || BoosterBusy || CurrentLevel.IsTutorial || _guidedItem != null || _settings.IsOpen) return;
+        if (!_playing || InLesson || BoosterBusy || CurrentLevel.IsTutorial || _guidedItem != null || _settings.IsOpen) return;
         if (kind == Unlock.Order && (_orders.Preview == null || _feedback.HasPendingReplacement)) return;
         var next = _unlocks.Grant(kind, _roundPickups.Count);
         if (next == _unlocks) return;

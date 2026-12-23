@@ -72,7 +72,7 @@ public partial class SettingsPanel : CanvasLayer
     internal void SetTutorialBlocked(bool blocked)
     {
         // The tutorial mask is on layer 7. Its transparent holes only guide room taps.
-        Layer = blocked ? 6 : DialogLayer;
+        Layer = blocked && !IsOpen ? 6 : DialogLayer;
         _gear.Disabled = blocked;
         _gear.FocusMode = blocked ? Control.FocusModeEnum.None : Control.FocusModeEnum.All;
     }
@@ -459,12 +459,13 @@ public partial class SettingsPanel : CanvasLayer
             MoveChild(_wallet, 0);
         }
         _overlay.Hide();
+        Layer = _gear.Disabled ? 6 : DialogLayer;
         _roundResult = false;
         _watchInstead = null;
         _onDoubleReward = null;
         _onChoice = null;
         SaveVolume();
-        if (_gear.IsVisibleInTree())
+        if (!_gear.Disabled && _gear.IsVisibleInTree())
         {
             _gear.GrabFocus(hideFocus);
         }
@@ -473,6 +474,7 @@ public partial class SettingsPanel : CanvasLayer
     private void DropDialog(PanelContainer dialog)
     {
         _dialogAnimation?.Kill();
+        Layer = DialogLayer;
         _dialog.Visible = dialog == _dialog;
         _choiceDialog.Visible = dialog == _choiceDialog;
         _overlay.Show();

@@ -47,6 +47,7 @@ public partial class PlayChecks : Node
             await CheckRevive();
             await CheckLens();
             await CheckUndo();
+            await CheckLegacyLesson();
             await CheckExpansion();
             await CheckStorage();
             _game.QueueFree();
@@ -72,6 +73,7 @@ public partial class PlayChecks : Node
         GD.Print($"Playing {number} with {route.Length} pickups");
         foreach (string id in route)
         {
+            if (number == 1 && id == "book_8") continue;
             var item = Room.FindItem(id) ?? throw new InvalidOperationException($"Lost {id}");
             // Wait only for a falling model or a final slot, never re-aim after a tap.
             if (!CanAim(item)) await Delay(.36);
@@ -79,6 +81,7 @@ public partial class PlayChecks : Node
             Tap(point);
             for (int i = 0; i < 150 && Room.FindItem(id) != null; i++) await Frame();
             if (Room.FindItem(id) != null) throw new InvalidOperationException($"Tap rejected {id} at {point}");
+            if (number == 1 && id == "book_1") await PlayLesson();
         }
         for (int i = 0; i < 1800 && !Button("PrimaryChoice").IsVisibleInTree(); i++) await Frame();
         await Delay(.4);
@@ -104,6 +107,38 @@ public partial class PlayChecks : Node
                 throw new InvalidOperationException("Incorrect doubled rewards");
         }
         GD.Print($"Cleared {number}: coins={saved.Coins}");
+    }
+
+    private async Task PlayLesson(bool legacy = false)
+    {
+        await Delay(.9);
+        if (StudyProgress.Load()!.Tools != new Stock(1, 1, 1) || !Button("SettingsButton").Disabled)
+            throw new InvalidOperationException("Lesson inventory or settings lock failed");
+        Tap(Target(Room.FindItem("book_4")!));
+        await Delay(.25);
+        if (Room.FindItem("book_4") == null || !Button("UseSpace").Disabled)
+            throw new InvalidOperationException("Skipped the guided lens");
+        await Click("UseLens");
+        if (Button("DismissOffer").IsVisibleInTree() || Button("SecondaryChoice").IsVisibleInTree())
+            throw new InvalidOperationException("Guided dialog allowed cancel");
+        await Click("PrimaryChoice");
+        await Boot();
+        await Click("PrimaryChoice");
+        Tap(Target(Room.FindItem("book_8")!));
+        await Delay(.7);
+        Tap(Target(Room.FindItem("pen_9")!));
+        await Delay(.8);
+        await Boot();
+        await Click("PrimaryChoice");
+        await Click("UseUndo");
+        await Click("PrimaryChoice");
+        await Click("UseSpace");
+        await Click("PrimaryChoice");
+        var saved = StudyProgress.Load()!;
+        if (saved.Lesson != ToolLesson.Complete || saved.Tools != default || saved.Coins != 1000 ||
+            (!legacy && Room.FindItem("pen_9") == null) || Button("SettingsButton").Disabled)
+            throw new InvalidOperationException("Incomplete guided tools or duplicate grant");
+        GD.Print("Mandatory tools, resume and grant checks passed");
     }
 
     private async Task InterruptBridge()
@@ -245,6 +280,21 @@ public partial class PlayChecks : Node
         GD.Print("Dual support undo and direct-order restriction passed");
     }
 
+    private async Task CheckLegacyLesson()
+    {
+        string[] history = ["folder_1_top", "book_1", "book_8", "notebook_7", "pen_9"];
+        new StudyProgress { LevelIndex = 1, TutorialCompleted = true, HiddenItemGuideCompleted = true,
+            Coins = 1000, Checkpoint = new RoundCheckpoint(1, history, RoomTheme.Study, default, []) }.Save();
+        await Boot();
+        await Click("PrimaryChoice");
+        await PlayLesson(legacy: true);
+        var saved = StudyProgress.Load()!;
+        if (!saved.Checkpoint!.Pickups.SequenceEqual(history) || Room.Remaining.Count() != 15 ||
+            Room.FindItem("pen_9") != null || saved.Checkpoint.Practice)
+            throw new InvalidOperationException("Practice lost the pre-update round");
+        GD.Print("Pre-update round restored after tool practice");
+    }
+
     private async Task CheckExpansion()
     {
         new StudyProgress { TutorialCompleted = true, HiddenItemGuideCompleted = true, LevelIndex = 2, Coins = 50 }.Save();
@@ -301,7 +351,7 @@ public partial class PlayChecks : Node
 
     private static void NewProfile(int level)
     {
-        var progress = new StudyProgress { LevelIndex = level, TutorialCompleted = true, HiddenItemGuideCompleted = true };
+        var progress = new StudyProgress { Lesson = ToolLesson.Complete, LevelIndex = level, TutorialCompleted = true, HiddenItemGuideCompleted = true };
         if (!progress.Save()) throw new InvalidOperationException("Cannot initialize test save");
     }
 

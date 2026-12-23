@@ -17,6 +17,7 @@ public partial class StudyRound
     private bool CanUse(Booster kind)
     {
         if (!_playing || CurrentLevel.IsTutorial || _guidedItem != null || _expanding) return false;
+        if (InLesson && RequiredTool != kind) return false;
         return kind switch
         {
             Booster.Lens => _hint == null && FindHint() != null,
@@ -46,7 +47,7 @@ public partial class StudyRound
         if (_requested is not { } kind || !_feedback.IsSettled) return;
         _requested = null;
         if (_settings.IsOpen || !CanUse(kind)) return;
-        _settings.ConfirmBooster(kind, _progress.Tools[kind], false, () =>
+        _settings.ConfirmBooster(kind, _progress.Tools[kind], InLesson, () =>
         {
             if (!CanUse(kind)) return;
             if (kind == Booster.Lens) UseLens();
@@ -59,6 +60,7 @@ public partial class StudyRound
 
     private RoomItem? FindHint()
     {
+        if (InLesson) return _room.FindItem("book_8");
         RoomItem? hidden = null;
         foreach (var item in _room.Remaining)
         {
@@ -79,7 +81,7 @@ public partial class StudyRound
     private void UseLens()
     {
         if (FindHint() is not { } item ||
-            !_economy.Use(Booster.Lens, Checkpoint(_unlocks) with { Hint = item.ItemId })) return;
+            !Spend(Booster.Lens, Checkpoint(_unlocks) with { Hint = item.ItemId })) return;
         _cameraControls.ResetView();
         SetHint(item);
         _audio.Play(StudySound.Delivered);
@@ -98,7 +100,7 @@ public partial class StudyRound
             Expansions = _expansions.Select(Rebase).ToArray()
         };
         bool empty = previous.Pickups.Length == 0 && unlocks == default && _expansions.Count == 0 && _hint == null;
-        if (!_economy.Use(Booster.Undo, empty ? null : previous)) return;
+        if (!Spend(Booster.Undo, empty ? null : previous)) return;
         string returned = _roundPickups[^1];
         _unlocks = unlocks;
         _expansions.Clear();
@@ -121,7 +123,7 @@ public partial class StudyRound
     {
         int index = _roundPickups.Count;
         _expansions.Add(_unlocks.OrderAt == null ? ~index : index);
-        if (!_economy.Use(Booster.Space, Checkpoint(_unlocks)))
+        if (!Spend(Booster.Space, Checkpoint(_unlocks)))
         {
             _expansions.RemoveAt(_expansions.Count - 1);
             return;
@@ -138,7 +140,8 @@ public partial class StudyRound
         {
             _expanding = false;
             _settings.SetTutorialBlocked(false);
-            RefreshOffers();
+            if (_pausedRound != null) StartChallenge(1, _progress.Checkpoint);
+            else RefreshOffers();
         }, added);
     }
 }

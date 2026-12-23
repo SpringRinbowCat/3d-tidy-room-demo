@@ -3,7 +3,10 @@ using TidyRoom.World;
 
 namespace TidyRoom.App;
 
-internal sealed record RoundCheckpoint(int LevelIndex, string[] Pickups, RoomTheme Theme, RoundUnlocks Unlocks, int[] Revivals, string? ScenePath = null, int[]? Expansions = null, string? Hint = null);
+internal sealed record RoundCheckpoint(int LevelIndex, string[] Pickups, RoomTheme Theme, RoundUnlocks Unlocks, int[] Revivals, string? ScenePath = null, int[]? Expansions = null, string? Hint = null, bool Practice = false);
+
+// Persisted separately from the round so abandoning a checkpoint cannot grant tools twice.
+internal enum ToolLesson { NotStarted, Lens, Take, Store, Undo, Space, Complete }
 
 internal sealed class StudyProgress
 {
@@ -19,6 +22,7 @@ internal sealed class StudyProgress
     public bool HiddenItemGuideCompleted { get; set; }
     public int LevelIndex { get; set; } = 1;
     public int HighestClearedLevel { get; set; }
+    public ToolLesson Lesson { get; set; }
     public Stock Tools { get; set; }
     public long Coins { get; set; }
     public RoundCheckpoint? Checkpoint { get; set; }
@@ -54,6 +58,9 @@ internal sealed class StudyProgress
             progress.LevelIndex - 1).AsInt32());
         progress.HiddenItemGuideCompleted = config.GetValue(TutorialSection, "hidden_item_completed",
             progress.HighestClearedLevel > 0 || progress.LevelIndex > 1).AsBool();
+        progress.Lesson = (ToolLesson)config.GetValue(TutorialSection, "tool_step",
+            progress.LevelIndex > 1 || progress.HighestClearedLevel > 0 ? (int)ToolLesson.Complete : 0).AsInt32();
+        if (!Enum.IsDefined(progress.Lesson)) return null;
         progress.Coins = Math.Max(0L, config.GetValue(PlayerSection, "coins", 0L).AsInt64());
 
         foreach (var kind in Stock.Kinds)
@@ -95,7 +102,8 @@ internal sealed class StudyProgress
                 // Older alternating rounds always used the first room of their theme.
                 string? scene = version < 6 ? null : config.GetValue(RoundSection, "scene", "").AsString();
                 if (StudyLevel.Resolve((RoomTheme)theme, scene) != null)
-                    progress.Checkpoint = new RoundCheckpoint(roundLevel, history, (RoomTheme)theme, unlocks, indices, scene, expansions, hint.Length > 0 ? hint : null);
+                    progress.Checkpoint = new RoundCheckpoint(roundLevel, history, (RoomTheme)theme, unlocks, indices, scene, expansions,
+                        hint.Length > 0 ? hint : null, config.GetValue(RoundSection, "practice", false).AsBool());
             }
         }
 
@@ -137,6 +145,7 @@ internal sealed class StudyProgress
     {
         using var config = new ConfigFile();
         config.SetValue(TutorialSection, "completed", TutorialCompleted);
+        config.SetValue(TutorialSection, "tool_step", (int)Lesson);
         config.SetValue(TutorialSection, "hidden_item_completed", HiddenItemGuideCompleted);
         config.SetValue(PlayerSection, "level_index", LevelIndex);
         config.SetValue(PlayerSection, "highest_cleared_level", HighestClearedLevel);
@@ -150,6 +159,7 @@ internal sealed class StudyProgress
             config.SetValue(RoundSection, "scene", StudyLevel.ForCheckpoint(round).ScenePath);
             config.SetValue(RoundSection, "theme", (int)round.Theme);
             config.SetValue(RoundSection, "pickups", round.Pickups);
+            config.SetValue(RoundSection, "practice", round.Practice);
             config.SetValue(RoundSection, "hint", round.Hint ?? "");
             config.SetValue(RoundSection, "expansions", round.Expansions ?? Array.Empty<int>());
             config.SetValue(RoundSection, "revivals", round.Revivals);
