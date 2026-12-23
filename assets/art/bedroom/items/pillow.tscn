@@ -5,9 +5,26 @@
 [ext_resource type="Shape3D" path="res://assets/art/bedroom/items/pillow-collision.res" id="1_kbj7i"]
 [ext_resource type="Material" path="res://assets/art/items/table-contact.tres" id="2_7vkfm"]
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_v5l6i"]
-albedo_color = Color(0.74509805, 0.627451, 0.7372549, 1)
-roughness = 0.75
+[sub_resource type="Shader" id="Shader_cushion"]
+code = "shader_type spatial;
+uniform vec2 compression = vec2(0.0);
+uniform vec3 fabric : source_color = vec3(0.74509805, 0.627451, 0.7372549);
+
+void vertex() {
+    float side = smoothstep(-0.36, 0.36, VERTEX.x);
+    float weight = mix(compression.x, compression.y, side);
+    // The underside stays on the authored support plane.
+    VERTEX.y -= (VERTEX.y + 0.11) * weight;
+}
+
+void fragment() {
+    ALBEDO = fabric;
+    ROUGHNESS = 0.75;
+}"
+
+[sub_resource type="ShaderMaterial" id="StandardMaterial3D_v5l6i"]
+resource_local_to_scene = true
+shader = SubResource("Shader_cushion")
 
 [sub_resource type="ArrayMesh" id="ArrayMesh_8bsjr"]
 _surfaces = [{
@@ -44,6 +61,7 @@ size = Vector2(1.1656001, 0.9639)
 collision_layer = 2
 script = ExtResource("item")
 CategoryId = "pillow"
+CompressionMaterial = SubResource("StandardMaterial3D_v5l6i")
 
 [node name="ItemModel" type="Node3D" parent="." unique_id=1854822404]
 

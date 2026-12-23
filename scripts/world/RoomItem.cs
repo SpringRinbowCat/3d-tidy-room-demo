@@ -11,7 +11,7 @@ public partial class RoomItem : StaticBody3D
     private Node3D _model = null!;
     private Aabb _bounds;
     private Tween? _highlight;
-    private RoomItem? _above;
+    private readonly List<RoomItem> _above = [];
     private Tween? _fall;
     private float _landingY;
     private Aabb _collisionBounds;
@@ -31,6 +31,21 @@ public partial class RoomItem : StaticBody3D
     /// <summary>Immediate physical support, independent of which surfaces can be picked.</summary>
     [Export] public RoomItem? Support { get; set; }
 
+    // This independent pickup sits behind the silhouette of this two-piece stack.
+    // Removing either piece breaks the sight line, even when the upper one survives.
+    [Export] public RoomItem? BehindStack { get; set; }
+    private RoomItem? _occluder;
+    internal bool IsConcealed => _occluder != null;
+
+    // Angled objects use authored poses in RoomItems space. Ordinary stacks
+    // continue to derive their landing heights from the collision geometry.
+    [Export] public Marker3D? RestPose { get; set; }
+    [Export] public RoomItem? SecondarySupport { get; set; }
+    [Export] public Marker3D? PrimaryOnlyPose { get; set; }
+    [Export] public Marker3D? SecondaryOnlyPose { get; set; }
+    [Export] public Vector3 Hinge { get; set; }
+    [Export] public ShaderMaterial? CompressionMaterial { get; set; }
+
     public TrayItem Item { get; private set; } = null!;
 
     public Vector3 FocusPosition => _model.ToGlobal(_bounds.GetCenter());
@@ -42,7 +57,6 @@ public partial class RoomItem : StaticBody3D
         MeasureCollision();
         _landingY = Position.Y;
 
-        // Only the bottom item casts a contact shadow on the furniture.
         var contact = GetNode<MeshInstance3D>("TableContact");
         contact.Visible = Support is null;
         if (arrival != null)
@@ -77,17 +91,58 @@ public partial class RoomItem : StaticBody3D
     {
         if (Support is not { } lower)
         {
+            if (BehindStack != null || RestPose != null || SecondarySupport != null) throw InvalidSupport();
             return;
         }
 
-        if (lower.GetParent() != GetParent() || lower._above != null || lower.Support?.Support != null
-            || Mathf.Abs(Bottom - lower.Top) > 0.01f || !LandingBounds.Grow(0.01f).Intersects(lower.LandingBounds))
+        if (lower == this || lower.GetParent() != GetParent() || lower.Support == this ||
+            lower.Support?.Support != null || lower.RestPose != null || lower.IsConcealed)
         {
-            throw new InvalidOperationException($"Invalid pickup support at '{GetPath()}'.");
+            throw InvalidSupport();
         }
 
-        lower._above = this;
+        if (RestPose != null)
+        {
+            if (RestPose.GetParent() != GetParent() || lower.Support != null)
+                throw InvalidSupport();
+            if (SecondarySupport is { } other)
+            {
+                if (other == this || other == lower || other.GetParent() != GetParent() ||
+                    other.Support != null || other.IsConcealed ||
+                    PrimaryOnlyPose?.GetParent() != GetParent() || SecondaryOnlyPose?.GetParent() != GetParent())
+                    throw InvalidSupport();
+                other._above.Add(this);
+            }
+        }
+        else if (SecondarySupport != null || Mathf.Abs(Bottom - lower.Top) > 0.01f ||
+                 !LandingBounds.Grow(0.01f).Intersects(lower.LandingBounds))
+        {
+            throw InvalidSupport();
+        }
+
+        if (BehindStack is { } behind)
+        {
+            if (RestPose != null || lower.Support != null || behind.Support != null || behind._above.Count != 0 ||
+                behind == lower || behind == this || behind.GetParent() != GetParent() || behind.IsConcealed)
+                throw InvalidSupport();
+            behind.SetOccluder(this);
+        }
+        lower._above.Add(this);
     }
+
+    private void SetOccluder(RoomItem? owner)
+    {
+        _occluder = owner;
+        SetCollisionLayerValue(2, owner == null);
+    }
+
+    private void RevealBehind()
+    {
+        BehindStack?.SetOccluder(null);
+        BehindStack = null;
+    }
+
+    private InvalidOperationException InvalidSupport() => new($"Invalid pickup support at '{GetPath()}'.");
 
     private float Bottom => _landingY + _collisionBounds.Position.Y;
     private float Top => _landingY + _collisionBounds.End.Y;
@@ -96,33 +151,78 @@ public partial class RoomItem : StaticBody3D
     internal void ReleaseSupport(bool animate)
     {
         _fall?.Kill();
-        if (Support is { } lower)
-        {
-            lower._above = _above;
-        }
+        // Older checkpoints can contain a pick that now starts behind a stack.
+        if (_occluder?.BehindStack == this) _occluder.BehindStack = null;
+        RevealBehind();
+        Support?._above.Remove(this);
+        SecondarySupport?._above.Remove(this);
 
-        if (_above is null)
+        foreach (RoomItem upper in _above)
         {
+            upper.RevealBehind();
+            if (upper.RestPose != null)
+            {
+                upper.LoseContact(this, animate);
+                continue;
+            }
+
+            upper.Support = Support;
+            Support?._above.Add(upper);
+            float surface = Support?.Top ?? Bottom;
+            float drop = upper.Position.Y + upper._collisionBounds.Position.Y - surface;
+            float duration = animate && drop > 0 ? Mathf.Clamp(Mathf.Sqrt(2f * drop / 9.8f), 0.12f, 0.32f) : 0f;
+            upper.LandOn(surface, duration);
+        }
+        _above.Clear();
+    }
+
+    private void LoseContact(RoomItem removed, bool animate)
+    {
+        Vector2 side = Support == removed ? new Vector2(1, 0) : new Vector2(0, 1);
+        if (Support == removed) Support = null;
+        if (SecondarySupport == removed) SecondarySupport = null;
+        Marker3D pose = Support != null ? PrimaryOnlyPose! : SecondarySupport != null ? SecondaryOnlyPose! : RestPose!;
+        _fall?.Kill();
+        CompressionMaterial?.SetShaderParameter("compression", Vector2.Zero);
+        Transform3D from = Transform;
+        Transform3D to = pose.Transform;
+        _landingY = to.Origin.Y;
+        if (!animate)
+        {
+            Transform = to;
+            FinishLanding();
             return;
         }
 
-        // Resolve the full stack immediately. A second pickup during the tween
-        // must use the final surface, never an intermediate animation frame.
-        _above.Support = Support;
-        float surface = Support?.Top ?? Bottom;
-        float drop = _above.Position.Y + _above._collisionBounds.Position.Y - surface;
-        float duration = animate && drop > 0 ? Mathf.Clamp(Mathf.Sqrt(2f * drop / 9.8f), 0.12f, 0.32f) : 0f;
-        for (RoomItem? item = _above; item != null; item = item._above)
+        // Interpolate the contact point so a book rotates around its resting edge.
+        // A second tap starts at the current pose but resolves the remaining supports immediately.
+        Vector3 start = from * Hinge;
+        Vector3 end = to * Hinge;
+        float duration = Mathf.Clamp(Mathf.Sqrt(2f * Mathf.Abs(from.Origin.Y - _landingY) / 9.8f), 0.12f, 0.32f);
+        _fall = CreateTween();
+        _fall.TweenMethod(Callable.From<float>(t =>
         {
-            item.LandOn(surface, duration);
-            surface = item.Top;
+            Basis basis = from.Basis.Slerp(to.Basis, t);
+            Transform = new Transform3D(basis, start.Lerp(end, t) - basis * Hinge);
+        }), 0f, 1f, duration).SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.In);
+        _fall.TweenCallback(Callable.From(() => Transform = to));
+        if (CompressionMaterial is { } cushion)
+        {
+            var compress = Callable.From<float>(amount => cushion.SetShaderParameter("compression", side * amount));
+            _fall.TweenMethod(compress, 0f, 0.18f, 0.045);
+            _fall.TweenMethod(compress, 0.18f, 0f, 0.14).SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.Out);
         }
+        _fall.TweenCallback(Callable.From(FinishLanding));
     }
 
     private void LandOn(float surface, float duration)
     {
         _fall?.Kill();
         _landingY = surface - _collisionBounds.Position.Y;
+        foreach (RoomItem upper in _above)
+        {
+            upper.LandOn(Top, duration);
+        }
         if (duration == 0)
         {
             FinishLanding();
@@ -138,11 +238,11 @@ public partial class RoomItem : StaticBody3D
     private void FinishLanding()
     {
         Position = new Vector3(Position.X, _landingY, Position.Z);
-        GetNode<MeshInstance3D>("TableContact").Visible = Support is null;
+        GetNode<MeshInstance3D>("TableContact").Visible = Support is null && SecondarySupport is null;
         _fall = null;
     }
 
-    internal bool HasItemAbove => _above != null;
+    internal bool HasItemAbove => _above.Count > 0;
 
     internal bool IsAbove(RoomItem lower) => Support == lower || Support?.Support == lower;
 
