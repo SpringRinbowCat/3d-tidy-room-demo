@@ -5,9 +5,7 @@ public partial class StudyRound
     private bool _lessonPending;
     private bool InLesson => _levelIndex == 1 && _progress.Lesson is > ToolLesson.NotStarted and < ToolLesson.Complete;
 
-    private bool TeachingToggle => InLesson && _progress.Lesson == ToolLesson.Lens && !_progress.BarIntroduced;
-
-    private Booster? RequiredTool => !InLesson || _lessonPending || TeachingToggle ? null : _progress.Lesson switch
+    private Booster? RequiredTool => !InLesson || _lessonPending ? null : _progress.Lesson switch
     {
         ToolLesson.Lens => Booster.Lens,
         ToolLesson.Undo => Booster.Undo,
@@ -79,7 +77,6 @@ public partial class StudyRound
             };
             _orderPanel.SetTutorialHint(_progress.Lesson switch
             {
-                ToolLesson.Lens when TeachingToggle => "点击箭头展开道具栏。挡住视线时，再点一次就能收起。",
                 ToolLesson.Lens => "找不到物件？试试放大镜吧！",
                 ToolLesson.Take => "找到了！点击发光的物件。",
                 ToolLesson.Store => "先把这支钢笔放入暂存区。",
@@ -89,9 +86,7 @@ public partial class StudyRound
             });
             RefreshOffers();
         }
-        if (TeachingToggle && !_lessonPending && _guidedItem == null)
-            _orderPanel.FocusTutorial(_bar.ToggleCenter, 33);
-        else if (RequiredTool is { } kind)
+        if (RequiredTool is { } kind)
             _orderPanel.FocusTutorial(_bar.Center(kind), BoosterBar.FocusRadius);
     }
 

@@ -11,16 +11,12 @@ internal sealed partial class BoosterBar : CanvasLayer
     private const float Pitch = Edge + 16;
     private const float Left = -375;
     private const float Top = -TrayPanel.TrayTop - Edge - 14;
-    internal static Rect2 Backplate => new(Left - 68, Top - 10, 292, 80);
+    internal static Rect2 Backplate => new(Left - 12, Top - 10, 236, 80);
     private readonly Panel _plate = new() { Name = "ToolPlate", MouseFilter = Control.MouseFilterEnum.Stop };
-    private Button _toggle = null!;
-    internal bool Folded { get; private set; }
-    internal event Action? Toggled;
-    internal Vector2 ToggleCenter => _toggle.GetGlobalRect().GetCenter();
+    internal bool Blocks(Vector2 point) => Visible && _plate.GetGlobalRect().HasPoint(point);
 
     // All coordinates use the same bottom-center anchor as the tray.
     internal static Rect2 Bounds(Booster kind) => new(Left + (int)kind * Pitch, Top, Edge, Edge);
-    internal static Rect2 ToggleBounds => new(Left - 56, Top + 8, 44, 44);
 
     private static void Place(Control button, Rect2 bounds)
     {
@@ -29,21 +25,6 @@ internal sealed partial class BoosterBar : CanvasLayer
         button.OffsetRight = bounds.End.X;
         button.OffsetTop = bounds.Position.Y;
         button.OffsetBottom = bounds.End.Y;
-    }
-
-    internal void SetFolded(bool folded)
-    {
-        Folded = folded;
-        _plate.Visible = !folded;
-        _toggle.Text = folded ? "›" : "‹";
-        _toggle.AccessibilityName = _toggle.TooltipText = folded ? "展开道具栏" : "收起道具栏";
-        foreach (var cell in _cells.Values) cell.Button.Visible = !folded;
-    }
-
-    internal void AllowToggle(bool enabled)
-    {
-        _toggle.Disabled = !enabled;
-        _toggle.FocusMode = enabled ? Control.FocusModeEnum.All : Control.FocusModeEnum.None;
     }
 
     private sealed record Cell(Button Button, TextureRect Icon, Label Badge, CoinLabel Price, TextureRect Ad);
@@ -61,12 +42,6 @@ internal sealed partial class BoosterBar : CanvasLayer
         _plate.AddThemeStyleboxOverride("panel", paper);
         AddChild(_plate);
         Place(_plate, Backplate);
-        _toggle = MakeButton("", "ToolToggle", new Color("fffaf0"), new Color("c79f68"), new Color("395438"));
-        _toggle.CustomMinimumSize = ToggleBounds.Size;
-        _toggle.AddThemeFontSizeOverride("font_size", 28);
-        _toggle.Pressed += () => Toggled?.Invoke();
-        AddChild(_toggle);
-        Place(_toggle, ToggleBounds);
         foreach (var kind in Stock.Kinds)
         {
             var button = MakeButton("", "Use" + kind, new Color("fffaf0"), new Color("c79f68"), new Color("395438"));
@@ -113,7 +88,6 @@ internal sealed partial class BoosterBar : CanvasLayer
             button.AddChild(ad);
             _cells[kind] = new Cell(button, icon, badge, price, ad);
         }
-        SetFolded(false);
     }
 
     internal Vector2 Center(Booster kind) => _cells[kind].Button.GetGlobalRect().GetCenter();

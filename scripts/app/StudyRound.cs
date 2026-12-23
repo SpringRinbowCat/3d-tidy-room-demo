@@ -76,7 +76,6 @@ public partial class StudyRound : Node
         AddChild(_outline);
         AddChild(_bar);
         _bar.Requested += RequestTool;
-        _bar.Toggled += ToggleTools;
         _orderPanel.UnlockRequested += RequestOrder;
         _trayPanel.UnlockRequested += RequestUnlock;
         _home.PlayRequested += StartFromHome;
@@ -149,6 +148,11 @@ public partial class StudyRound : Node
     public override void _UnhandledInput(InputEvent @event)
     {
         if (CanOrbitHome(@event) && _homePreview.Begin(@event))
+        {
+            GetViewport().SetInputAsHandled();
+        }
+        else if (@event is InputEventScreenTouch { Pressed: true } touchStart && _bar.Blocks(touchStart.Position) ||
+                 @event is InputEventMouseButton { Pressed: true } mouseStart && _bar.Blocks(mouseStart.Position))
         {
             GetViewport().SetInputAsHandled();
         }
@@ -453,7 +457,6 @@ public partial class StudyRound : Node
         _activeGuide = CurrentLevel.OpeningGuide(_levelIndex, _progress.HiddenItemGuideCompleted, _roundPickups);
         if (_activeGuide.Count > 0) ShowTutorialStep();
         PrepareLesson();
-        _bar.SetFolded(TeachingToggle);
         _feedback.RenderTray(animateMoves: false);
         _orderPanel.Show();
         _trayPanel.Show();
