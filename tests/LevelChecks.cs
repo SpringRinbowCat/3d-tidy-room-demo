@@ -585,6 +585,19 @@ public partial class LevelChecks : Node
             }
             return pixels;
         }
+        if (room.GetNode("Level").SceneFilePath != StudyLevel.Sequence[0].ScenePath)
+        {
+            Vector2 size = camera.GetViewport().GetVisibleRect().Size;
+            var plate = BoosterBar.Backplate;
+            plate.Position += new Vector2(size.X / 2, size.Y);
+            foreach (var (pixel, hit) in depth)
+            {
+                var screen = ((Vector2)pixel + Vector2.One * .5f) / scale;
+                if (plate.HasPoint(screen) || screen.Y >= size.Y - DTidyRoom.Presentation.TrayPanel.TrayTop ||
+                    (screen.Y < 106 && Math.Abs(screen.X - size.X / 2) < 276))
+                    Issues.Add($"{room.GetNode("Level").SceneFilePath} {hit.Item.ItemId} overlaps HUD at {height}p");
+            }
+        }
         var counts = depth.Values.CountBy(hit => hit.Item).ToDictionary();
         var unobstructed = furniture == null ? counts : depth
             .Where(p => !furniture.TryGetValue(p.Key, out float wall) || p.Value.Z > wall)
