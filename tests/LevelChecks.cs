@@ -1,0 +1,313 @@
+using DTidyRoom.Orders;
+using DTidyRoom.Tray;
+using Godot;
+using TidyRoom.App;
+using TidyRoom.World;
+
+namespace TidyRoom.Tests;
+
+/// <summary>Run with Godot .NET --headless res://tests/LevelChecks.tscn. Never starts a player profile.</summary>
+public partial class LevelChecks : Node
+{
+    public override void _Ready()
+    {
+        try
+        {
+            var main = GD.Load<PackedScene>("res://scenes/main.tscn").Instantiate();
+            var room = main.GetNode<RoomStage>("RoomStage");
+            var camera = main.GetNode<Camera3D>("Camera3D");
+            main.RemoveChild(room);
+            main.RemoveChild(camera);
+            main.Free();
+            AddChild(camera);
+            AddChild(room);
+
+            foreach (StudyLevel level in StudyLevel.Sequence)
+            {
+                room.PrepareLevel(level.ScenePath);
+                room.ShowItems(level.Orders);
+                var items = Items(room);
+                int hidden = items.Count(item => item.IsConcealed);
+                int expected = level.MinimumTrayPeak;
+                if (hidden != level.HiddenItemCount)
+                    throw new Exception($"{level.ScenePath}: expected {level.HiddenItemCount} hidden, found {hidden}");
+                string[] route = FindRoute(level, items, expected);
+                GD.Print($"{level.ScenePath} hidden={hidden} peak={expected}: {string.Join(" ", route)}");
+                CheckProjection(room, camera);
+                CheckStackPicking(room, camera, items);
+                if (level.IsTutorial) CheckGuide(room, camera, level);
+                foreach (string id in route)
+                {
+                    var item = room.FindItem(id)!;
+                    if (item.IsConcealed) throw new Exception($"Tried to pick covered {id}");
+                    bool changesStack = items.Any(other => other.Support == item || other.SecondarySupport == item)
+                        || item.BehindStack != null;
+                    room.RemoveItem(item, false);
+                    items = Items(room);
+                    if (changesStack) CheckProjection(room, camera);
+                }
+                if (items.Length != 0) throw new Exception("Incomplete route");
+            }
+
+            CheckContacts(room, camera);
+            CheckBedroomHistory(room);
+            GD.Print("Level checks passed");
+            GetTree().Quit();
+        }
+        catch (Exception error)
+        {
+            GD.PushError(error.ToString());
+            GetTree().Quit(1);
+        }
+    }
+
+    private static RoomItem[] Items(RoomStage room) =>
+        room.GetNode("Level/RoomItems").GetChildren().OfType<RoomItem>().ToArray();
+
+    private static void CheckGuide(RoomStage room, Camera3D camera, StudyLevel level)
+    {
+        var controls = new StudyCameraControls(camera) { GestureLocked = true };
+        controls.ResizeViewport();
+        Transform3D initial = camera.GlobalTransform;
+        float fov = camera.Fov;
+        controls.Begin(new InputEventMouseButton { ButtonIndex = MouseButton.WheelUp, Pressed = true, Factor = 10 });
+        controls.Begin(new InputEventScreenTouch { Pressed = true, Position = new Vector2(100, 100) });
+        controls.Continue(new InputEventScreenDrag { Position = new Vector2(650, 600) }, out _);
+        controls.Continue(new InputEventScreenTouch { Pressed = true, Index = 1, Position = new Vector2(700, 600) }, out _);
+        controls.Continue(new InputEventScreenDrag { Index = 1, Position = new Vector2(1200, 600) }, out _);
+        controls.CancelGesture();
+        if (camera.Fov != fov || camera.GlobalTransform != initial) throw new Exception("Tutorial camera moved");
+        foreach (var step in level.TutorialSteps)
+        {
+            var item = room.FindItem(step.ItemId)!;
+            var marker = item.GetNodeOrNull<Marker3D>("TutorialFocus");
+            Vector2 point = camera.UnprojectPosition(marker?.GlobalPosition ?? item.FocusPosition);
+            if (!camera.GetViewport().GetVisibleRect().HasPoint(point) || room.PickItem(camera, point, true) != item)
+                throw new Exception($"Cannot tap guide {step.ItemId} at {point}");
+        }
+    }
+
+    private static void CheckStackPicking(RoomStage room, Camera3D camera, RoomItem[] items)
+    {
+        foreach (RoomItem upper in items.Where(item => item.Support != null))
+        {
+            var lower = upper.Support!;
+            Vector2 center = camera.UnprojectPosition(lower.FocusPosition);
+            int radius = (int)Math.Ceiling(lower.GetFocusRadius(camera, center));
+            bool exposed = false, overlap = false;
+            for (int y = -radius; y <= radius && !(exposed && overlap); y++)
+            for (int x = -radius; x <= radius; x++)
+            {
+                Vector2 point = center + new Vector2(x, y);
+                Vector3 from = camera.ProjectRayOrigin(point);
+                Vector3 to = from + camera.ProjectRayNormal(point) * camera.Far;
+                float back = lower.HitDistanceSquared(from, to);
+                if (!float.IsFinite(back)) continue;
+                float front = upper.HitDistanceSquared(from, to);
+                if (front < back && !overlap)
+                {
+                    if (room.PickItem(camera, point, false) != upper) throw new Exception($"Missed upper {upper.ItemId}");
+                    overlap = true;
+                }
+                if (float.IsPositiveInfinity(front) && !exposed)
+                {
+                    if (room.PickItem(camera, point, true) != lower) throw new Exception($"Missed exposed {lower.ItemId}");
+                    exposed = true;
+                }
+            }
+            if (!exposed || !overlap) throw new Exception($"Untested stack {upper.ItemId} on {lower.ItemId}: {exposed}/{overlap}");
+        }
+    }
+
+    // Search smaller tray budgets first. For these levels there is exactly one order
+    // per category. A picked set uniquely determines which orders have completed:
+    // open two, replace every fully picked category, repeat until stable.
+    private static string[] FindRoute(StudyLevel level, RoomItem[] items, int expected)
+    {
+        if (items.Length > 63 || level.Orders.Select(order => order.CategoryId).Distinct().Count() != level.Orders.Count)
+            throw new NotSupportedException("This solver requires <=63 pickups and one order per category.");
+        // Both visible members of a stack can independently reveal the target.
+        var blockers = new ulong[items.Length];
+        foreach (RoomItem upper in items)
+        {
+            if (upper.BehindStack is not { } target) continue;
+            RoomItem lower = upper.Support!;
+            CheckGap(lower, target);
+            CheckGap(upper, target);
+            blockers[Array.IndexOf(items, target)] = (1UL << Array.IndexOf(items, upper)) |
+                (1UL << Array.IndexOf(items, lower));
+        }
+        var path = new List<int>();
+        var visited = new HashSet<ulong>();
+        for (int budget = 0; budget <= expected; ++budget)
+        {
+            visited.Clear();
+            if (!Walk(0, budget)) continue;
+            if (budget != expected) throw new Exception($"Unexpected peak {budget} for {level.ScenePath}");
+            return path.Select(i => items[i].ItemId).ToArray();
+        }
+        throw new Exception($"No route at peak {expected} for {level.ScenePath}");
+
+        bool Walk(ulong picked, int budget)
+        {
+            if (!visited.Add(picked)) return false;
+            var orders = new OrderQueue(level.Orders);
+            var tray = new TrayInventory();
+            foreach (int index in path)
+            {
+                TrayItem item = items[index].Item;
+                int slot = orders.FindSlot(item.CategoryId);
+                if (slot < 0)
+                {
+                    if (tray.TryStore(item, out _) != TrayStoreResult.Stored || tray.IsFull || tray.Count > budget)
+                        return false;
+                }
+                else if (orders.Deliver(slot))
+                {
+                    while (tray.TryRemoveFirstOrderMatch(orders.GetRemainingByCategory()) is { } match)
+                        orders.Deliver(orders.FindSlot(match.Item.CategoryId));
+                }
+            }
+            if (orders.IsComplete) return path.Count == items.Length && tray.Count == 0;
+            string? guided = path.Count < level.TutorialSteps.Count ? level.TutorialSteps[path.Count].ItemId : null;
+            // Prefer deliveries, then actual covers, then unrelated items. Explore both orders.
+            for (int priority = 0; priority < 3; priority++)
+            for (int i = 0; i < items.Length; i++)
+            {
+                RoomItem item = items[i];
+                if ((picked & (1UL << i)) != 0 || (guided != null && guided != item.ItemId)) continue;
+                if (blockers[i] != 0 && (picked & blockers[i]) == 0) continue;
+                int rank = orders.FindSlot(item.CategoryId) >= 0 ? 0 : item.BehindStack != null ? 1 : 2;
+                if (rank != priority || (rank > 0 && tray.Count == budget)) continue;
+                path.Add(i);
+                if (Walk(picked | (1UL << i), budget)) return true;
+                path.RemoveAt(path.Count - 1);
+            }
+            return false;
+        }
+    }
+
+    // BehindStack is a sight-line relationship only. Check for horizontal separation
+    // using the projected collision footprints in level space, including rotated assets.
+    private static void CheckGap(RoomItem front, RoomItem target)
+    {
+        static Vector3[] Footprint(RoomItem item)
+        {
+            var collision = item.GetNode<CollisionShape3D>("Collision");
+            var transform = collision.GlobalTransform;
+            return ((ConcavePolygonShape3D)collision.Shape).GetFaces().Select(v => transform * v).ToArray();
+        }
+        Vector3[] a = Footprint(front);
+        Vector3[] b = Footprint(target);
+        foreach (Vector3 axis in new[] { front.Basis.X, front.Basis.Z, target.Basis.X, target.Basis.Z })
+        {
+            if (a.Max(v => v.Dot(axis)) < b.Min(v => v.Dot(axis)) ||
+                b.Max(v => v.Dot(axis)) < a.Min(v => v.Dot(axis))) return;
+        }
+        throw new Exception($"No gap between {front.ItemId} and {target.ItemId}");
+    }
+
+    private static void CheckContacts(RoomStage room, Camera3D camera)
+    {
+        room.PrepareLevel(StudyLevel.ForNumber(1).ScenePath);
+        room.ShowItems(StudyLevel.ForNumber(1).Orders);
+        var book = room.FindItem("book_11")!;
+        Vector3 hinge = book.Transform * book.Hinge;
+        room.RemoveItem(book.Support!, false);
+        if (hinge.DistanceTo(book.Transform * book.Hinge) > 0.001f) throw new Exception("Book slipped at hinge");
+        CheckProjection(room, camera);
+        foreach (var level in StudyLevel.Sequence.Where(candidate => !candidate.IsTutorial))
+        foreach (bool takeLower in new[] { true, false })
+        {
+            room.PrepareLevel(level.ScenePath);
+            room.ShowItems(level.Orders);
+            foreach (RoomItem upper in Items(room).Where(item => item.BehindStack != null))
+            {
+                var behind = upper.BehindStack!;
+                Transform3D initial = behind.Transform;
+                if (!behind.IsConcealed || behind.GetCollisionLayerValue(2)) throw new Exception("Early pickup");
+                room.RemoveItem(takeLower ? upper.Support! : upper, false);
+                if (behind.IsConcealed || !behind.GetCollisionLayerValue(2) || !behind.Transform.IsEqualApprox(initial))
+                    throw new Exception($"Wrong reveal for {behind.ItemId}");
+                CheckProjection(room, camera);
+            }
+        }
+    }
+
+    private static void CheckBedroomHistory(RoomStage room)
+    {
+        StudyLevel bedroom = StudyLevel.ForNumber(2);
+        room.PrepareLevel(bedroom.ScenePath);
+        room.ShowItems(bedroom.Orders);
+        string[] history =
+        [
+            "pillow_2", "pillow_8", "pillow_12", "pillow_14",
+            "slippers_3", "slippers_7", "slippers_11", "slippers_15",
+            "phone_1", "phone_5", "phone_8_top", "phone_14_top",
+            "clock_2_top", "clock_6", "clock_10", "clock_13_top",
+            "shirt_4", "shirt_9", "shirt_12_top", "shirt_13"
+        ];
+        StudyProgress.MigrateBedroomPicks(history);
+        // Replay a legacy history that includes targets picked before either new blocker.
+        var expected = bedroom.Orders.SelectMany(order => Enumerable.Repeat(order.CategoryId, order.Quantity));
+        foreach ((string id, string category) in history.Zip(expected))
+        {
+            var item = room.FindItem(id);
+            if (item?.CategoryId != category) throw new Exception($"Bad legacy mapping for {id}");
+            room.RemoveItem(item, false);
+        }
+        if (Items(room).Length != 0) throw new Exception("Incomplete legacy replay");
+    }
+
+    private static void CheckProjection(RoomStage room, Camera3D camera)
+    {
+        // Rasterize the actual pickup silhouettes, including disabled lower colliders.
+        // A concealed item must be covered geometrically, not just disabled for input.
+        var items = Items(room);
+        var depth = new Dictionary<Vector2I, (float Z, RoomItem Item)>();
+        var areas = new Dictionary<RoomItem, int>();
+        foreach (RoomItem item in items)
+        {
+            var collision = item.GetNode<CollisionShape3D>("Collision");
+            var vertices = ((ConcavePolygonShape3D)collision.Shape).GetFaces();
+            var pixels = new HashSet<Vector2I>();
+            var transform = collision.GlobalTransform;
+            for (int i = 0; i < vertices.Length; i += 3)
+            {
+                Vector3 a = Project(transform * vertices[i]);
+                Vector3 b = Project(transform * vertices[i + 1]);
+                Vector3 c = Project(transform * vertices[i + 2]);
+                Vector3 min = a.Min(b).Min(c);
+                Vector3 max = a.Max(b).Max(c);
+                Vector3 u = b - a, v = c - a;
+                float det = u.X * v.Y - u.Y * v.X;
+                if (Math.Abs(det) < 1e-6f) continue;
+                for (int y = (int)MathF.Ceiling(min.Y); y <= max.Y; ++y)
+                for (int x = (int)MathF.Ceiling(min.X); x <= max.X; ++x)
+                {
+                    float s = ((x - a.X) * v.Y - (y - a.Y) * v.X) / det;
+                    float t = ((y - a.Y) * u.X - (x - a.X) * u.Y) / det;
+                    if (s < 0 || t < 0 || s + t > 1) continue;
+                    float z = a.Z + s * u.Z + t * v.Z;
+                    Vector2I pixel = new(x, y);
+                    pixels.Add(pixel);
+                    if (!depth.TryGetValue(pixel, out var nearest) || z > nearest.Z)
+                        depth[pixel] = (z, item);
+                }
+            }
+            areas[item] = pixels.Count;
+        }
+        foreach (RoomItem item in items)
+        {
+            int visible = depth.Values.Count(hit => hit.Item == item);
+            if (areas[item] == 0 || (item.IsConcealed ? visible != 0 : visible < 0.30 * areas[item]))
+                throw new Exception($"{item.ItemId}: {visible}/{areas[item]} pixels, hidden={item.IsConcealed}");
+        }
+
+        Vector3 Project(Vector3 point)
+        {
+            Vector2 screen = camera.UnprojectPosition(point);
+            return new Vector3(screen.X, screen.Y, -1 / camera.ToLocal(point).Z);
+        }
+    }
+}
