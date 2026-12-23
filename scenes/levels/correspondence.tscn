@@ -237,4 +237,34 @@ rotation = Vector3(0, -1.6, 0)
 position = Vector3(7.95, 1.7546, 3.54)
 rotation = Vector3(0, -0.16, 0)
 
+[node name="Pencil" parent="RoomItems/RightWork" index="2"]
+position = Vector3(-0.03, 0, 0.74)
+rotation = Vector3(0, 0.43, 0)
+
+[node name="Pen" parent="RoomItems/RightCall" index="2"]
+position = Vector3(0.058, 0, 0.69)
+rotation = Vector3(0, 0.48, 0)
+
+[node name="Pen" parent="RoomItems/Late" index="1"]
+position = Vector3(-0.065, 0, 0.095)
+rotation = Vector3(0, -0.19, 0)
+
+[node name="Present" parent="RoomItems/FrontDesk" index="3"]
+position = Vector3(-0.78, 0, 0.09)
+
+[node name="Case" parent="RoomItems/Leaves" index="3"]
+position = Vector3(0.77, 0, -0.15)
+
+[node name="Ruler" parent="RoomItems/RugPost" index="1"]
+position = Vector3(0.35, 0, 0.28)
+rotation = Vector3(0, -0.53, 0)
+
+[node name="Stamp" parent="RoomItems/RugPost" index="3"]
+position = Vector3(0.445, 0, -0.19)
+
+[editable path="RoomItems/RugPost"]
+[editable path="RoomItems/RightWork"]
+[editable path="RoomItems/RightCall"]
 [editable path="RoomItems/Late"]
+[editable path="RoomItems/FrontDesk"]
+[editable path="RoomItems/Leaves"]
