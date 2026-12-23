@@ -68,7 +68,7 @@ data = PackedVector3Array(
 -0.218,0.105,-0.139, -0.218,0.105,0.14, -0.114,0,0.14,
 -0.218,0.105,-0.139, -0.114,0,0.14, -0.114,0,-0.139)
 
-[node name="RolledSocks" type="StaticBody3D"]
+[node name="RolledSocks" type="StaticBody3D" groups=["small_pickup"]]
 collision_layer = 2
 script = ExtResource("item")
 CategoryId = "socks"

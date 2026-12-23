@@ -264,38 +264,48 @@ public partial class LevelChecks : Node
 
     private static void CheckProjection(RoomStage room, Camera3D camera)
     {
-        // Rasterize the actual pickup silhouettes, including disabled lower colliders.
+        // Measure rendered geometry, since collision hulls simplify curved edges.
+        foreach (int height in new[] { 720, 810, 900, 1080, 2160 })
+            CheckProjection(room, camera, height);
+    }
+
+    private static void CheckProjection(RoomStage room, Camera3D camera, int height)
+    {
+        float scale = height / camera.GetViewport().GetVisibleRect().Size.Y;
         // A concealed item must be covered geometrically, not just disabled for input.
         var items = Items(room);
         var depth = new Dictionary<Vector2I, (float Z, RoomItem Item)>();
         var areas = new Dictionary<RoomItem, int>();
         foreach (RoomItem item in items)
         {
-            var collision = item.GetNode<CollisionShape3D>("Collision");
-            var vertices = ((ConcavePolygonShape3D)collision.Shape).GetFaces();
             var pixels = new HashSet<Vector2I>();
-            var transform = collision.GlobalTransform;
-            for (int i = 0; i < vertices.Length; i += 3)
+            var parts = item.GetNode("ItemModel").FindChildren("*", "MeshInstance3D", owned: false);
+            foreach (var mesh in parts.OfType<MeshInstance3D>().Where(part => part.IsVisibleInTree()))
             {
-                Vector3 a = Project(transform * vertices[i]);
-                Vector3 b = Project(transform * vertices[i + 1]);
-                Vector3 c = Project(transform * vertices[i + 2]);
-                Vector3 min = a.Min(b).Min(c);
-                Vector3 max = a.Max(b).Max(c);
-                Vector3 u = b - a, v = c - a;
-                float det = u.X * v.Y - u.Y * v.X;
-                if (Math.Abs(det) < 1e-6f) continue;
-                for (int y = (int)MathF.Ceiling(min.Y); y <= max.Y; ++y)
-                for (int x = (int)MathF.Ceiling(min.X); x <= max.X; ++x)
+                var vertices = mesh.Mesh.GetFaces();
+                var transform = mesh.GlobalTransform;
+                for (int i = 0; i < vertices.Length; i += 3)
                 {
-                    float s = ((x - a.X) * v.Y - (y - a.Y) * v.X) / det;
-                    float t = ((y - a.Y) * u.X - (x - a.X) * u.Y) / det;
-                    if (s < 0 || t < 0 || s + t > 1) continue;
-                    float z = a.Z + s * u.Z + t * v.Z;
-                    Vector2I pixel = new(x, y);
-                    pixels.Add(pixel);
-                    if (!depth.TryGetValue(pixel, out var nearest) || z > nearest.Z)
-                        depth[pixel] = (z, item);
+                    Vector3 a = Project(transform * vertices[i]);
+                    Vector3 b = Project(transform * vertices[i + 1]);
+                    Vector3 c = Project(transform * vertices[i + 2]);
+                    Vector3 min = a.Min(b).Min(c);
+                    Vector3 max = a.Max(b).Max(c);
+                    Vector3 u = b - a, v = c - a;
+                    float det = u.X * v.Y - u.Y * v.X;
+                    if (Math.Abs(det) < 1e-6f) continue;
+                    for (int y = (int)MathF.Ceiling(min.Y); y <= max.Y; ++y)
+                    for (int x = (int)MathF.Ceiling(min.X); x <= max.X; ++x)
+                    {
+                        float s = ((x - a.X) * v.Y - (y - a.Y) * v.X) / det;
+                        float t = ((y - a.Y) * u.X - (x - a.X) * u.Y) / det;
+                        if (s < 0 || t < 0 || s + t > 1) continue;
+                        float z = a.Z + s * u.Z + t * v.Z;
+                        Vector2I pixel = new(x, y);
+                        pixels.Add(pixel);
+                        if (!depth.TryGetValue(pixel, out var nearest) || z > nearest.Z)
+                            depth[pixel] = (z, item);
+                    }
                 }
             }
             areas[item] = pixels.Count;
@@ -303,13 +313,15 @@ public partial class LevelChecks : Node
         foreach (RoomItem item in items)
         {
             int visible = depth.Values.Count(hit => hit.Item == item);
-            if (areas[item] == 0 || (item.IsConcealed ? visible != 0 : visible < 0.30 * areas[item]))
-                throw new Exception($"{item.ItemId}: {visible}/{areas[item]} pixels, hidden={item.IsConcealed}");
+            double minimum = item.IsInGroup("small_pickup") ? 0.50 : 0.30;
+            if (areas[item] == 0 || (item.IsConcealed ? visible != 0 : visible < minimum * areas[item]))
+                throw new Exception($"{item.ItemId} at {height}p: {visible}/{areas[item]} pixels, " +
+                    $"hidden={item.IsConcealed}, minimum={minimum:P0}");
         }
 
         Vector3 Project(Vector3 point)
         {
-            Vector2 screen = camera.UnprojectPosition(point);
+            Vector2 screen = camera.UnprojectPosition(point) * scale;
             return new Vector3(screen.X, screen.Y, -1 / camera.ToLocal(point).Z);
         }
     }

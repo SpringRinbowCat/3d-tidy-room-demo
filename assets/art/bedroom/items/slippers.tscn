@@ -88,7 +88,7 @@ _surfaces = [{
 [sub_resource type="PlaneMesh" id="PlaneMesh_d3aq8"]
 size = Vector2(0.77872, 0.79730004)
 
-[node name="Slippers" type="StaticBody3D" unique_id=530209093]
+[node name="Slippers" type="StaticBody3D" unique_id=530209093 groups=["small_pickup"]]
 collision_layer = 2
 script = ExtResource("item")
 CategoryId = "slippers"

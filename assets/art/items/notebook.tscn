@@ -79,7 +79,7 @@ ring_segments = 8
 [sub_resource type="PlaneMesh" id="PlaneMesh_5ll5x"]
 size = Vector2(0.65844005, 0.82110006)
 
-[node name="Notebook" type="StaticBody3D" unique_id=1889827228]
+[node name="Notebook" type="StaticBody3D" unique_id=1889827228 groups=["small_pickup"]]
 collision_layer = 2
 script = ExtResource("item")
 CategoryId = "notebook"

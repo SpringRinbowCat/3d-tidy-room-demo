@@ -56,7 +56,7 @@ data = PackedVector3Array(
 0.256,0.04,0.12, 0.117,0.04,0.155, 0.139,0,0.045,
 0.117,0.04,0.155, 0,0.062,0.08, 0.139,0,0.045)
 
-[node name="SleepMask" type="StaticBody3D"]
+[node name="SleepMask" type="StaticBody3D" groups=["small_pickup"]]
 collision_layer = 2
 script = ExtResource("item")
 CategoryId = "sleep_mask"

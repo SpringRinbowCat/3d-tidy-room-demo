@@ -46,7 +46,7 @@ ring_segments = 10
 [sub_resource type="PlaneMesh" id="PlaneMesh_5ea4u"]
 size = Vector2(0.58404, 0.39032003)
 
-[node name="Mug" type="StaticBody3D" unique_id=1889805208]
+[node name="Mug" type="StaticBody3D" unique_id=1889805208 groups=["small_pickup"]]
 collision_layer = 2
 script = ExtResource("item")
 CategoryId = "mug"

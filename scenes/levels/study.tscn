@@ -13,8 +13,8 @@
 
 [node name="RoomItems" type="Node3D" parent="."]
 
-[node name="Item_book_1" parent="RoomItems" instance=ExtResource("book")]
-position = Vector3(-2.324, 1.76, -1.672)
+[node name="Item_book_1" parent="RoomItems" groups=["small_pickup"] instance=ExtResource("book")]
+position = Vector3(-2.335, 1.76, -1.699)
 rotation = Vector3(0, 1.98, 0)
 scale = Vector3(0.73, 0.73, 0.73)
 ItemId = "book_1"
@@ -37,7 +37,7 @@ BehindStack = NodePath("../Item_book_1")
 ArrivalDelay = 0.12
 
 [node name="Item_notebook_2" parent="RoomItems" instance=ExtResource("notebook")]
-position = Vector3(-3.21, 0.0865, 1.29)
+position = Vector3(-3.22, 0.0865, 1.266)
 rotation = Vector3(0, 2.02, 0)
 scale = Vector3(0.79, 0.79, 0.79)
 ItemId = "notebook_2"
