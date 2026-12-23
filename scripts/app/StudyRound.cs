@@ -71,6 +71,8 @@ public partial class StudyRound : Node
         _feedback = new CollectionFeedback(orderPanel, trayPanel, itemImages, audio, () => _tray, RefreshOffers);
         _playingCameraSize = _cameraControls.ViewSize;
 
+        AddChild(_bar);
+        _bar.Requested += RequestTool;
         _orderPanel.UnlockRequested += RequestOrder;
         _trayPanel.UnlockRequested += RequestUnlock;
         _home.PlayRequested += StartFromHome;
@@ -173,7 +175,7 @@ public partial class StudyRound : Node
     }
 
     private bool CanControl(InputEvent input) =>
-        _playing && !_settings.IsOpen && input.Device != InputEvent.DeviceIdEmulation;
+        _playing && !BoosterBusy && !_settings.IsOpen && input.Device != InputEvent.DeviceIdEmulation;
 
     private bool HomePreviewActive => _home is { Visible: true } && _homeZoom is null && !_settings.IsOpen;
 
@@ -209,6 +211,7 @@ public partial class StudyRound : Node
 
     public override void _Process(double delta)
     {
+        PresentTool();
         if (HomePreviewActive)
         {
             _homePreview.UpdateIdle((float)delta);
@@ -451,8 +454,8 @@ public partial class StudyRound : Node
         _trayPanel.Show();
         _settings.SetBalance(_progress.Coins);
         _settings.ShowInLevel(CurrentLevel.IsTutorial);
-        RefreshOffers();
         _playing = true;
+        RefreshOffers();
         if (_tray.IsFull)
         {
             StopPicking();
@@ -463,6 +466,8 @@ public partial class StudyRound : Node
     private void StopPicking()
     {
         _playing = false;
+        _requested = null;
+        _bar.Hide();
         _settings.Hide();
         _cameraControls.CancelGesture();
         _pendingPicks.Clear();
@@ -570,13 +575,15 @@ public partial class StudyRound : Node
             {
                 _playing = true;
                 _settings.ShowInLevel(false);
+                RefreshOffers();
             });
         });
     }
 
     private void RefreshOffers()
     {
-        bool guided = _guidedItem != null;
+        RefreshTools();
+        bool guided = _guidedItem != null || BoosterBusy;
         // A replacement is reserved on pickup but isn't an active card on screen yet.
         // Preserve the queue order even when two slots finish back to back.
         OrderProgress? pending = null;
@@ -593,7 +600,7 @@ public partial class StudyRound : Node
 
     private void RequestUnlock(Unlock kind)
     {
-        if (!_playing || CurrentLevel.IsTutorial || _guidedItem != null || _settings.IsOpen) return;
+        if (!_playing || BoosterBusy || CurrentLevel.IsTutorial || _guidedItem != null || _settings.IsOpen) return;
         if (kind == Unlock.Order && (_orders.Preview == null || _feedback.HasPendingReplacement)) return;
         var next = _unlocks.Grant(kind, _roundPickups.Count);
         if (next == _unlocks) return;

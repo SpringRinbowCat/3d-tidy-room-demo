@@ -45,6 +45,7 @@ public partial class PlayChecks : Node
 
             await InterruptBridge();
             await CheckRevive();
+            await CheckExpansion();
             await CheckStorage();
             _game.QueueFree();
             await Frame();
@@ -188,6 +189,28 @@ public partial class PlayChecks : Node
         if (Button("PrimaryChoice").Text != "重新开始" || StudyProgress.Load()?.Checkpoint != null)
             throw new InvalidOperationException("Second revival was offered");
         GD.Print("One revival including resume passed");
+    }
+
+    private async Task CheckExpansion()
+    {
+        new StudyProgress { TutorialCompleted = true, HiddenItemGuideCompleted = true, LevelIndex = 2, Coins = 50 }.Save();
+        await Boot();
+        await Click("PlayLevel");
+        if (Button("UseSpace").Size != Vector2.One * 48) throw new InvalidOperationException("Incorrect tool size");
+        Tap(Target(Room.FindItem("pillow_2")!));
+        await Delay(.55);
+        await Click("UseSpace");
+        await Click("SecondaryChoice");
+        if (StudyProgress.Load()!.Coins != 50) throw new InvalidOperationException("Cancel charged the player");
+        await Click("UseSpace");
+        await Click("PrimaryChoice");
+        await Boot();
+        await Click("PrimaryChoice");
+        var panel = _game.GetChildren().OfType<DTidyRoom.Presentation.TrayPanel>().Single();
+        if (panel.TemporaryCount != 3 || !Button("UseSpace").Disabled ||
+            StudyProgress.Load()!.Coins != 0 || !((TextureRect)panel.Slot(3).FindChild("SlotImage1", true, false)).IsVisibleInTree())
+            throw new InvalidOperationException("Resuming tool expansion moved existing tray items");
+        GD.Print("Expansion, cancellation and restore passed");
     }
 
     private async Task CheckStorage()

@@ -10,9 +10,10 @@ namespace DTidyRoom.Presentation;
 /// </summary>
 public partial class TrayPanel : CanvasLayer
 {
-    private const float SlotSize = 72.0f;
+    internal const float SlotSize = 72.0f;
     private const float PanelVerticalPadding = 11.0f;
     private const float BottomMargin = 22.0f;
+    internal const float TrayTop = BottomMargin + SlotSize + 2 * PanelVerticalPadding;
 
     private static readonly Color Paper = new("f7f3e9");
     private static readonly Color Border = new("e7dece");
@@ -229,7 +230,7 @@ public partial class TrayPanel : CanvasLayer
         };
         AddChild(root);
         root.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.BottomWide);
-        root.OffsetTop = -(BottomMargin + SlotSize + 2.0f * PanelVerticalPadding);
+        root.OffsetTop = -TrayTop;
         root.OffsetBottom = -BottomMargin;
 
         _warning = new Label
@@ -249,8 +250,8 @@ public partial class TrayPanel : CanvasLayer
         _warning.AddThemeStyleboxOverride("normal", warningStyle);
         AddChild(_warning);
         _warning.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.CenterBottom);
-        _warning.OffsetLeft = -108;
-        _warning.OffsetRight = 108;
+        _warning.OffsetLeft = -298;
+        _warning.OffsetRight = -107;
         _warning.OffsetBottom = root.OffsetTop - 8;
         _warning.OffsetTop = _warning.OffsetBottom - 34;
 

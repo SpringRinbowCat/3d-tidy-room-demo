@@ -19,6 +19,23 @@ internal sealed class RoundEconomy(StudyProgress progress, IRewardedAds ads, Fun
         return false;
     }
 
+    public bool Use(Booster kind, RoundCheckpoint? next)
+    {
+        bool owned = progress.Tools[kind] > 0;
+        if (!owned && progress.Coins < Stock.Cost) return false;
+        var previous = progress.Checkpoint;
+        var tools = progress.Tools;
+        long coins = progress.Coins;
+        if (owned) progress.Tools -= Stock.Unit(kind);
+        else progress.Coins -= Stock.Cost;
+        progress.Checkpoint = next;
+        if (save()) return true;
+        progress.Tools = tools;
+        progress.Coins = coins;
+        progress.Checkpoint = previous;
+        return false;
+    }
+
     public bool DoubleReward(Stock tools)
     {
         if (!ads.Watch(Unlock.DoubleReward)) return false;
