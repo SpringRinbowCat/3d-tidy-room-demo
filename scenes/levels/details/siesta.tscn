@@ -1,0 +1,28 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/art/bedroom/items/sleep-mask.tscn" id="mask"]
+[ext_resource type="PackedScene" path="res://assets/art/bedroom/items/pillow.tscn" id="pillow"]
+
+[node name="Siesta" type="Node3D"]
+
+[node name="Mask" parent="." instance=ExtResource("mask")]
+position = Vector3(-0.31,0,-0.773)
+rotation = Vector3(0,0.39,0)
+scale = Vector3(1.09,1.2,1.23)
+ItemId = "mask"
+ArrivalDelay = 0.1
+
+[node name="Base" parent="." instance=ExtResource("pillow")]
+rotation = Vector3(0,0.51,0)
+scale = Vector3(1,1.12,1)
+ItemId = "base"
+ArrivalDelay = 0.1
+
+[node name="Top" parent="." node_paths=PackedStringArray("Support","BehindStack") instance=ExtResource("pillow")]
+position = Vector3(-0.007,0.2464,-0.064)
+rotation = Vector3(0,0.39,0)
+scale = Vector3(1,1.16,1)
+ItemId = "pillow"
+Support = NodePath("../Base")
+BehindStack = NodePath("../Mask")
+ArrivalDelay = 0.1

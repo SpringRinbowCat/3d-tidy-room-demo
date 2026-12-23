@@ -1,0 +1,27 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/art/bedroom/items/rolled-socks.tscn" id="socks"]
+[ext_resource type="PackedScene" path="res://assets/art/bedroom/items/shirt.tscn" id="shirt"]
+
+[node name="Laundry" type="Node3D"]
+
+[node name="Socks" parent="." instance=ExtResource("socks")]
+position = Vector3(-0.268,0,-0.555)
+rotation = Vector3(0,0.44,0)
+ItemId = "socks"
+ArrivalDelay = 0.38
+
+[node name="Fold" parent="." instance=ExtResource("shirt")]
+rotation = Vector3(0,0.29,0)
+scale = Vector3(1.2,1.4,1.2)
+ItemId = "fold"
+ArrivalDelay = 0.38
+
+[node name="Top" parent="." node_paths=PackedStringArray("Support","BehindStack") instance=ExtResource("shirt")]
+position = Vector3(-0.045,0.2464,-0.017)
+rotation = Vector3(0,0.44,0)
+scale = Vector3(1.2,1.42,1.2)
+ItemId = "shirt"
+Support = NodePath("../Fold")
+BehindStack = NodePath("../Socks")
+ArrivalDelay = 0.38

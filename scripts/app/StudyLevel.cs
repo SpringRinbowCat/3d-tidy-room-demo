@@ -75,7 +75,15 @@ internal sealed class StudyLevel
             orders: [(Book, 4), (Notebook, 4), (ArchiveBox, 4), ("paint", 4), (Mug, 4),
                 ("case", 4), (Pen, 4), ("phone", 4), ("ribbon", 4), (Folder, 4),
                 ("clock", 4), (ArchiveBox, 4), (Pen, 4), ("paint", 4), ("phone", 4),
-                (Mug, 4), ("case", 4), (Folder, 4), ("ribbon", 4), ("clock", 4)])
+                (Mug, 4), ("case", 4), (Folder, 4), ("ribbon", 4), ("clock", 4)]),
+        new StudyLevel(
+            scenePath: "res://scenes/levels/bedroom-weekend.tscn",
+            minimumTrayPeak: 2, hiddenItemCount: 4,
+            orders: [(SleepMask, 4), (Socks, 4), (Pillow, 4), (Shirt, 4), (Slippers, 4),
+                ("phone", 4), ("case", 4), (Book, 4), (Mug, 4), ("clock", 4),
+                ("ribbon", 4), ("paint", 4), (Shirt, 4), ("phone", 4), (Notebook, 4),
+                (Slippers, 4), (Pillow, 4), ("paint", 4), ("case", 4), ("ribbon", 4)],
+            theme: RoomTheme.Bedroom)
     ];
 
     public bool IsTutorial => TutorialSteps.Count > 0;

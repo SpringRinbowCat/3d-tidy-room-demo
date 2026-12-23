@@ -1,0 +1,26 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/art/items/book.tscn" id="book"]
+[ext_resource type="PackedScene" path="res://assets/art/items/notebook.tscn" id="pad"]
+[ext_resource type="PackedScene" path="res://assets/art/items/mug.tscn" id="mug"]
+
+[node name="NightReading" type="Node3D"]
+
+[node name="Book" parent="." instance=ExtResource("book")]
+position = Vector3(0.32,0,-0.05)
+rotation = Vector3(0,0.4,0)
+ItemId = "book"
+ArrivalDelay = 0.21
+
+[node name="Tea" parent="." node_paths=PackedStringArray("Support") instance=ExtResource("mug")]
+position = Vector3(0.29,0.1395,-0.12)
+rotation = Vector3(0,0.34,0)
+Support = NodePath("../Book")
+ItemId = "tea"
+ArrivalDelay = 0.21
+
+[node name="Journal" parent="." instance=ExtResource("pad")]
+position = Vector3(-0.47,0,0.12)
+rotation = Vector3(0,1.27,0)
+ItemId = "notes"
+ArrivalDelay = 0.25

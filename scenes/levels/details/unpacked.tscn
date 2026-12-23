@@ -1,0 +1,25 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/art/items/pencil-case.tscn" id="case"]
+[ext_resource type="PackedScene" path="res://assets/art/items/ribbon-box.tscn" id="box"]
+[ext_resource type="PackedScene" path="res://assets/art/items/paint-set.tscn" id="paint"]
+
+[node name="Unpacked" type="Node3D"]
+
+[node name="Watercolor" parent="." instance=ExtResource("paint")]
+position = Vector3(-0.18,0,0.06)
+rotation = Vector3(0,1.21,0)
+ItemId = "paint"
+ArrivalDelay = 0.3
+
+[node name="Tin" parent="." instance=ExtResource("case")]
+position = Vector3(0.19,0,0.21)
+rotation = Vector3(0,-1.15,0)
+ItemId = "case"
+ArrivalDelay = 0.26
+
+[node name="Present" parent="." instance=ExtResource("box")]
+position = Vector3(0.29,0,-0.21)
+rotation = Vector3(0,0.07,0)
+ItemId = "ribbon"
+ArrivalDelay = 0.23

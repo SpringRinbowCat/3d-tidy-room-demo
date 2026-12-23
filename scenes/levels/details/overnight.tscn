@@ -1,0 +1,34 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/art/bedroom/items/clock.tscn" id="clock"]
+[ext_resource type="PackedScene" path="res://assets/art/bedroom/items/phone.tscn" id="phone"]
+[ext_resource type="PackedScene" path="res://assets/art/bedroom/items/pillow.tscn" id="pillow"]
+[ext_resource type="PackedScene" path="res://assets/art/bedroom/items/shirt.tscn" id="shirt"]
+
+[node name="Overnight" type="Node3D"]
+
+[node name="Pillow" parent="." instance=ExtResource("pillow")]
+position = Vector3(-0.43,0,-0.09)
+rotation = Vector3(0,0.22,0)
+ItemId = "pillow"
+ArrivalDelay = 0.17
+
+[node name="Shirt" parent="." instance=ExtResource("shirt")]
+position = Vector3(0.63,0,0.25)
+rotation = Vector3(0,-0.22,0)
+ItemId = "shirt"
+ArrivalDelay = 0.21
+
+[node name="Phone" parent="." node_paths=PackedStringArray("Support") groups=["small_pickup"] instance=ExtResource("phone")]
+position = Vector3(-0.5,0.22,0.02)
+rotation = Vector3(0,-0.56,0)
+Support = NodePath("../Pillow")
+ItemId = "phone"
+ArrivalDelay = 0.17
+
+[node name="Alarm" parent="." groups=["small_pickup"] instance=ExtResource("clock")]
+position = Vector3(0.43,0,-0.45)
+rotation = Vector3(0,0.21,0)
+scale = Vector3(0.85,0.85,0.85)
+ItemId = "clock"
+ArrivalDelay = 0.09
