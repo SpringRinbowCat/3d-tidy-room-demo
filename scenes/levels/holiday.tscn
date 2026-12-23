@@ -186,7 +186,7 @@ rotation = Vector3(0,-0.47,0)
 scale = Vector3(1.04,1.04,1.04)
 ItemId = "bedsock"
 [node name="Single" parent="RoomItems" instance=ExtResource("socks")]
-position = Vector3(1.724,0.082,3.768)
+position = Vector3(0.26,0.082,3.688)
 rotation = Vector3(0,0.611,0)
 scale = Vector3(1.04,1.04,1.04)
 ItemId = "single"

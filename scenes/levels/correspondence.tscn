@@ -141,7 +141,7 @@ scale = Vector3(0.76,0.76,0.76)
 [node name="Album" parent="RoomItems" instance=ExtResource("portfolio")]
 position = Vector3(-0.61,0.0865,2.43)
 [node name="Loose" parent="RoomItems" instance=ExtResource("auto")]
-position = Vector3(0.711,0.0865,2.338)
+position = Vector3(0.534,0.0865,2.338)
 rotation = Vector3(0,-0.23,0)
 scale = Vector3(0.76,0.76,0.76)
 
@@ -174,7 +174,7 @@ position = Vector3(3.64,0.0865,1.46)
 rotation = Vector3(0,0.182,0)
 scale = Vector3(0.76,0.76,0.76)
 [node name="LastTea" parent="RoomItems" instance=ExtResource("travel")]
-position = Vector3(2.096,0.0865,2.467)
+position = Vector3(1.92,0.0865,2.467)
 scale = Vector3(0.76,0.76,0.76)
 [node name="Edge" parent="RoomItems" instance=ExtResource("bag")]
 position = Vector3(3.946,0.0865,2.747)
@@ -190,7 +190,7 @@ scale = Vector3(0.76,0.76,0.76)
 [node name="RightPicture" parent="RoomItems" instance=ExtResource("fn")]
 position = Vector3(5.095,-0.039,1.237)
 [node name="RightCall" parent="RoomItems" instance=ExtResource("call")]
-position = Vector3(5.11,-0.039,2.54)
+position = Vector3(5.11,-0.039,2.36)
 rotation = Vector3(0,1.447,0)
 scale = Vector3(0.76,0.76,0.76)
 [node name="Front" parent="RoomItems" instance=ExtResource("mail")]
@@ -217,14 +217,24 @@ position = Vector3(0.38,-0.039,3.82)
 rotation = Vector3(0,0.569,0)
 ItemId = "briefcase"
 [node name="Late" parent="RoomItems" instance=ExtResource("job")]
-position = Vector3(1.965,-0.039,3.667)
-rotation = Vector3(0,0.15,0)
+position = Vector3(3.026,0.0865,2.46)
+rotation = Vector3(0,1.73,0)
 scale = Vector3(0.76,0.76,0.76)
 [node name="Afternoon" parent="RoomItems" instance=ExtResource("tools")]
-position = Vector3(3.41,-0.039,3.751)
-rotation = Vector3(0,-0.59,0)
+position = Vector3(4.18,-0.039,3.68)
+rotation = Vector3(0,1.54,0)
 scale = Vector3(0.76,0.76,0.76)
 [node name="Listener" parent="RoomItems" instance=ExtResource("radio")]
-position = Vector3(4.827,-0.039,3.764)
+position = Vector3(5.12,-0.039,3.76)
 rotation = Vector3(0,-0.12,0)
 ItemId = "receiver"
+
+[node name="Spare" parent="RoomItems/Late" index="2"]
+position = Vector3(7.98, 1.7546, 2.88)
+rotation = Vector3(0, -1.6, 0)
+
+[node name="Phone" parent="RoomItems/Late" index="5"]
+position = Vector3(7.95, 1.7546, 3.54)
+rotation = Vector3(0, -0.16, 0)
+
+[editable path="RoomItems/Late"]

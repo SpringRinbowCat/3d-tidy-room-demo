@@ -9,9 +9,9 @@ internal sealed partial class BoosterBar : CanvasLayer
     private const float Edge = TrayPanel.SlotSize * 5 / 6;
     internal const float FocusRadius = Edge * 0.8f;
     private const float Pitch = Edge + 16;
-    private const float Left = -375;
+    private const float Left = -Pitch - Edge / 2;
     private const float Top = -TrayPanel.TrayTop - Edge - 14;
-    internal static Rect2 Backplate => new(Left - 12, Top - 10, 236, 80);
+    internal static Rect2 Backplate => new(Left - 12, Top - 10, 2 * Pitch + Edge + 24, Edge + 20);
     private readonly Panel _plate = new() { Name = "ToolPlate", MouseFilter = Control.MouseFilterEnum.Stop };
     internal bool Blocks(Vector2 point) => Visible && _plate.GetGlobalRect().HasPoint(point);
 

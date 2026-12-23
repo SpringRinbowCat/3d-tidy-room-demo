@@ -133,6 +133,6 @@ position = Vector3(-0.466,-0.039,3.796)
 rotation = Vector3(0,0.727,0)
 ItemId = "walk"
 [node name="Late" parent="RoomItems" instance=ExtResource("tea")]
-position = Vector3(2.648,-0.039,3.771)
+position = Vector3(4.81,-0.039,3.771)
 rotation = Vector3(0,0.13,0)
 scale = Vector3(0.76,0.76,0.76)
