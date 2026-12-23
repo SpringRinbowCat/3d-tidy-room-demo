@@ -59,12 +59,18 @@ internal sealed partial class BoosterBar : CanvasLayer
 
     internal Vector2 Center(Booster kind) => _cells[kind].Button.GetGlobalRect().GetCenter();
 
-    internal void Refresh(Stock tools, long coins, Func<Booster, bool> allowed)
+    internal void Refresh(Stock tools, long coins, Func<Booster, bool> allowed, bool guided)
     {
         foreach (var (kind, cell) in _cells)
         {
             int count = tools[kind];
             cell.Button.Disabled = !allowed(kind);
+            cell.Button.TooltipText = guided ? "" : !cell.Button.Disabled ? Stock.Title(kind) : kind switch
+            {
+                Booster.Undo => "当前没有可撤回的物件",
+                Booster.Space => "临时暂存格已达上限",
+                _ => "已有高亮提示"
+            };
             cell.Button.FocusMode = cell.Button.Disabled ? Control.FocusModeEnum.None : Control.FocusModeEnum.All;
             cell.Button.Modulate = cell.Button.Disabled ? new Color(.77f, .77f, .77f, .76f) : Colors.White;
             cell.Price.Visible = count == 0;

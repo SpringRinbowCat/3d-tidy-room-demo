@@ -31,7 +31,7 @@ public partial class StudyRound
     private void RefreshTools()
     {
         _bar.Visible = _playing && !CurrentLevel.IsTutorial;
-        if (_bar.Visible) _bar.Refresh(_progress.Tools, _progress.Coins, CanUse);
+        if (_bar.Visible) _bar.Refresh(_progress.Tools, _progress.Coins, CanUse, InLesson || _expanding);
     }
 
     private void RequestTool(Booster kind)

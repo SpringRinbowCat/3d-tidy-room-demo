@@ -314,7 +314,13 @@ public partial class PlayChecks : Node
         if (panel.TemporaryCount != 3 || !Button("UseSpace").Disabled ||
             StudyProgress.Load()!.Coins != 0 || !((TextureRect)panel.Slot(3).FindChild("SlotImage1", true, false)).IsVisibleInTree())
             throw new InvalidOperationException("Resuming tool expansion moved existing tray items");
-        GD.Print("Expansion, cancellation and restore passed");
+        await Click("UseLens");
+        if (!Button("PrimaryChoice").IsVisibleInTree() || Button("PrimaryChoice").Text != "知道了")
+            throw new InvalidOperationException("Missing insufficient balance prompt");
+        await Click("PrimaryChoice");
+        if (StudyProgress.Load() is not { Coins: 0, Checkpoint.Hint: null })
+            throw new InvalidOperationException("Used a tool without funds");
+        GD.Print("Expansion, cancellation, restore and insufficient balance passed");
     }
 
     private async Task CheckStorage()
