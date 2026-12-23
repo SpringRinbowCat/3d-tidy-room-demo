@@ -67,8 +67,7 @@ public partial class OrderPanel : CanvasLayer
     public void RenderSlot(int slot, OrderProgress? order, ItemImageCatalog itemImages)
     {
         _cards[slot].Visible = order is not null;
-        if (slot == OrderQueue.DefaultSlots)
-            _cards[slot].GetParent<Control>().Visible = order != null;
+        _cards[slot].GetParent<Control>().Visible = order != null;
         if (order is not null)
         {
             _icons[slot].Texture = itemImages.GetImage(order.CategoryId);
