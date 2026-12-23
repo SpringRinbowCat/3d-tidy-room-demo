@@ -42,20 +42,26 @@ public partial class StudyRound
         _requested = kind;
     }
 
-    private void PresentTool()
+    private void ApplyRequestedTool()
     {
         if (_requested is not { } kind || !_feedback.IsSettled) return;
         _requested = null;
         if (_settings.IsOpen || !CanUse(kind)) return;
-        _settings.ConfirmBooster(kind, _progress.Tools[kind], InLesson, () =>
+        if (_progress.Tools[kind] == 0 && _progress.Coins < Stock.Cost)
         {
-            if (!CanUse(kind)) return;
-            if (kind == Booster.Lens) UseLens();
-            if (kind == Booster.Space) ExpandTray();
-            if (kind == Booster.Undo) UndoPickup();
-            _settings.SetBalance(_progress.Coins);
-            RefreshOffers();
-        });
+            _settings.ShowInsufficientCoins();
+            return;
+        }
+
+        switch (kind)
+        {
+            case Booster.Lens: UseLens(); break;
+            case Booster.Space: ExpandTray(); break;
+            case Booster.Undo: UndoPickup(); break;
+            default: throw new ArgumentOutOfRangeException(nameof(kind));
+        }
+        _settings.SetBalance(_progress.Coins);
+        RefreshOffers();
     }
 
     private RoomItem? FindHint()

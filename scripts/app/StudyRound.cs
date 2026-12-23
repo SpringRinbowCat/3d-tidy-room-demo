@@ -217,7 +217,7 @@ public partial class StudyRound : Node
     {
         UpdateTutorialOrder(delta);
         UpdateLesson();
-        PresentTool();
+        ApplyRequestedTool();
         if (HomePreviewActive)
         {
             _homePreview.UpdateIdle((float)delta);

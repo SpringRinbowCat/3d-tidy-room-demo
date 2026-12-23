@@ -69,7 +69,7 @@ internal sealed partial class BoosterBar : CanvasLayer
         {
             int count = tools[kind];
             cell.Button.Disabled = !allowed(kind);
-            cell.Button.TooltipText = guided ? "" : !cell.Button.Disabled ? Stock.Title(kind) : kind switch
+            cell.Button.TooltipText = guided ? "" : !cell.Button.Disabled ? Stock.Description(kind) : kind switch
             {
                 Booster.Undo => "当前没有可撤回的物件",
                 Booster.Space => "临时暂存格已达上限",

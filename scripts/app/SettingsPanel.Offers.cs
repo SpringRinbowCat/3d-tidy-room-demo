@@ -95,24 +95,8 @@ public partial class SettingsPanel
         ShowPayment(ad, ad ? insufficient ? "广告解锁 · 仅本局" : "观看广告解锁" : "确认解锁", RoundUnlocks.Price(kind));
     }
 
-    internal void ConfirmBooster(Booster kind, int owned, bool guided, Action confirm)
-    {
-        if (owned == 0 && _total < Stock.Cost)
-        {
-            ShowChoice("金币不足", "", "知道了", null, _ => { }, true);
-            return;
-        }
-        _roundResult = guided;
-        ShowChoice(Stock.Title(kind), Stock.Description(kind), "确认使用", guided ? null : "取消", yes =>
-        {
-            if (yes) confirm();
-        }, true);
-        _dismiss.Visible = !guided;
-        _duration.Text = owned > 0 ? $"拥有 {owned} 个" : $"消耗 {Stock.Cost} 金币";
-        _nextItem.Texture = Stock.Icon(kind);
-        _nextItem.Show();
-        _duration.GetParent<Control>().Show();
-    }
+    internal void ShowInsufficientCoins() =>
+        ShowChoice("金币不足", "", "知道了", null, _ => { }, true);
 
     internal void ShowRevive(Action<bool> choose)
     {

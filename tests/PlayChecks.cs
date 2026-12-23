@@ -151,10 +151,7 @@ public partial class PlayChecks : Node
         await Delay(.25);
         if (Room.FindItem("book_4") == null || !Button("UseSpace").Disabled)
             throw new InvalidOperationException("Skipped the guided lens");
-        await Click("UseLens");
-        if (Button("DismissOffer").IsVisibleInTree() || Button("SecondaryChoice").IsVisibleInTree())
-            throw new InvalidOperationException("Guided dialog allowed cancel");
-        await Click("PrimaryChoice");
+        await UseTool(Booster.Lens);
         await Boot();
         await Click("PrimaryChoice");
         Tap(Target(Room.FindItem("book_8")!));
@@ -163,10 +160,8 @@ public partial class PlayChecks : Node
         await Delay(.8);
         await Boot();
         await Click("PrimaryChoice");
-        await Click("UseUndo");
-        await Click("PrimaryChoice");
-        await Click("UseSpace");
-        await Click("PrimaryChoice");
+        await UseTool(Booster.Undo);
+        await UseTool(Booster.Space);
         var saved = StudyProgress.Load()!;
         if (saved.Lesson != ToolLesson.Complete || saved.Tools != default || saved.Coins != 1000 ||
             (!legacy && Room.FindItem("pen_9") == null) || Button("SettingsButton").Disabled)
@@ -267,8 +262,7 @@ public partial class PlayChecks : Node
             Tools = new Stock(2, 0, 0) }.Save();
         await Boot();
         await Click("PlayLevel");
-        await Click("UseLens");
-        await Click("PrimaryChoice");
+        await UseTool(Booster.Lens);
         var hint = StudyProgress.Load()!.Checkpoint!.Hint!;
         if (Room.FindItem(hint)!.IsConcealed || !Button("UseLens").Disabled)
             throw new InvalidOperationException("Lens skipped a visible order item");
@@ -278,8 +272,7 @@ public partial class PlayChecks : Node
             Tap(Target(Room.FindItem(id)!));
             await Delay(.31);
         }
-        await Click("UseLens");
-        await Click("PrimaryChoice");
+        await UseTool(Booster.Lens);
         var saved = StudyProgress.Load()!;
         await Boot();
         await Click("PrimaryChoice");
@@ -300,8 +293,7 @@ public partial class PlayChecks : Node
         var support = bridge.SecondarySupport!;
         Tap(Target(support));
         await Delay(.48);
-        await Click("UseUndo");
-        await Click("PrimaryChoice");
+        await UseTool(Booster.Undo);
         if (!bridge.Transform.IsEqualApprox(original) || bridge.SecondarySupport != support ||
             Room.FindItem(support.ItemId) == null || StudyProgress.Load()!.Tools.Undo != 0 ||
             !Button("UseUndo").Disabled)
@@ -343,11 +335,7 @@ public partial class PlayChecks : Node
         }
         Tap(Target(Room.FindItem("pillow_2")!));
         await Delay(.55);
-        await Click("UseSpace");
-        await Click("SecondaryChoice");
-        if (StudyProgress.Load()!.Coins != 50) throw new InvalidOperationException("Cancel charged the player");
-        await Click("UseSpace");
-        await Click("PrimaryChoice");
+        await UseTool(Booster.Space);
         await Boot();
         await Click("PrimaryChoice");
         var panel = _game.GetChildren().OfType<DTidyRoom.Presentation.TrayPanel>().Single();
@@ -360,7 +348,7 @@ public partial class PlayChecks : Node
         await Click("PrimaryChoice");
         if (StudyProgress.Load() is not { Coins: 0, Checkpoint.Hint: null })
             throw new InvalidOperationException("Used a tool without funds");
-        GD.Print("Expansion, cancellation, restore and insufficient balance passed");
+        GD.Print("Single-tap expansion, restore and insufficient balance passed");
     }
 
     private async Task CheckStorage()
@@ -448,6 +436,13 @@ public partial class PlayChecks : Node
     }
 
     private Button Button(string name) => (Button)_game.FindChild(name, true, false);
+
+    private async Task UseTool(Booster kind)
+    {
+        await Click("Use" + kind);
+        if (Button("PrimaryChoice").IsVisibleInTree() || Button("SecondaryChoice").IsVisibleInTree())
+            throw new InvalidOperationException($"{kind} required a second tap");
+    }
 
     private async Task Click(string name)
     {
