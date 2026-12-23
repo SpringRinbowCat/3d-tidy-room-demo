@@ -24,21 +24,17 @@ public partial class StudyRound : Node
     private readonly Dictionary<TrayItem, Vector2> _pendingTrayArrivals = [];
     private readonly Queue<OrderCelebration>[] _celebrations = Enumerable.Range(0, OrderQueue.SlotCount)
         .Select(_ => new Queue<OrderCelebration>()).ToArray();
-    private readonly int[] _arrivingFromTray = new int[OrderQueue.SlotCount];
+    private readonly OrderProgress?[] _displayedOrders = new OrderProgress?[OrderQueue.SlotCount];
 
     private readonly record struct OrderDelivery(int Slot, Vector2 From, OrderProgress Order, OrderProgress? Replacement, TrayItem? TrayItem)
     {
-        public OrderProgress After => Order with { Collected = Order.Collected + 1 };
         public bool Completed => Order.Collected + 1 == Order.Quantity;
     }
 
-    private sealed class OrderCelebration(OrderProgress completed, OrderProgress? replacement)
+    private sealed class OrderCelebration(OrderProgress? replacement)
     {
-        public OrderProgress Completed { get; } = completed;
         public OrderProgress? Replacement { get; } = replacement;
         public List<Action> FollowUps { get; } = [];
-        public bool Landed { get; set; }
-        public bool Playing { get; set; }
     }
 
     private Camera3D _camera = null!;
@@ -398,6 +394,8 @@ public partial class StudyRound : Node
     private void BeginPicking()
     {
         _trayPresentation.AddRange(_tray.GetSnapshot().OfType<TrayItem>());
+        for (int slot = 0; slot < OrderQueue.SlotCount; slot++)
+            DisplayOrder(slot, _orders.GetOrder(slot));
         UpdateHud();
         ShowTutorialStep();
         _orderPanel.Show();
@@ -451,46 +449,55 @@ public partial class StudyRound : Node
             _progress.Save();
         }
 
-        OrderCelebration? preceding = null;
         foreach (OrderDelivery delivery in _deliveries)
         {
-            OrderCelebration? completed = PresentDelivery(delivery, preceding);
-            preceding = completed ?? preceding;
+            PresentDelivery(delivery);
         }
 
         UpdateHud(animateTray: true);
         ShowPendingResult();
     }
 
-    private OrderCelebration? PresentDelivery(OrderDelivery delivery, OrderCelebration? preceding)
+    private void PresentDelivery(OrderDelivery delivery)
     {
-        OrderCelebration? completion = null;
+        // Both hand-picked and automatically delivered items need their own card on screen.
+        OrderCelebration? preceding = _celebrations[delivery.Slot].LastOrDefault();
         if (delivery.Completed)
         {
-            completion = new OrderCelebration(delivery.After, delivery.Replacement);
-            _celebrations[delivery.Slot].Enqueue(completion);
+            _celebrations[delivery.Slot].Enqueue(new OrderCelebration(delivery.Replacement));
             _activeFeedback++;
         }
 
-        if (delivery.TrayItem is not null && preceding is not null)
+        if (preceding is not null)
         {
-            preceding.FollowUps.Add(() => StartDelivery(delivery, completion));
+            // A manual pick stays visible above its source until the next card is shown.
+            // Automatic matches instead stay in their tray slots.
+            var waiting = delivery.TrayItem == null
+                ? _orderPanel.HoldPickup(_itemImages.GetImage(delivery.Order.CategoryId), delivery.From)
+                : null;
+            preceding.FollowUps.Add(() => StartDelivery(delivery, waiting));
         }
         else
         {
-            StartDelivery(delivery, completion);
+            StartDelivery(delivery, null);
         }
-
-        return completion;
     }
 
-    private void StartDelivery(OrderDelivery delivery, OrderCelebration? completion)
+    private void DisplayOrder(int slot, OrderProgress? order)
     {
+        _displayedOrders[slot] = order;
+        _orderPanel.RenderSlot(slot, order, _itemImages);
+    }
+
+    private void StartDelivery(OrderDelivery delivery, TextureRect? waiting)
+    {
+        int slot = delivery.Slot;
+        if (_displayedOrders[slot]?.CategoryId != delivery.Order.CategoryId)
+            throw new InvalidOperationException($"Wrong card for {delivery.Order.CategoryId} in slot {slot}.");
         bool fromTray = delivery.TrayItem is not null;
         Vector2 from = delivery.From;
         if (delivery.TrayItem is { } trayItem)
         {
-            _arrivingFromTray[delivery.Slot]++;
             int index = _trayPresentation.IndexOf(trayItem);
             if (_pendingTrayArrivals.Remove(trayItem, out Vector2 pendingOrigin))
             {
@@ -507,45 +514,28 @@ public partial class StudyRound : Node
         }
 
         FlyPickup(_itemImages.GetImage(delivery.Order.CategoryId), from,
-            _orderPanel.GetSlotCenter(delivery.Slot), fromTray, () =>
+            () => _orderPanel.GetSlotCenter(slot), fromTray, () =>
         {
-            _orderPanel.PulseOrder(delivery.Slot);
-            if (fromTray)
-            {
-                _arrivingFromTray[delivery.Slot]--;
-            }
-
-            if (completion is null)
-            {
-                _audio.Play(StudySound.Delivered);
-            }
-            else
-            {
-                completion.Landed = true;
-            }
-
-            TryPlayCelebration(delivery.Slot);
-        });
+            // Logical orders can be several cards ahead. Advance this card only on landing,
+            // including when a hand pickup and a tray delivery arrive in the same frame.
+            var shown = _displayedOrders[slot]!;
+            var after = shown with { Collected = shown.Collected + 1 };
+            DisplayOrder(slot, after);
+            _orderPanel.PulseOrder(slot);
+            if (after.Collected == after.Quantity) PlayCelebration(slot);
+            else _audio.Play(StudySound.Delivered);
+        }, waiting);
     }
 
-    private void TryPlayCelebration(int slot)
+    private void PlayCelebration(int slot)
     {
         Queue<OrderCelebration> queue = _celebrations[slot];
-        if (!queue.TryPeek(out OrderCelebration? celebration) || !celebration.Landed ||
-            celebration.Playing || _arrivingFromTray[slot] > 0)
-        {
-            return;
-        }
-
-        celebration.Playing = true;
-        _orderPanel.RenderSlot(slot, celebration.Completed, _itemImages);
         _audio.Play(StudySound.OrderCompleted);
         _orderPanel.CelebrateOrder(slot, () =>
         {
-            queue.Dequeue();
+            OrderCelebration celebration = queue.Dequeue();
             _activeFeedback--;
-            OrderProgress? order = queue.Count == 0 ? _orders.GetOrder(slot) : celebration.Replacement;
-            _orderPanel.RenderSlot(slot, order, _itemImages);
+            DisplayOrder(slot, celebration.Replacement);
             foreach (Action start in celebration.FollowUps)
             {
                 start();
@@ -556,12 +546,12 @@ public partial class StudyRound : Node
                 RenderTray(animateMoves: true);
             }
 
-            TryPlayCelebration(slot);
             ShowPendingResult();
         });
     }
 
-    private void FlyPickup(Texture2D texture, Vector2 from, Vector2 to, bool usesTray, Action? landed = null)
+    private void FlyPickup(Texture2D texture, Vector2 from, Func<Vector2> destination, bool usesTray,
+        Action? landed = null, TextureRect? waiting = null)
     {
         _activeFeedback++;
         if (usesTray)
@@ -569,7 +559,7 @@ public partial class StudyRound : Node
             _trayFlights++;
         }
 
-        _orderPanel.FlyItem(texture, from, to, () =>
+        _orderPanel.FlyItem(texture, from, destination, () =>
         {
             landed?.Invoke();
             _activeFeedback--;
@@ -579,7 +569,7 @@ public partial class StudyRound : Node
             }
 
             ShowPendingResult();
-        });
+        }, waiting);
     }
 
     private void ShowPendingResult()
@@ -598,7 +588,7 @@ public partial class StudyRound : Node
         _trayFlights = 0;
         _trayPresentation.Clear();
         _pendingTrayArrivals.Clear();
-        Array.Clear(_arrivingFromTray);
+        Array.Clear(_displayedOrders);
         _pendingResult = null;
         foreach (Queue<OrderCelebration> queue in _celebrations)
         {
@@ -746,14 +736,6 @@ public partial class StudyRound : Node
 
     private void UpdateHud(bool animateTray = false)
     {
-        for (int slot = 0; slot < _celebrations.Length; slot++)
-        {
-            if (_celebrations[slot].Count == 0)
-            {
-                _orderPanel.RenderSlot(slot, _orders.GetOrder(slot), _itemImages);
-            }
-        }
-
         RenderTray(animateTray);
     }
 
@@ -772,7 +754,9 @@ public partial class StudyRound : Node
             TrayItem item = _trayPresentation[slot];
             if (_pendingTrayArrivals.Remove(item, out Vector2 from))
             {
-                FlyPickup(_itemImages.GetImage(item.CategoryId), from, _trayPanel.GetSlotCenter(slot), usesTray: true);
+                int initialSlot = slot;
+                FlyPickup(_itemImages.GetImage(item.CategoryId), from,
+                    () => _trayPanel.GetItemCenter(item.ItemId, initialSlot), usesTray: true);
                 _trayPanel.PlayStoredFeedback(slot);
             }
         }

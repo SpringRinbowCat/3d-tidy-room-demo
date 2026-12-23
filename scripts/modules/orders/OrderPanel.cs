@@ -96,7 +96,16 @@ public partial class OrderPanel : CanvasLayer
 
     public void ClearTutorialFocus() => _spotlight.Hide();
 
-    public void FlyItem(Texture2D texture, Vector2 from, Vector2 to, Action? landed = null)
+    public TextureRect HoldPickup(Texture2D texture, Vector2 from)
+    {
+        // Leave the exposed lower item clear while the previous card is celebrating.
+        var icon = CreatePickupIcon(texture, from + Vector2.Up * 34f);
+        icon.Scale = Vector2.One * 0.72f;
+        icon.Modulate = new Color(1f, 1f, 1f, 0.82f);
+        return icon;
+    }
+
+    private TextureRect CreatePickupIcon(Texture2D texture, Vector2 from)
     {
         Vector2 iconSize = new(54.0f, 54.0f);
         var icon = new TextureRect
@@ -111,18 +120,25 @@ public partial class OrderPanel : CanvasLayer
             MouseFilter = Control.MouseFilterEnum.Ignore
         };
         _flights.AddChild(icon);
+        return icon;
+    }
 
+    public void FlyItem(Texture2D texture, Vector2 from, Func<Vector2> target, Action landed, TextureRect? waiting)
+    {
+        TextureRect icon = waiting ?? CreatePickupIcon(texture, from);
+        icon.Modulate = Colors.White;
+        Vector2 to = target();
         Vector2 direction = (to - from).Normalized();
-        Vector2 start = from - iconSize / 2.0f;
+        Vector2 start = icon.Position;
         Vector2 recoil = start - direction * Mathf.Clamp(from.DistanceTo(to) * 0.16f, 18.0f, 33.0f);
-        Vector2 destination = to - iconSize / 2.0f;
-        Vector2 bend = recoil.Lerp(destination, 0.45f) + Vector2.Up * 34.0f;
         var tween = icon.CreateTween();
         tween.TweenProperty(icon, "position", recoil, 0.10)
             .SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.Out);
         tween.Parallel().TweenProperty(icon, "scale", Vector2.One * 1.14f, 0.10);
         tween.TweenMethod(Callable.From<float>(t =>
         {
+            Vector2 destination = target() - icon.PivotOffset;
+            Vector2 bend = recoil.Lerp(destination, 0.45f) + Vector2.Up * 34.0f;
             icon.Position = recoil.Lerp(bend, t).Lerp(bend.Lerp(destination, t), t);
         }), 0.0f, 1.0f, 0.25).SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.In);
         tween.Parallel().TweenProperty(icon, "scale", Vector2.One * 0.62f, 0.25);
@@ -130,7 +146,7 @@ public partial class OrderPanel : CanvasLayer
         tween.TweenCallback(Callable.From(() =>
         {
             icon.QueueFree();
-            landed?.Invoke();
+            landed();
         }));
     }
 
