@@ -76,6 +76,7 @@ public partial class StudyRound : Node
         AddChild(_outline);
         AddChild(_bar);
         _bar.Requested += RequestTool;
+        _bar.Toggled += ToggleTools;
         _orderPanel.UnlockRequested += RequestOrder;
         _trayPanel.UnlockRequested += RequestUnlock;
         _home.PlayRequested += StartFromHome;
@@ -452,6 +453,7 @@ public partial class StudyRound : Node
         _activeGuide = CurrentLevel.OpeningGuide(_levelIndex, _progress.HiddenItemGuideCompleted, _roundPickups);
         if (_activeGuide.Count > 0) ShowTutorialStep();
         PrepareLesson();
+        _bar.SetFolded(TeachingToggle);
         _feedback.RenderTray(animateMoves: false);
         _orderPanel.Show();
         _trayPanel.Show();

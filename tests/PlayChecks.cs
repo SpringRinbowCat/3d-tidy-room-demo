@@ -153,6 +153,11 @@ public partial class PlayChecks : Node
         await Delay(.25);
         if (Room.FindItem("book_4") == null || !Button("UseSpace").Disabled)
             throw new InvalidOperationException("Skipped the guided lens");
+        if (Button("UseLens").IsVisibleInTree() || Button("ToolToggle").Disabled)
+            throw new InvalidOperationException("Tool lesson did not start folded");
+        await Click("ToolToggle");
+        if (!Button("ToolToggle").Disabled || !StudyProgress.Load()!.BarIntroduced)
+            throw new InvalidOperationException("Tool lesson did not remember opening the bar");
         await UseTool(Booster.Lens);
         await Boot();
         await Click("PrimaryChoice");
@@ -359,6 +364,9 @@ public partial class PlayChecks : Node
         new StudyProgress { TutorialCompleted = true, HiddenItemGuideCompleted = true, LevelIndex = 2, Coins = 50 }.Save();
         await Boot();
         await Click("PlayLevel");
+        await Click("ToolToggle");
+        if (Button("UseSpace").IsVisibleInTree()) throw new InvalidOperationException("Fold failed");
+        await Click("ToolToggle");
         foreach (var kind in Stock.Kinds)
         {
             var button = Button("Use" + kind);

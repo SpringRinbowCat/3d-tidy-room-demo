@@ -28,15 +28,35 @@ public partial class StudyRound
         };
     }
 
+    private void ToggleTools()
+    {
+        if (!_playing || _settings.IsOpen || BoosterBusy || _guidedItem != null || _lessonPending) return;
+        if (InLesson)
+        {
+            if (!TeachingToggle) return;
+            _progress.BarIntroduced = true;
+            if (!SaveProgress())
+            {
+                _progress.BarIntroduced = false;
+                return;
+            }
+            QueueLessonStep();
+        }
+        _bar.SetFolded(!_bar.Folded);
+        RefreshTools();
+    }
+
     private void RefreshTools()
     {
         _bar.Visible = _playing && !CurrentLevel.IsTutorial;
-        if (_bar.Visible) _bar.Refresh(_progress.Tools, _progress.Coins, CanUse, InLesson || _expanding);
+        if (!_bar.Visible) return;
+        _bar.AllowToggle(!BoosterBusy && _guidedItem == null && !_lessonPending && (!InLesson || TeachingToggle));
+        _bar.Refresh(_progress.Tools, _progress.Coins, CanUse, InLesson || _expanding);
     }
 
     private void RequestTool(Booster kind)
     {
-        if (_settings.IsOpen || BoosterBusy || !CanUse(kind)) return;
+        if (_bar.Folded || _settings.IsOpen || BoosterBusy || !CanUse(kind)) return;
         _cameraControls.CancelGesture();
         _pendingPicks.Clear();
         _requested = kind;
