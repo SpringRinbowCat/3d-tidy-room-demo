@@ -268,6 +268,8 @@ public partial class StudyRound
             {
                 _room.Prefetch(StudyLevel.ForNumber(1).ScenePath);
                 _progress.TutorialCompleted = true;
+                // The player has already uncovered and collected the fourth book.
+                _progress.HiddenItemGuideCompleted = true;
                 _progress.Coins += StudyProgress.TutorialReward;
                 SaveProgress();
                 return () => ShowResult(true, "恭喜过关！", "返回主页", ShowHome);

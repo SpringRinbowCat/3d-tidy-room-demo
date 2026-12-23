@@ -91,7 +91,7 @@ public partial class PlayChecks : Node
     private async Task Play(int number)
     {
         var level = StudyLevel.ForNumber(number);
-        var guide = level.IsTutorial ? level.TutorialSteps : level.OpeningGuide(number, false, []);
+        var guide = level.IsTutorial ? level.TutorialSteps : level.OpeningGuide(number, StudyProgress.Load()!.HiddenItemGuideCompleted, []);
         string[] route = LevelChecks.FindRoute(level, Room.Remaining.ToArray(), level.MinimumTrayPeak, guide);
         GD.Print($"Playing {number} with {route.Length} pickups");
         if (level.IsTutorial)
@@ -101,6 +101,12 @@ public partial class PlayChecks : Node
             await Delay(.1);
             if (Room.FindItem(cover.ItemId) == null)
                 throw new InvalidOperationException("Tutorial accepted storage before three books");
+        }
+        if (number == 1)
+        {
+            if (guide.Count != 0 || !StudyProgress.Load()!.HiddenItemGuideCompleted)
+                throw new InvalidOperationException("Repeated the hidden book lesson");
+            await PlayLesson();
         }
         foreach (string id in route)
         {
@@ -139,7 +145,6 @@ public partial class PlayChecks : Node
                     throw new InvalidOperationException("Expected one exposed book before order completion");
             }
             if (level.IsTutorial && id == guide[4].ItemId) await CheckTutorialUnlock();
-            if (number == 1 && id == "book_1") await PlayLesson();
         }
         for (int i = 0; i < 1800 && !Button("PrimaryChoice").IsVisibleInTree(); i++) await Frame();
         await Delay(.4);
