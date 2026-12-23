@@ -25,6 +25,7 @@ public partial class StudyRound : Node
     private readonly List<OrderDelivery> _deliveries = [];
     private readonly List<TrayItem> _trayPresentation = [];
     private readonly Dictionary<TrayItem, Vector2> _pendingTrayArrivals = [];
+    private readonly Dictionary<string, Action?> _incoming = [];
     private readonly Queue<OrderCelebration>[] _celebrations = Enumerable.Range(0, OrderQueue.MaxSlots)
         .Select(_ => new Queue<OrderCelebration>()).ToArray();
     private readonly OrderProgress?[] _displayedOrders = new OrderProgress?[OrderQueue.MaxSlots];
@@ -682,6 +683,11 @@ public partial class StudyRound : Node
         Vector2 from = delivery.From;
         if (delivery.TrayItem is { } trayItem)
         {
+            if (_incoming.ContainsKey(trayItem.ItemId))
+            {
+                _incoming[trayItem.ItemId] = () => StartDelivery(delivery, null);
+                return;
+            }
             int index = _trayPresentation.IndexOf(trayItem);
             if (_pendingTrayArrivals.Remove(trayItem, out Vector2 pendingOrigin))
             {
@@ -768,6 +774,7 @@ public partial class StudyRound : Node
         _trayFlights = 0;
         _trayPresentation.Clear();
         _pendingTrayArrivals.Clear();
+        _incoming.Clear();
         Array.Clear(_displayedOrders);
         _pendingResult = null;
         foreach (Queue<OrderCelebration> queue in _celebrations)
@@ -950,7 +957,12 @@ public partial class StudyRound : Node
             slots[slot] = _trayPresentation[slot];
         }
         int remaining = _tray.Capacity - _tray.Count;
-        _trayPanel.Render(slots, animateMoves, slots.Length - remaining);
+        for (int slot = 0; slot < visible; slot++)
+        {
+            TrayItem item = _trayPresentation[slot];
+            if (_pendingTrayArrivals.ContainsKey(item)) _incoming.TryAdd(item.ItemId, null);
+        }
+        _trayPanel.Render(slots, animateMoves, slots.Length - remaining, _incoming.Keys);
         for (int slot = 0; slot < visible; slot++)
         {
             TrayItem item = _trayPresentation[slot];
@@ -958,9 +970,18 @@ public partial class StudyRound : Node
             {
                 int initialSlot = slot;
                 FlyPickup(_itemImages.GetImage(item.CategoryId), from,
-                    () => _trayPanel.GetItemCenter(item.ItemId, initialSlot), usesTray: true);
-                _trayPanel.PlayStoredFeedback(slot);
+                    () => _trayPanel.GetItemCenter(item.ItemId, initialSlot), usesTray: true,
+                    landed: () => LandInTray(item));
             }
         }
+    }
+
+    private void LandInTray(TrayItem item)
+    {
+        _incoming.Remove(item.ItemId, out Action? onward);
+        onward?.Invoke();
+        RenderTray(animateMoves: true);
+        int index = _trayPresentation.IndexOf(item);
+        if (index >= 0) _trayPanel.PlayStoredFeedback(index);
     }
 }

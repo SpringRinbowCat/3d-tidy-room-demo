@@ -66,7 +66,9 @@ public partial class TrayPanel : CanvasLayer
     /// <param name="slots">The current tray contents in display order.</param>
     /// <param name="animateMoves">Whether existing items slide into their new slots.</param>
     /// <param name="occupied">Logical occupancy excludes items waiting for their next order animation.</param>
-    public void Render(IReadOnlyList<TrayItem?> slots, bool animateMoves = false, int? occupied = null)
+    /// <param name="incoming">Reserved slots show their item only after it lands.</param>
+    public void Render(IReadOnlyList<TrayItem?> slots, bool animateMoves = false, int? occupied = null,
+        ICollection<string>? incoming = null)
     {
         ArgumentNullException.ThrowIfNull(slots);
         if (slots.Count - TemporaryCount is < TrayInventory.DefaultCapacity or > TrayInventory.MaxCapacity)
@@ -114,7 +116,7 @@ public partial class TrayPanel : CanvasLayer
             {
                 _slots[slotIndex].Image.Texture = GetItemImageCatalog().GetImage(item.CategoryId);
                 _slots[slotIndex].Image.TooltipText = item.DisplayName;
-                _slots[slotIndex].Image.Visible = true;
+                image.Visible = incoming?.Contains(item.ItemId) != true;
                 if (slotIndex >= TemporaryCount)
                     _slots[slotIndex].Panel.AddThemeStyleboxOverride("panel", CreateSlotStyle(Paper));
             }
