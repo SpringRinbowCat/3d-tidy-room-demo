@@ -1,0 +1,24 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/art/items/sticky.tscn" id="paper"]
+[ext_resource type="PackedScene" path="res://assets/art/items/stamp.tscn" id="stamp"]
+[ext_resource type="PackedScene" path="res://assets/art/items/tape.tscn" id="tape"]
+
+[node name="Mail" type="Node3D"]
+
+[node name="Roll" parent="." instance=ExtResource("tape")]
+position = Vector3(-0.29,0,0.18)
+ItemId = "tape"
+ArrivalDelay = 0.22
+
+[node name="Post" parent="." instance=ExtResource("stamp")]
+position = Vector3(-0.11,0,-0.31)
+rotation = Vector3(0,0.23,0)
+ItemId = "stamp"
+ArrivalDelay = 0.11
+
+[node name="Note" parent="." instance=ExtResource("paper")]
+position = Vector3(0.27,0,0.053)
+rotation = Vector3(0,-0.21,0)
+ItemId = "memo"
+ArrivalDelay = 0.27

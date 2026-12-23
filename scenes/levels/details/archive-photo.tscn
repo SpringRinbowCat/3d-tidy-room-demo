@@ -1,0 +1,28 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/art/items/photo.tscn" id="photo"]
+[ext_resource type="PackedScene" path="res://assets/art/items/archive-box.tscn" id="box"]
+
+[node name="Memories" type="Node3D"]
+
+[node name="Hidden" parent="." instance=ExtResource("photo")]
+position = Vector3(-0.276,0,-0.69)
+rotation = Vector3(0,0.42,0)
+scale = Vector3(0.89,0.89,0.89)
+ItemId = "photo"
+ArrivalDelay = 0.29
+
+[node name="Base" parent="." instance=ExtResource("box")]
+rotation = Vector3(0,0.48,0)
+scale = Vector3(1.42,1.42,1.42)
+ItemId = "lower"
+ArrivalDelay = 0.29
+
+[node name="Top" parent="." node_paths=PackedStringArray("Support","BehindStack") instance=ExtResource("box")]
+position = Vector3(-0.048,0.20817,-0.049)
+rotation = Vector3(0,0.32,0)
+scale = Vector3(1.43,1.43,1.43)
+ItemId = "upper"
+Support = NodePath("../Base")
+BehindStack = NodePath("../Hidden")
+ArrivalDelay = 0.29

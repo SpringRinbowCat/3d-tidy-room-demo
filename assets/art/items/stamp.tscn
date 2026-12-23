@@ -1,0 +1,65 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/RoomItem.cs" id="item"]
+[ext_resource type="Material" path="res://assets/art/items/table-contact.tres" id="contact"]
+
+[sub_resource type="StandardMaterial3D" id="red"]
+albedo_color = Color(0.78,0.15,0.1,1)
+roughness = 0.33
+
+[sub_resource type="StandardMaterial3D" id="wood"]
+albedo_color = Color(0.43,0.22,0.13,1)
+
+[sub_resource type="BoxMesh" id="base"]
+material = SubResource("wood")
+size = Vector3(0.34,0.093,0.26)
+
+[sub_resource type="CylinderMesh" id="neck"]
+material = SubResource("red")
+top_radius = 0.06
+bottom_radius = 0.102
+height = 0.14
+radial_segments = 16
+rings = 1
+
+[sub_resource type="SphereMesh" id="knob"]
+material = SubResource("red")
+radius = 0.106
+height = 0.188
+radial_segments = 16
+rings = 8
+
+[sub_resource type="BoxShape3D" id="shape"]
+size = Vector3(0.34,0.355,0.26)
+
+[sub_resource type="PlaneMesh" id="shadow"]
+size = Vector2(0.43,0.37)
+
+[node name="Stamp" type="StaticBody3D" groups=["small_pickup"]]
+collision_layer = 2
+script = ExtResource("item")
+CategoryId = "stamp"
+
+[node name="ItemModel" type="Node3D" parent="."]
+
+[node name="Wood" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0,0.0465,0)
+mesh = SubResource("base")
+
+[node name="Handle" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0,0.163,0)
+mesh = SubResource("neck")
+
+[node name="Grip" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0,0.261,0)
+mesh = SubResource("knob")
+
+[node name="Collision" type="CollisionShape3D" parent="."]
+position = Vector3(0,0.1775,0)
+shape = SubResource("shape")
+
+[node name="TableContact" type="MeshInstance3D" parent="."]
+position = Vector3(0,0.002,0)
+cast_shadow = 0
+mesh = SubResource("shadow")
+material_override = ExtResource("contact")

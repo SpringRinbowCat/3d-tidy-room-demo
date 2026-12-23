@@ -28,6 +28,11 @@ internal sealed class StudyLevel
 
     private static readonly Dictionary<string, string> CategoryNames = new(StringComparer.Ordinal)
     {
+        ["photo"] = "照片",
+        ["stamp"] = "印章",
+        ["sticky"] = "便签",
+        ["ruler"] = "直尺",
+        ["tape"] = "胶带",
         ["case"] = "铅笔盒",
         ["ribbon"] = "礼盒",
         ["paint"] = "水彩盘",
@@ -83,7 +88,18 @@ internal sealed class StudyLevel
                 ("phone", 4), ("case", 4), (Book, 4), (Mug, 4), ("clock", 4),
                 ("ribbon", 4), ("paint", 4), (Shirt, 4), ("phone", 4), (Notebook, 4),
                 (Slippers, 4), (Pillow, 4), ("paint", 4), ("case", 4), ("ribbon", 4)],
-            theme: RoomTheme.Bedroom)
+            theme: RoomTheme.Bedroom),
+        new StudyLevel(
+            scenePath: "res://scenes/levels/study-mail.tscn",
+            minimumTrayPeak: 4, hiddenItemCount: 7,
+            orders: [(Book, 4), (Notebook, 4), ("photo", 4), (ArchiveBox, 6),
+                ("sticky", 5), ("ribbon", 6), ("phone", 6), ("ruler", 4), (Mug, 5),
+                ("tape", 6), (Pen, 5), ("stamp", 5), ("paint", 6), (Folder, 5),
+                ("case", 6), ("clock", 5), ("tape", 5), (ArchiveBox, 5), ("sticky", 6),
+                (Mug, 6), ("stamp", 6), ("phone", 5), ("clock", 6), (Folder, 6),
+                (Pen, 6), ("case", 6), ("ruler", 4), ("paint", 6), ("sticky", 5),
+                ("stamp", 5), (Mug, 5), (ArchiveBox, 5), ("tape", 5), ("ribbon", 6),
+                (Pen, 5), (Folder, 5), ("phone", 5), ("clock", 5)])
     ];
 
     public bool IsTutorial => TutorialSteps.Count > 0;

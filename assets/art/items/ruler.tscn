@@ -1,0 +1,65 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/RoomItem.cs" id="item"]
+[ext_resource type="Material" path="res://assets/art/items/table-contact.tres" id="contact"]
+
+[sub_resource type="StandardMaterial3D" id="lime"]
+albedo_color = Color(0.47,0.76,0.19,1)
+
+[sub_resource type="StandardMaterial3D" id="mark"]
+albedo_color = Color(0.1,0.22,0.12,1)
+
+[sub_resource type="BoxMesh" id="stick"]
+material = SubResource("lime")
+size = Vector3(0.83,0.05,0.164)
+
+[sub_resource type="BoxMesh" id="tick"]
+material = SubResource("mark")
+size = Vector3(0.024,0.004,0.088)
+
+[sub_resource type="BoxShape3D" id="shape"]
+size = Vector3(0.83,0.054,0.164)
+
+[sub_resource type="PlaneMesh" id="shadow"]
+size = Vector2(0.93,0.22)
+
+[node name="Ruler" type="StaticBody3D" groups=["small_pickup"]]
+collision_layer = 2
+script = ExtResource("item")
+CategoryId = "ruler"
+
+[node name="ItemModel" type="Node3D" parent="."]
+
+[node name="Body" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0,0.025,0)
+mesh = SubResource("stick")
+
+[node name="First" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(-0.32,0.052,-0.032)
+mesh = SubResource("tick")
+
+[node name="Second" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(-0.16,0.052,-0.032)
+mesh = SubResource("tick")
+
+[node name="Middle" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0,0.052,-0.032)
+mesh = SubResource("tick")
+
+[node name="Fourth" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0.16,0.052,-0.032)
+mesh = SubResource("tick")
+
+[node name="Last" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0.32,0.052,-0.032)
+mesh = SubResource("tick")
+
+[node name="Collision" type="CollisionShape3D" parent="."]
+position = Vector3(0,0.027,0)
+shape = SubResource("shape")
+
+[node name="TableContact" type="MeshInstance3D" parent="."]
+position = Vector3(0,0.002,0)
+cast_shadow = 0
+mesh = SubResource("shadow")
+material_override = ExtResource("contact")

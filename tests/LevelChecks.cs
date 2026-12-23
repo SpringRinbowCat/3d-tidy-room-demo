@@ -10,6 +10,7 @@ namespace TidyRoom.Tests;
 /// <summary>Run with Godot .NET --headless res://tests/LevelChecks.tscn. Never starts a player profile.</summary>
 public partial class LevelChecks : Node
 {
+    private static readonly HashSet<string> FurnitureWarnings = [];
     private static readonly HashSet<string> Issues = [];
 
     public override void _Ready()
@@ -28,7 +29,10 @@ public partial class LevelChecks : Node
             view.AddChild(camera);
             view.AddChild(room);
 
-            foreach (StudyLevel level in StudyLevel.Sequence)
+            string? filter = OS.GetCmdlineUserArgs().FirstOrDefault();
+            var levels = StudyLevel.Sequence.Where(l => filter == null || l.ScenePath.EndsWith(filter, StringComparison.Ordinal)).ToArray();
+            if (levels.Length == 0) throw new ArgumentException($"No level matching {filter}");
+            foreach (StudyLevel level in levels)
             {
                 room.PrepareLevel(level.ScenePath);
                 room.ShowItems(level.Orders);
@@ -62,10 +66,11 @@ public partial class LevelChecks : Node
             }
 
             CheckHiddenItemGuide(room, camera);
-            CheckContacts(room, camera);
+            CheckContacts(room, camera, levels);
             CheckBedroomHistory(room);
             CheckUnlocks();
             CheckRevival();
+            foreach (var warning in FurnitureWarnings) GD.Print("BASELINE ", warning);
             foreach (var issue in Issues) GD.Print("FAIL ", issue);
             if (Issues.Count > 0) throw new InvalidOperationException($"{Issues.Count} layout violations");
             GD.Print("Level checks passed");
@@ -414,7 +419,7 @@ public partial class LevelChecks : Node
         }
     }
 
-    private static void CheckContacts(RoomStage room, Camera3D camera)
+    private static void CheckContacts(RoomStage room, Camera3D camera, StudyLevel[] levels)
     {
         room.PrepareLevel(StudyLevel.ForNumber(1).ScenePath);
         room.ShowItems(StudyLevel.ForNumber(1).Orders);
@@ -423,7 +428,7 @@ public partial class LevelChecks : Node
         room.RemoveItem(book.Support!, false);
         if (hinge.DistanceTo(book.Transform * book.Hinge) > 0.001f) throw new InvalidOperationException("Book slipped at hinge");
         CheckProjection(room, camera);
-        foreach (var level in StudyLevel.Sequence.Where(candidate => !candidate.IsTutorial))
+        foreach (var level in levels.Where(candidate => !candidate.IsTutorial))
         foreach (bool takeLower in new[] { true, false })
         {
             room.PrepareLevel(level.ScenePath);
@@ -466,6 +471,7 @@ public partial class LevelChecks : Node
         if (Items(room).Length != 0) throw new InvalidOperationException("Incomplete legacy replay");
     }
 
+    private static readonly Dictionary<Node3D, Dictionary<Vector2I, float>> Furniture = [];
     private static readonly Dictionary<(RoomItem, Transform3D, int), Dictionary<Vector2I, float>> Pixels = [];
 
     private static void CheckProjection(RoomStage room, Camera3D camera)
@@ -480,6 +486,19 @@ public partial class LevelChecks : Node
         float scale = height / camera.GetViewport().GetVisibleRect().Size.Y;
         // A concealed item must be covered geometrically, not just disabled for input.
         var items = Items(room);
+        // At minimum window size include the actual visible furniture, even
+        // though the pickup rays pass through it. Skip transparent shadows.
+        Dictionary<Vector2I, float>? furniture = null;
+        if (height == 720)
+        {
+            var interior = room.Interior;
+            if (!Furniture.TryGetValue(interior, out furniture))
+            {
+                Furniture.Clear();
+                furniture = Rasterize(interior);
+                Furniture.Add(interior, furniture);
+            }
+        }
         var depth = new Dictionary<Vector2I, (float Z, RoomItem Item)>();
         var areas = new Dictionary<RoomItem, int>();
         foreach (RoomItem item in items)
@@ -487,7 +506,7 @@ public partial class LevelChecks : Node
             var key = (item, item.GlobalTransform, height);
             if (!Pixels.TryGetValue(key, out var pixels))
             {
-                pixels = Rasterize(item);
+                pixels = Rasterize(item.GetNode<Node3D>("ItemModel"));
                 Pixels.Add(key, pixels);
             }
             areas[item] = pixels.Count;
@@ -496,12 +515,14 @@ public partial class LevelChecks : Node
                     depth[pixel] = (z, item);
         }
 
-        Dictionary<Vector2I, float> Rasterize(RoomItem item)
+        Dictionary<Vector2I, float> Rasterize(Node3D model)
         {
             var pixels = new Dictionary<Vector2I, float>();
-            var parts = item.GetNode("ItemModel").FindChildren("*", "MeshInstance3D", owned: false);
+            var parts = model.FindChildren("*", "MeshInstance3D", owned: false);
             foreach (var mesh in parts.OfType<MeshInstance3D>().Where(part => part.IsVisibleInTree()))
             {
+                if (mesh.Name.ToString().Contains("Contact", StringComparison.OrdinalIgnoreCase) ||
+                    mesh.Name.ToString().Contains("Shadow", StringComparison.OrdinalIgnoreCase)) continue;
                 var vertices = mesh.Mesh.GetFaces();
                 var transform = mesh.GlobalTransform;
                 for (int i = 0; i < vertices.Length; i += 3)
@@ -529,17 +550,29 @@ public partial class LevelChecks : Node
             return pixels;
         }
         var counts = depth.Values.CountBy(hit => hit.Item).ToDictionary();
+        var unobstructed = furniture == null ? counts : depth
+            .Where(p => !furniture.TryGetValue(p.Key, out float wall) || p.Value.Z > wall)
+            .CountBy(p => p.Value.Item).ToDictionary();
         foreach (RoomItem item in items)
         {
             int visible = counts.GetValueOrDefault(item);
             double minimum = item.IsInGroup("small_pickup") ? 0.50 : 0.30;
             if (areas[item] == 0 || (item.IsConcealed ? visible != 0 : visible < minimum * areas[item]))
                 Issues.Add($"{item.ItemId} {height}p {visible}/{areas[item]} hidden={item.IsConcealed}");
+            else if (!item.IsConcealed && unobstructed.GetValueOrDefault(item) < minimum * areas[item])
+            {
+                string message = $"{item.ItemId} furniture {height}p {unobstructed.GetValueOrDefault(item)}/{areas[item]}";
+                // Existing rooms have a fixed layout. Report their baseline separately.
+                if (StudyLevel.Sequence.Take(3).Any(level => level.ScenePath == room.GetNode("Level").SceneFilePath))
+                    FurnitureWarnings.Add(message);
+                else Issues.Add(message);
+            }
         }
 
         Vector3 Project(Vector3 point)
         {
-            Vector2 screen = camera.UnprojectPosition(point) * scale;
+            // Pixel centers in the viewport are half a pixel from raster corners.
+            Vector2 screen = camera.UnprojectPosition(point) * scale - Vector2.One * 0.5f;
             return new Vector3(screen.X, screen.Y, -1 / camera.ToLocal(point).Z);
         }
     }

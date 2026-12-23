@@ -1,0 +1,31 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/art/items/sticky.tscn" id="paper"]
+[ext_resource type="PackedScene" path="res://assets/art/items/stamp.tscn" id="stamp"]
+[ext_resource type="PackedScene" path="res://assets/art/items/tape.tscn" id="tape"]
+[ext_resource type="PackedScene" path="res://assets/art/items/ruler.tscn" id="ruler"]
+
+[node name="Parcel" type="Node3D"]
+
+[node name="Paper" parent="." instance=ExtResource("paper")]
+position = Vector3(-0.487,0,0.04)
+rotation = Vector3(0,0.19,0)
+ItemId = "note"
+ArrivalDelay = 0.33
+
+[node name="Ruler" parent="." instance=ExtResource("ruler")]
+position = Vector3(0.239,0,0.341)
+rotation = Vector3(0,-0.28,0)
+ItemId = "ruler"
+ArrivalDelay = 0.39
+
+[node name="Tape" parent="." instance=ExtResource("tape")]
+position = Vector3(-0.033,0,-0.23)
+ItemId = "roll"
+ArrivalDelay = 0.27
+
+[node name="Stamp" parent="." instance=ExtResource("stamp")]
+position = Vector3(0.433,0,-0.13)
+rotation = Vector3(0,0.63,0)
+ItemId = "seal"
+ArrivalDelay = 0.17

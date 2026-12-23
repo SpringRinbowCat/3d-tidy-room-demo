@@ -1,0 +1,60 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/RoomItem.cs" id="item"]
+[ext_resource type="Material" path="res://assets/art/items/table-contact.tres" id="contact"]
+
+[sub_resource type="BoxMesh" id="paper"]
+size = Vector3(0.49,0.021,0.38)
+
+[sub_resource type="StandardMaterial3D" id="turquoise"]
+albedo_color = Color(0.28,0.66,0.84,1)
+
+[sub_resource type="BoxMesh" id="sea"]
+material = SubResource("turquoise")
+size = Vector3(0.42,0.004,0.25)
+
+[sub_resource type="StandardMaterial3D" id="apricot"]
+albedo_color = Color(1,0.61,0.15,1)
+
+[sub_resource type="CylinderMesh" id="sun"]
+material = SubResource("apricot")
+top_radius = 0.074
+bottom_radius = 0.074
+height = 0.002
+radial_segments = 16
+rings = 1
+
+[sub_resource type="BoxShape3D" id="shape"]
+size = Vector3(0.49,0.027,0.38)
+
+[sub_resource type="PlaneMesh" id="shadow"]
+size = Vector2(0.56,0.44)
+
+[node name="Photo" type="StaticBody3D" groups=["small_pickup"]]
+collision_layer = 2
+script = ExtResource("item")
+CategoryId = "photo"
+
+[node name="ItemModel" type="Node3D" parent="."]
+
+[node name="Print" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0,0.0105,0)
+mesh = SubResource("paper")
+
+[node name="Water" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0,0.023,-0.029)
+mesh = SubResource("sea")
+
+[node name="Sun" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(-0.08,0.026,-0.039)
+mesh = SubResource("sun")
+
+[node name="Collision" type="CollisionShape3D" parent="."]
+position = Vector3(0,0.0135,0)
+shape = SubResource("shape")
+
+[node name="TableContact" type="MeshInstance3D" parent="."]
+position = Vector3(0,0.002,0)
+cast_shadow = 0
+mesh = SubResource("shadow")
+material_override = ExtResource("contact")

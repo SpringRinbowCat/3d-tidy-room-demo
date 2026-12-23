@@ -1,0 +1,54 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/RoomItem.cs" id="item"]
+[ext_resource type="Material" path="res://assets/art/items/table-contact.tres" id="contact"]
+
+[sub_resource type="StandardMaterial3D" id="lemon"]
+albedo_color = Color(1,0.88,0.21,1)
+
+[sub_resource type="StandardMaterial3D" id="pink"]
+albedo_color = Color(0.94,0.37,0.55,1)
+
+[sub_resource type="StandardMaterial3D" id="aqua"]
+albedo_color = Color(0.15,0.68,0.6,1)
+
+[sub_resource type="BoxMesh" id="sheet"]
+size = Vector3(0.398,0.045,0.398)
+
+[sub_resource type="BoxShape3D" id="shape"]
+size = Vector3(0.4,0.135,0.4)
+
+[sub_resource type="PlaneMesh" id="shadow"]
+size = Vector2(0.5,0.5)
+
+[node name="Sticky" type="StaticBody3D" groups=["small_pickup"]]
+collision_layer = 2
+script = ExtResource("item")
+CategoryId = "sticky"
+
+[node name="ItemModel" type="Node3D" parent="."]
+
+[node name="Mint" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0,0.0225,0)
+mesh = SubResource("sheet")
+material_override = SubResource("aqua")
+
+[node name="Rose" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0,0.0675,0)
+mesh = SubResource("sheet")
+material_override = SubResource("pink")
+
+[node name="Yellow" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0,0.1125,0)
+mesh = SubResource("sheet")
+material_override = SubResource("lemon")
+
+[node name="Collision" type="CollisionShape3D" parent="."]
+position = Vector3(0,0.0675,0)
+shape = SubResource("shape")
+
+[node name="TableContact" type="MeshInstance3D" parent="."]
+position = Vector3(0,0.002,0)
+cast_shadow = 0
+mesh = SubResource("shadow")
+material_override = ExtResource("contact")
