@@ -20,6 +20,9 @@ scale = Vector3(0.73, 0.73, 0.73)
 ItemId = "book_1"
 ArrivalDelay = 0.12
 
+[node name="TutorialFocus" type="Marker3D" parent="RoomItems/Item_book_1"]
+position = Vector3(0.14, 0.14, 0)
+
 [node name="Item_archive_box_10" parent="RoomItems" instance=ExtResource("archive_box")]
 position = Vector3(-2.09, 1.76, -1.12)
 rotation = Vector3(0, 0.30, 0)

@@ -52,6 +52,7 @@ public partial class LevelChecks : Node
                 if (items.Length != 0) throw new Exception("Incomplete route");
             }
 
+            CheckHiddenItemGuide(room, camera);
             CheckContacts(room, camera);
             CheckBedroomHistory(room);
             GD.Print("Level checks passed");
@@ -80,13 +81,37 @@ public partial class LevelChecks : Node
         controls.Continue(new InputEventScreenDrag { Index = 1, Position = new Vector2(1200, 600) }, out _);
         controls.CancelGesture();
         if (camera.Fov != fov || camera.GlobalTransform != initial) throw new Exception("Tutorial camera moved");
-        foreach (var step in level.TutorialSteps)
+        foreach (var step in level.OpeningGuide(0, false, []))
+            CheckGuideTarget(room, camera, step);
+    }
+
+    private static void CheckGuideTarget(RoomStage room, Camera3D camera, StudyLevel.TutorialStep step)
+    {
+        var item = room.FindItem(step.ItemId)!;
+        var marker = item.GetNodeOrNull<Marker3D>("TutorialFocus");
+        Vector2 point = camera.UnprojectPosition(marker?.GlobalPosition ?? item.FocusPosition);
+        if (!camera.GetViewport().GetVisibleRect().HasPoint(point) || room.PickItem(camera, point, true) != item)
+            throw new Exception($"Cannot tap guide {step.ItemId} at {point}");
+    }
+
+    private static void CheckHiddenItemGuide(RoomStage room, Camera3D camera)
+    {
+        StudyLevel study = StudyLevel.ForNumber(1);
+        var steps = study.OpeningGuide(1, false, []);
+        if (steps.Count != 2 || study.IsTutorial || study.OpeningGuide(1, true, []).Count != 0 ||
+            study.OpeningGuide(3, false, []).Count != 0 || study.OpeningGuide(1, false, ["pen_5"]).Count != 0 ||
+            !study.OpeningGuide(1, false, [steps[0].ItemId]).SequenceEqual(steps.Skip(1)))
+            throw new Exception("Incorrect first-level guide eligibility");
+        room.PrepareLevel(study.ScenePath);
+        room.ShowItems(study.Orders);
+        var target = room.FindItem(steps[1].ItemId)!;
+        if (!target.IsConcealed || room.FindItem(steps[0].ItemId)?.BehindStack != target)
+            throw new Exception("First guide pickup must reveal the hidden target");
+        FindRoute(study, Items(room), study.MinimumTrayPeak, steps);
+        foreach (var step in steps)
         {
-            var item = room.FindItem(step.ItemId)!;
-            var marker = item.GetNodeOrNull<Marker3D>("TutorialFocus");
-            Vector2 point = camera.UnprojectPosition(marker?.GlobalPosition ?? item.FocusPosition);
-            if (!camera.GetViewport().GetVisibleRect().HasPoint(point) || room.PickItem(camera, point, true) != item)
-                throw new Exception($"Cannot tap guide {step.ItemId} at {point}");
+            CheckGuideTarget(room, camera, step);
+            room.RemoveItem(room.FindItem(step.ItemId)!, false);
         }
     }
 
@@ -125,8 +150,10 @@ public partial class LevelChecks : Node
     // Search smaller tray budgets first. For these levels there is exactly one order
     // per category. A picked set uniquely determines which orders have completed:
     // open two, replace every fully picked category, repeat until stable.
-    private static string[] FindRoute(StudyLevel level, RoomItem[] items, int expected)
+    private static string[] FindRoute(StudyLevel level, RoomItem[] items, int expected,
+        IReadOnlyList<StudyLevel.TutorialStep>? guide = null)
     {
+        guide ??= level.TutorialSteps;
         if (items.Length > 63 || level.Orders.Select(order => order.CategoryId).Distinct().Count() != level.Orders.Count)
             throw new NotSupportedException("This solver requires <=63 pickups and one order per category.");
         // Both visible members of a stack can independently reveal the target.
@@ -172,7 +199,7 @@ public partial class LevelChecks : Node
                 }
             }
             if (orders.IsComplete) return path.Count == items.Length && tray.Count == 0;
-            string? guided = path.Count < level.TutorialSteps.Count ? level.TutorialSteps[path.Count].ItemId : null;
+            string? guided = path.Count < guide.Count ? guide[path.Count].ItemId : null;
             // Prefer deliveries, then actual covers, then unrelated items. Explore both orders.
             for (int priority = 0; priority < 3; priority++)
             for (int i = 0; i < items.Length; i++)

@@ -86,11 +86,12 @@ public partial class OrderPanel : CanvasLayer
         _hintRoot.Visible = text is not null;
     }
 
-    public void FocusTutorial(Vector2 center, float radius)
+    public void FocusTutorial(Vector2 center, float radius, float horizontalScale = 1f)
     {
         _spotlightMaterial.SetShaderParameter("viewport_size", _spotlight.Size);
         _spotlightMaterial.SetShaderParameter("focus_point", center);
         _spotlightMaterial.SetShaderParameter("focus_radius", radius);
+        _spotlightMaterial.SetShaderParameter("horizontal_scale", horizontalScale);
         _spotlight.Show();
     }
 

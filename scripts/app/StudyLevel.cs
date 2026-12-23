@@ -7,6 +7,13 @@ internal sealed class StudyLevel
 {
     public sealed record TutorialStep(string ItemId, string Hint);
 
+    // This is an opening sequence in the first numbered round, not the tutorial level.
+    private static readonly TutorialStep[] HiddenItemGuide =
+    [
+        new("folder_1_top", "拿开上层的档案盒，看看后面藏着什么。"),
+        new("book_1", "点击刚露出来的课本。")
+    ];
+
     private const string Book = "book";
     private const string Notebook = "notebook";
     private const string Pen = "pen";
@@ -51,17 +58,26 @@ internal sealed class StudyLevel
         new StudyLevel(
             scenePath: "res://scenes/levels/study.tscn",
             minimumTrayPeak: 1, hiddenItemCount: 2,
-            orders: [(Book, 4), (Notebook, 4), (ArchiveBox, 4), (Mug, 4), (Pen, 4)],
-            uncoverHint: "拿开一个档案盒，看看后面。"),
+            orders: [(Book, 4), (Notebook, 4), (ArchiveBox, 4), (Mug, 4), (Pen, 4)]),
         new StudyLevel(
             scenePath: "res://scenes/levels/bedroom.tscn",
             minimumTrayPeak: 2, hiddenItemCount: 4,
             orders: [(Slippers, 4), (Socks, 4), (SleepMask, 4), (Pillow, 4), (Shirt, 4)],
-            theme: RoomTheme.Bedroom,
-            uncoverHint: "拿开一件上衣或枕头，看看后面。")
+            theme: RoomTheme.Bedroom)
     ];
 
     public bool IsTutorial => TutorialSteps.Count > 0;
+
+    public IReadOnlyList<TutorialStep> OpeningGuide(int number, bool hiddenItemCompleted, IReadOnlyList<string> pickups)
+    {
+        if (IsTutorial) return TutorialSteps;
+        if (number != 1 || Theme != RoomTheme.Study || hiddenItemCompleted) return [];
+        // Older saves may be mid-round with a different opening. Never force a
+        // missing target or an extra tray pickup into such a checkpoint.
+        if (pickups.Count == 0) return HiddenItemGuide;
+        if (pickups.Count == 1 && pickups[0] == HiddenItemGuide[0].ItemId) return [HiddenItemGuide[1]];
+        return [];
+    }
 
     public static StudyLevel ForNumber(int number) =>
         Sequence[number == 0 ? 0 : 1 + (number - 1) % (Sequence.Count - 1)];
@@ -76,7 +92,6 @@ internal sealed class StudyLevel
     public IReadOnlyList<OrderProgress> Orders { get; }
     public IReadOnlyList<TutorialStep> TutorialSteps { get; }
     public RoomTheme Theme { get; }
-    public string? UncoverHint { get; }
     public int MinimumTrayPeak { get; }
     public int HiddenItemCount { get; }
 
@@ -86,14 +101,12 @@ internal sealed class StudyLevel
         int hiddenItemCount,
         IReadOnlyList<(string Category, int Quantity)> orders,
         IReadOnlyList<TutorialStep>? tutorial = null,
-        RoomTheme theme = RoomTheme.Study,
-        string? uncoverHint = null)
+        RoomTheme theme = RoomTheme.Study)
     {
         ScenePath = scenePath;
         Theme = theme;
         MinimumTrayPeak = minimumTrayPeak;
         HiddenItemCount = hiddenItemCount;
-        UncoverHint = uncoverHint;
         Orders = orders.Select(order => new OrderProgress(order.Category, CategoryNames[order.Category], order.Quantity)).ToArray();
         TutorialSteps = tutorial ?? [];
     }

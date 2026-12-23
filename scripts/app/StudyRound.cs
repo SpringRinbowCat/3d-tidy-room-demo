@@ -56,6 +56,7 @@ public partial class StudyRound : Node
     private RoomItem? _guidedItem;
     private Marker3D? _tutorialFocus;
     private bool _playing;
+    private IReadOnlyList<StudyLevel.TutorialStep> _activeGuide = [];
     private int _activeFeedback;
     private int _trayFlights;
     private Action? _pendingResult;
@@ -207,6 +208,13 @@ public partial class StudyRound : Node
 
         Vector2 center = _camera.UnprojectPosition(target.FocusPosition);
         float radius = target.GetFocusRadius(_camera, center);
+        if (!CurrentLevel.IsTutorial)
+        {
+            // Frame the wide lid and then the narrow visible strip of the book.
+            Vector2 focus = _tutorialFocus == null ? center : _camera.UnprojectPosition(_tutorialFocus.GlobalPosition);
+            _orderPanel.FocusTutorial(focus, radius * 0.46f, horizontalScale: 2.1f);
+            return;
+        }
         if (_tutorialFocus is { } marker)
         {
             // A covered item's center may point at the pickup resting on top of it.
@@ -396,8 +404,9 @@ public partial class StudyRound : Node
         _trayPresentation.AddRange(_tray.GetSnapshot().OfType<TrayItem>());
         for (int slot = 0; slot < OrderQueue.SlotCount; slot++)
             DisplayOrder(slot, _orders.GetOrder(slot));
-        UpdateHud();
-        ShowTutorialStep();
+        _activeGuide = CurrentLevel.OpeningGuide(_levelIndex, _progress.HiddenItemGuideCompleted, _roundPickups);
+        if (_activeGuide.Count > 0) ShowTutorialStep();
+        RenderTray(animateMoves: false);
         _orderPanel.Show();
         _trayPanel.Show();
         _settings.ShowInLevel(CurrentLevel.IsTutorial);
@@ -434,6 +443,11 @@ public partial class StudyRound : Node
         if (_guidedItem == target)
         {
             _tutorialStepIndex++;
+            if (!CurrentLevel.IsTutorial && _tutorialStepIndex == _activeGuide.Count)
+            {
+                // Persist together with this pick, even if the player exits before winning.
+                _progress.HiddenItemGuideCompleted = true;
+            }
             ShowTutorialStep();
         }
 
@@ -454,7 +468,7 @@ public partial class StudyRound : Node
             PresentDelivery(delivery);
         }
 
-        UpdateHud(animateTray: true);
+        RenderTray(animateMoves: true);
         ShowPendingResult();
     }
 
@@ -663,13 +677,13 @@ public partial class StudyRound : Node
 
     private void ShowTutorialStep()
     {
-        if (_tutorialStepIndex >= CurrentLevel.TutorialSteps.Count)
+        if (_tutorialStepIndex >= _activeGuide.Count)
         {
             ClearTutorial();
             return;
         }
 
-        StudyLevel.TutorialStep step = CurrentLevel.TutorialSteps[_tutorialStepIndex];
+        StudyLevel.TutorialStep step = _activeGuide[_tutorialStepIndex];
         _guidedItem = _room.FindItem(step.ItemId)
             ?? throw new InvalidOperationException($"Missing tutorial target '{step.ItemId}' in '{CurrentLevel.ScenePath}'.");
         _tutorialFocus = _guidedItem.GetNodeOrNull<Marker3D>("TutorialFocus");
@@ -732,16 +746,6 @@ public partial class StudyRound : Node
         _cameraControls.FrameCleanRoom(reveal);
         reveal.TweenInterval(0.85);
         reveal.TweenCallback(Callable.From(() => _settings.ShowRoundResult(true, title, button, action, returnHome)));
-    }
-
-    private void UpdateHud(bool animateTray = false)
-    {
-        if (!CurrentLevel.IsTutorial && _pendingResult is null)
-        {
-            _orderPanel.SetTutorialHint(_room.NeedsUncovering(_orders) ? CurrentLevel.UncoverHint : null);
-        }
-
-        RenderTray(animateTray);
     }
 
     private void RenderTray(bool animateMoves)

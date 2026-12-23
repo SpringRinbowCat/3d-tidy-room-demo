@@ -17,6 +17,7 @@ internal sealed class StudyProgress
     public bool TutorialCompleted { get; set; }
     public int LevelIndex { get; set; } = 1;
     public int HighestClearedLevel { get; set; }
+    public bool HiddenItemGuideCompleted { get; set; }
     public long Coins { get; set; }
     public RoundCheckpoint? Checkpoint { get; set; }
 
@@ -43,6 +44,8 @@ internal sealed class StudyProgress
             progress.LevelIndex - 1).AsInt32());
         progress.Coins = Math.Max(0L, config.GetValue(PlayerSection, "coins", 0L).AsInt64());
 
+        progress.HiddenItemGuideCompleted = config.GetValue(TutorialSection, "hidden_item_completed",
+            progress.HighestClearedLevel > 0 || progress.LevelIndex > 1).AsBool();
         int roundLevel = config.GetValue(RoundSection, "level_index", 0).AsInt32();
         int version = config.GetValue(RoundSection, "version", 0).AsInt32();
         int theme = version == 1 ? (int)RoomTheme.Study : config.GetValue(RoundSection, "theme", -1).AsInt32();
@@ -94,6 +97,7 @@ internal sealed class StudyProgress
     {
         using var config = new ConfigFile();
         config.SetValue(TutorialSection, "completed", TutorialCompleted);
+        config.SetValue(TutorialSection, "hidden_item_completed", HiddenItemGuideCompleted);
         config.SetValue(PlayerSection, "level_index", LevelIndex);
         config.SetValue(PlayerSection, "highest_cleared_level", HighestClearedLevel);
         config.SetValue(PlayerSection, "coins", Coins);
