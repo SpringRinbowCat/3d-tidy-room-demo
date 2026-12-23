@@ -1,0 +1,61 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/RoomItem.cs" id="item"]
+[ext_resource type="Material" path="res://assets/art/items/table-contact.tres" id="contact"]
+
+[sub_resource type="StandardMaterial3D" id="berry"]
+albedo_color = Color(0.65,0.20,0.35,1)
+
+[sub_resource type="StandardMaterial3D" id="rose"]
+albedo_color = Color(0.96,0.46,0.52,1)
+
+[sub_resource type="StandardMaterial3D" id="silk"]
+albedo_color = Color(1,0.83,0.45,1)
+roughness = 0.3
+
+[sub_resource type="BoxMesh" id="base"]
+size = Vector3(0.156,0.115,0.372)
+material = SubResource("berry")
+
+[sub_resource type="BoxMesh" id="cap"]
+size = Vector3(0.16,0.045,0.38)
+material = SubResource("rose")
+
+[sub_resource type="BoxMesh" id="silkband"]
+size = Vector3(0.162,0.162,0.043)
+material = SubResource("silk")
+
+[sub_resource type="BoxShape3D" id="hull"]
+size = Vector3(0.16,0.16,0.38)
+
+[sub_resource type="PlaneMesh" id="shadow"]
+size = Vector2(0.24,0.49)
+
+[node name="RibbonBox" type="StaticBody3D" groups=["small_pickup"]]
+collision_layer = 2
+script = ExtResource("item")
+CategoryId = "ribbon"
+
+[node name="ItemModel" type="Node3D" parent="."]
+
+[node name="Box" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0,0.0575,0)
+mesh = SubResource("base")
+
+[node name="Lid" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0,0.1375,0)
+mesh = SubResource("cap")
+
+[node name="Band" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0,0.081,0.127)
+mesh = SubResource("silkband")
+
+[node name="Collision" type="CollisionShape3D" parent="."]
+position = Vector3(0,0.08,0)
+shape = SubResource("hull")
+
+[node name="TableContact" type="MeshInstance3D" parent="."]
+position = Vector3(0,0.003,0)
+cast_shadow = 0
+mesh = SubResource("shadow")
+material_override = ExtResource("contact")

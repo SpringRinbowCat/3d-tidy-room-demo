@@ -1,0 +1,46 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/art/items/folder.tscn" id="folder"]
+[ext_resource type="PackedScene" path="res://assets/art/items/pen.tscn" id="pen"]
+[ext_resource type="PackedScene" path="res://assets/art/items/mug.tscn" id="mug"]
+[ext_resource type="PackedScene" path="res://assets/art/bedroom/items/phone.tscn" id="phone"]
+[ext_resource type="PackedScene" path="res://assets/art/bedroom/items/clock.tscn" id="clock"]
+
+[node name="Deadline" type="Node3D"]
+
+[node name="Folder" parent="." instance=ExtResource("folder")]
+position = Vector3(-0.56,0,0.23)
+rotation = Vector3(0,-0.16,0)
+ItemId = "folder"
+ArrivalDelay = 0.22
+
+[node name="Pen" parent="." instance=ExtResource("pen")]
+position = Vector3(-0.096,0,0.28)
+rotation = Vector3(0,0.21,0)
+ItemId = "pen"
+ArrivalDelay = 0.34
+
+[node name="Spare" parent="." instance=ExtResource("pen")]
+position = Vector3(-0.11,0,-0.47)
+rotation = Vector3(0,1.89,0)
+ItemId = "spare"
+ArrivalDelay = 0.15
+
+[node name="Tea" parent="." instance=ExtResource("mug")]
+position = Vector3(0.36,0,-0.26)
+rotation = Vector3(0,1.26,0)
+ItemId = "tea"
+ArrivalDelay = 0.11
+
+[node name="Alarm" parent="." groups=["small_pickup"] instance=ExtResource("clock")]
+position = Vector3(-0.67,0,-0.32)
+rotation = Vector3(0,0.42,0)
+scale = Vector3(0.81,0.81,0.81)
+ItemId = "alarm"
+ArrivalDelay = 0.12
+
+[node name="Phone" parent="." groups=["small_pickup"] instance=ExtResource("phone")]
+position = Vector3(0.57,0,0.31)
+rotation = Vector3(0,1.2,0)
+ItemId = "phone"
+ArrivalDelay = 0.41

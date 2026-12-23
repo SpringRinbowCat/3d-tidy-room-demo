@@ -1,0 +1,38 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/art/items/pencil-case.tscn" id="case"]
+[ext_resource type="PackedScene" path="res://assets/art/items/ribbon-box.tscn" id="box"]
+[ext_resource type="PackedScene" path="res://assets/art/items/paint-set.tscn" id="paint"]
+
+[node name="Watercolours" type="Node3D"]
+
+[node name="Case" parent="." instance=ExtResource("case")]
+position = Vector3(-0.23,0,0.172)
+ItemId = "case"
+ArrivalDelay = 0.23
+
+[node name="Gift" parent="." instance=ExtResource("box")]
+position = Vector3(0.23,0,0.155)
+ItemId = "gift"
+ArrivalDelay = 0.23
+
+[node name="Flat" type="Marker3D" parent="."]
+
+[node name="OnCase" type="Marker3D" parent="."]
+position = Vector3(0,0.07239,0)
+rotation = Vector3(0,0,-0.1821)
+
+[node name="OnGift" type="Marker3D" parent="."]
+position = Vector3(0,0.11495,0)
+rotation = Vector3(0,0,0.2917)
+
+[node name="Paint" parent="." node_paths=PackedStringArray("Support","SecondarySupport","RestPose","PrimaryOnlyPose","SecondaryOnlyPose") instance=ExtResource("paint")]
+position = Vector3(0,0.140435,0)
+rotation = Vector3(0,0,0.129702)
+ItemId = "paint"
+ArrivalDelay = 0.23
+Support = NodePath("../Case")
+SecondarySupport = NodePath("../Gift")
+RestPose = NodePath("../Flat")
+PrimaryOnlyPose = NodePath("../OnCase")
+SecondaryOnlyPose = NodePath("../OnGift")

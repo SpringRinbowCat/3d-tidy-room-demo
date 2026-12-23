@@ -1,0 +1,28 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/art/items/notebook.tscn" id="pad"]
+[ext_resource type="PackedScene" path="res://assets/art/items/archive-box.tscn" id="box"]
+
+[node name="Writing" type="Node3D"]
+
+[node name="Hidden" parent="." instance=ExtResource("pad")]
+position = Vector3(-0.259,0,-0.540)
+rotation = Vector3(0,2.02,0)
+scale = Vector3(0.74,0.74,0.74)
+ItemId = "pad"
+ArrivalDelay = 0.31
+
+[node name="Base" parent="." instance=ExtResource("box")]
+rotation = Vector3(0,0.61,0)
+scale = Vector3(1.36,1.36,1.36)
+ItemId = "lower"
+ArrivalDelay = 0.31
+
+[node name="Top" parent="." node_paths=PackedStringArray("Support","BehindStack") instance=ExtResource("box")]
+position = Vector3(-0.045,0.19938,-0.021)
+rotation = Vector3(0,0.45,0)
+scale = Vector3(1.32,1.32,1.32)
+BehindStack = NodePath("../Hidden")
+Support = NodePath("../Base")
+ItemId = "upper"
+ArrivalDelay = 0.31

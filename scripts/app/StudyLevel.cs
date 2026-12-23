@@ -28,6 +28,11 @@ internal sealed class StudyLevel
 
     private static readonly Dictionary<string, string> CategoryNames = new(StringComparer.Ordinal)
     {
+        ["case"] = "铅笔盒",
+        ["ribbon"] = "礼盒",
+        ["paint"] = "水彩盘",
+        ["phone"] = "手机",
+        ["clock"] = "闹钟",
         [Book] = "课本",
         [Notebook] = "笔记本",
         [Pen] = "钢笔",
@@ -63,7 +68,14 @@ internal sealed class StudyLevel
             scenePath: "res://scenes/levels/bedroom.tscn",
             minimumTrayPeak: 2, hiddenItemCount: 4,
             orders: [(Slippers, 4), (Socks, 4), (SleepMask, 4), (Pillow, 4), (Shirt, 4)],
-            theme: RoomTheme.Bedroom)
+            theme: RoomTheme.Bedroom),
+        new StudyLevel(
+            scenePath: "res://scenes/levels/study-atelier.tscn",
+            minimumTrayPeak: 2, hiddenItemCount: 4,
+            orders: [(Book, 4), (Notebook, 4), (ArchiveBox, 4), ("paint", 4), (Mug, 4),
+                ("case", 4), (Pen, 4), ("phone", 4), ("ribbon", 4), (Folder, 4),
+                ("clock", 4), (ArchiveBox, 4), (Pen, 4), ("paint", 4), ("phone", 4),
+                (Mug, 4), ("case", 4), (Folder, 4), ("ribbon", 4), ("clock", 4)])
     ];
 
     public bool IsTutorial => TutorialSteps.Count > 0;
@@ -82,11 +94,9 @@ internal sealed class StudyLevel
     public static StudyLevel ForNumber(int number) =>
         Sequence[number == 0 ? 0 : 1 + (number - 1) % (Sequence.Count - 1)];
 
-    public static StudyLevel ForCheckpoint(int number, RoomTheme theme)
-    {
-        StudyLevel scheduled = ForNumber(number);
-        return scheduled.Theme == theme ? scheduled : Sequence.First(level => !level.IsTutorial && level.Theme == theme);
-    }
+    public static StudyLevel ForCheckpoint(RoundCheckpoint round) =>
+        Sequence.First(level => !level.IsTutorial && level.Theme == round.Theme &&
+            (round.ScenePath == null || level.ScenePath == round.ScenePath));
 
     public string ScenePath { get; }
     public IReadOnlyList<OrderProgress> Orders { get; }

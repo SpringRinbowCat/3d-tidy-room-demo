@@ -1,0 +1,69 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/RoomItem.cs" id="item"]
+[ext_resource type="Material" path="res://assets/art/items/table-contact.tres" id="contact"]
+
+[sub_resource type="StandardMaterial3D" id="mint"]
+albedo_color = Color(0.19,0.65,0.64,1)
+roughness = 0.45
+
+[sub_resource type="StandardMaterial3D" id="deep"]
+albedo_color = Color(0.08,0.34,0.38,1)
+
+[sub_resource type="StandardMaterial3D" id="label"]
+albedo_color = Color(1,0.9,0.61,1)
+
+[sub_resource type="BoxMesh" id="base"]
+size = Vector3(0.16,0.07,0.46)
+material = SubResource("deep")
+
+[sub_resource type="BoxMesh" id="cap"]
+size = Vector3(0.16,0.03,0.46)
+material = SubResource("mint")
+
+[sub_resource type="BoxMesh" id="tag"]
+size = Vector3(0.095,0.002,0.06)
+material = SubResource("label")
+
+[sub_resource type="BoxMesh" id="clasp"]
+size = Vector3(0.05,0.024,0.01)
+material = SubResource("label")
+
+[sub_resource type="BoxShape3D" id="hull"]
+size = Vector3(0.16,0.10,0.46)
+
+[sub_resource type="PlaneMesh" id="shadow"]
+size = Vector2(0.22,0.53)
+
+[node name="PencilCase" type="StaticBody3D" groups=["small_pickup"]]
+collision_layer = 2
+script = ExtResource("item")
+CategoryId = "case"
+
+[node name="ItemModel" type="Node3D" parent="."]
+
+[node name="Tin" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0,0.035,0)
+mesh = SubResource("base")
+
+[node name="Lid" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0,0.085,0)
+mesh = SubResource("cap")
+
+[node name="Nameplate" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0,0.101,0.15)
+mesh = SubResource("tag")
+
+[node name="Clasp" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0,0.07,0.233)
+mesh = SubResource("clasp")
+
+[node name="Collision" type="CollisionShape3D" parent="."]
+position = Vector3(0,0.05,0)
+shape = SubResource("hull")
+
+[node name="TableContact" type="MeshInstance3D" parent="."]
+position = Vector3(0,0.003,0)
+cast_shadow = 0
+mesh = SubResource("shadow")
+material_override = ExtResource("contact")

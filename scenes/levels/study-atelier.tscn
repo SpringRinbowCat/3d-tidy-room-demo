@@ -1,0 +1,131 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/rooms/study.tscn" id="room"]
+[ext_resource type="PackedScene" path="res://scenes/levels/details/archive-reading.tscn" id="read"]
+[ext_resource type="PackedScene" path="res://scenes/levels/details/archive-writing.tscn" id="write"]
+[ext_resource type="PackedScene" path="res://scenes/levels/details/paint-bridge.tscn" id="bridge"]
+[ext_resource type="PackedScene" path="res://scenes/levels/details/deadline.tscn" id="work"]
+[ext_resource type="PackedScene" path="res://scenes/levels/details/painting.tscn" id="art"]
+[ext_resource type="PackedScene" path="res://scenes/levels/details/tea-break.tscn" id="tea"]
+[ext_resource type="PackedScene" path="res://assets/art/items/book.tscn" id="book"]
+[ext_resource type="PackedScene" path="res://assets/art/items/notebook.tscn" id="pad"]
+
+[node name="Atelier" type="Node3D"]
+
+[node name="Interior" parent="." instance=ExtResource("room")]
+
+[node name="RoomItems" type="Node3D" parent="."]
+
+[node name="Papers" parent="RoomItems" instance=ExtResource("read")]
+position = Vector3(-2.55,1.76,-1.17)
+
+[node name="Drafts" parent="RoomItems" instance=ExtResource("write")]
+position = Vector3(3.17,1.42,-2.87)
+scale = Vector3(0.92,0.92,0.92)
+
+[node name="Desk" parent="RoomItems" instance=ExtResource("work")]
+position = Vector3(-1.03,1.76,-2.15)
+scale = Vector3(0.91,0.91,0.91)
+
+[node name="Window" parent="RoomItems" instance=ExtResource("bridge")]
+position = Vector3(-4.98,-0.039,1.48)
+rotation = Vector3(0,0.34,0)
+scale = Vector3(1.18,1.18,1.18)
+
+[node name="Sketch" parent="RoomItems" instance=ExtResource("art")]
+position = Vector3(-1.09,1.76,-1.05)
+rotation = Vector3(0,-0.15,0)
+scale = Vector3(0.82,0.82,0.82)
+
+[node name="Morning" parent="RoomItems" instance=ExtResource("tea")]
+position = Vector3(1.08,1.76,-2.19)
+rotation = Vector3(0,-0.36,0)
+
+[node name="Brushes" parent="RoomItems" instance=ExtResource("bridge")]
+position = Vector3(0.47,1.76,-1.14)
+rotation = Vector3(0,-0.19,0)
+scale = Vector3(1.27,1.27,1.27)
+
+[node name="Spine" parent="RoomItems" instance=ExtResource("book")]
+position = Vector3(1.42,1.76,-1.09)
+rotation = Vector3(0,0.34,0)
+ItemId = "desk_book"
+ArrivalDelay = 0.14
+
+[node name="Sideboard" parent="RoomItems" instance=ExtResource("work")]
+position = Vector3(4.52,1.42,-3.31)
+rotation = Vector3(0,-0.13,0)
+scale = Vector3(0.86,0.86,0.86)
+
+[node name="Planner" parent="RoomItems" instance=ExtResource("pad")]
+position = Vector3(-2.72,1.76,-2.44)
+rotation = Vector3(0,1.48,0)
+ItemId = "desk_pad"
+ArrivalDelay = 0.25
+
+[node name="Carpet" parent="RoomItems" instance=ExtResource("write")]
+position = Vector3(-3.18,0.0865,1.47)
+
+[node name="Reading" parent="RoomItems" instance=ExtResource("read")]
+position = Vector3(2.68,0.0865,1.66)
+
+[node name="WindowSide" parent="RoomItems" instance=ExtResource("art")]
+position = Vector3(-3.53,0.0865,-0.41)
+rotation = Vector3(0,0.38,0)
+scale = Vector3(0.84,0.84,0.84)
+
+[node name="Scattered" parent="RoomItems" instance=ExtResource("work")]
+position = Vector3(-1.88,0.0865,0.53)
+rotation = Vector3(0,-0.43,0)
+scale = Vector3(0.84,0.84,0.84)
+
+[node name="Lost" parent="RoomItems" instance=ExtResource("bridge")]
+position = Vector3(-2.02,0.0865,1.85)
+rotation = Vector3(0,0.66,0)
+scale = Vector3(1.34,1.34,1.34)
+
+[node name="Evening" parent="RoomItems" instance=ExtResource("tea")]
+position = Vector3(-3.38,0.0865,2.39)
+rotation = Vector3(0,0.14,0)
+scale = Vector3(0.85,0.85,0.85)
+
+[node name="RugEdge" parent="RoomItems" instance=ExtResource("work")]
+position = Vector3(0.45,0.0865,2.24)
+rotation = Vector3(0,0.18,0)
+scale = Vector3(0.83,0.83,0.83)
+
+[node name="Corner" parent="RoomItems" instance=ExtResource("tea")]
+position = Vector3(3.63,0.0865,-1.43)
+rotation = Vector3(0,-0.12,0)
+
+[node name="Notes" parent="RoomItems" instance=ExtResource("pad")]
+position = Vector3(-0.99,0.0865,2.48)
+rotation = Vector3(0,-0.24,0)
+ItemId = "rug_pad"
+ArrivalDelay = 0.45
+
+[node name="Painting" parent="RoomItems" instance=ExtResource("art")]
+position = Vector3(3.55,0.0865,0.18)
+rotation = Vector3(0,0.77,0)
+scale = Vector3(0.83,0.83,0.83)
+
+[node name="CarpetStudy" parent="RoomItems" instance=ExtResource("art")]
+position = Vector3(1.65,0.0865,0.27)
+rotation = Vector3(0,-0.94,0)
+scale = Vector3(0.91,0.91,0.91)
+
+[node name="Gift" parent="RoomItems" instance=ExtResource("bridge")]
+position = Vector3(5.10,-0.039,0.78)
+rotation = Vector3(0,-0.32,0)
+scale = Vector3(1.23,1.23,1.23)
+
+[node name="Late" parent="RoomItems" instance=ExtResource("tea")]
+position = Vector3(1.92,0.0865,2.4)
+rotation = Vector3(0,-0.22,0)
+scale = Vector3(0.73,0.73,0.73)
+
+[node name="LowBook" parent="RoomItems" instance=ExtResource("book")]
+position = Vector3(3.07,0.0865,2.51)
+rotation = Vector3(0,1.14,0)
+ItemId = "rug_book"
+ArrivalDelay = 0.43

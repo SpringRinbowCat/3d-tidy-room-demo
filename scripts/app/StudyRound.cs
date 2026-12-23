@@ -293,7 +293,7 @@ public partial class StudyRound : Node
 
     private void EnterFromHome(int index, RoundCheckpoint? checkpoint = null)
     {
-        ShowRoom(checkpoint is null ? StudyLevel.ForNumber(index) : StudyLevel.ForCheckpoint(index, checkpoint.Theme));
+        ShowRoom(checkpoint is null ? StudyLevel.ForNumber(index) : StudyLevel.ForCheckpoint(checkpoint));
         _home.Hide();
         _settings.Hide();
         _homePreview.ReturnToCenter();
@@ -329,7 +329,7 @@ public partial class StudyRound : Node
 
     private void StartChallenge(int index, RoundCheckpoint? checkpoint = null)
     {
-        StudyLevel level = checkpoint is null ? StudyLevel.ForNumber(index) : StudyLevel.ForCheckpoint(index, checkpoint.Theme);
+        StudyLevel level = checkpoint is null ? StudyLevel.ForNumber(index) : StudyLevel.ForCheckpoint(checkpoint);
         PrepareRound(index, level);
         if (checkpoint is not null)
         {
@@ -517,7 +517,7 @@ public partial class StudyRound : Node
     }
 
     private RoundCheckpoint Checkpoint(RoundUnlocks unlocks) =>
-        new(_levelIndex, _roundPickups.ToArray(), CurrentLevel.Theme, unlocks, _revivals.ToArray());
+        new(_levelIndex, _roundPickups.ToArray(), CurrentLevel.Theme, unlocks, _revivals.ToArray(), CurrentLevel.ScenePath);
 
     private bool CanRevive => !CurrentLevel.IsTutorial && _revivals.Count == 0;
 

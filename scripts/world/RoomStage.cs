@@ -57,7 +57,12 @@ public partial class RoomStage : Node3D
         _items = level.GetNode<Node3D>("RoomItems");
         _items.Hide();
         _items.ProcessMode = ProcessModeEnum.Disabled;
-        _layout = _items.GetChildren().OfType<RoomItem>().ToArray();
+        _layout = _items.FindChildren("*", "StaticBody3D", owned: false).OfType<RoomItem>().ToArray();
+        foreach (RoomItem item in _layout)
+        {
+            if (item.GetParent() != _items && !string.IsNullOrWhiteSpace(item.ItemId))
+                item.ItemId = $"{_items.GetPathTo(item.GetParent())}/{item.ItemId}";
+        }
         _pickups.Clear();
     }
 

@@ -1,0 +1,26 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/art/items/folder.tscn" id="folder"]
+[ext_resource type="PackedScene" path="res://assets/art/items/mug.tscn" id="mug"]
+[ext_resource type="PackedScene" path="res://assets/art/bedroom/items/clock.tscn" id="clock"]
+
+[node name="Break" type="Node3D"]
+
+[node name="Folder" parent="." instance=ExtResource("folder")]
+position = Vector3(0.09,0,0.27)
+rotation = Vector3(0,0.13,0)
+ItemId = "folder"
+ArrivalDelay = 0.36
+
+[node name="Tea" parent="." instance=ExtResource("mug")]
+position = Vector3(-0.42,0,-0.02)
+rotation = Vector3(0,2.89,0)
+ItemId = "tea"
+ArrivalDelay = 0.29
+
+[node name="Alarm" parent="." groups=["small_pickup"] instance=ExtResource("clock")]
+position = Vector3(0.24,0,-0.23)
+rotation = Vector3(0,0.64,0)
+scale = Vector3(0.85,0.85,0.85)
+ItemId = "alarm"
+ArrivalDelay = 0.19

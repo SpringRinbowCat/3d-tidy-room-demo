@@ -27,6 +27,11 @@ public sealed class ItemImageCatalog
     {
         var images = new Dictionary<string, Texture2D>(StringComparer.Ordinal)
         {
+            ["phone"] = ArtTexture.Load(ArtFolder + "phone.svg", TextureSize),
+            ["clock"] = ArtTexture.Load(ArtFolder + "clock.svg", TextureSize),
+            ["case"] = ArtTexture.Load(ArtFolder + "case.svg", TextureSize),
+            ["ribbon"] = ArtTexture.Load(ArtFolder + "ribbon.svg", TextureSize),
+            ["paint"] = ArtTexture.Load(ArtFolder + "paint.svg", TextureSize),
             ["book"] = ArtTexture.Load(ArtFolder + "textbook-teal-study.png", TextureSize),
             ["notebook"] = ArtTexture.Load(ArtFolder + "notebook-ochre-study.png", TextureSize),
             ["pen"] = ArtTexture.Load(ArtFolder + "fountain-pen-sage-study.png", TextureSize),

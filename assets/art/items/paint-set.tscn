@@ -1,0 +1,88 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/RoomItem.cs" id="item"]
+[ext_resource type="Material" path="res://assets/art/items/table-contact.tres" id="contact"]
+
+[sub_resource type="StandardMaterial3D" id="ivory"]
+albedo_color = Color(1,0.94,0.77,1)
+
+[sub_resource type="StandardMaterial3D" id="navy"]
+albedo_color = Color(0.16,0.23,0.4,1)
+
+[sub_resource type="StandardMaterial3D" id="red"]
+albedo_color = Color(0.87,0.26,0.19,1)
+
+[sub_resource type="StandardMaterial3D" id="yellow"]
+albedo_color = Color(0.99,0.65,0.1,1)
+
+[sub_resource type="StandardMaterial3D" id="green"]
+albedo_color = Color(0.31,0.65,0.29,1)
+
+[sub_resource type="StandardMaterial3D" id="blue"]
+albedo_color = Color(0.18,0.5,0.83,1)
+
+[sub_resource type="BoxMesh" id="pan"]
+size = Vector3(0.8,0.055,0.27)
+material = SubResource("navy")
+
+[sub_resource type="BoxMesh" id="tray"]
+size = Vector3(0.78,0.016,0.25)
+material = SubResource("ivory")
+
+[sub_resource type="CylinderMesh" id="paint"]
+top_radius = 0.078
+bottom_radius = 0.078
+height = 0.016
+radial_segments = 16
+rings = 1
+
+[sub_resource type="BoxShape3D" id="hull"]
+size = Vector3(0.8,0.087,0.27)
+
+[sub_resource type="PlaneMesh" id="shadow"]
+size = Vector2(0.89,0.35)
+
+[node name="PaintSet" type="StaticBody3D" groups=["small_pickup"]]
+collision_layer = 2
+script = ExtResource("item")
+CategoryId = "paint"
+
+[node name="ItemModel" type="Node3D" parent="."]
+
+[node name="Base" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0,0.0275,0)
+mesh = SubResource("pan")
+
+[node name="Tray" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0,0.063,0)
+mesh = SubResource("tray")
+
+[node name="Red" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(-0.28,0.079,0)
+mesh = SubResource("paint")
+material_override = SubResource("red")
+
+[node name="Yellow" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(-0.093,0.079,0)
+mesh = SubResource("paint")
+material_override = SubResource("yellow")
+
+[node name="Green" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0.093,0.079,0)
+mesh = SubResource("paint")
+material_override = SubResource("green")
+
+[node name="Blue" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0.28,0.079,0)
+mesh = SubResource("paint")
+material_override = SubResource("blue")
+
+[node name="Collision" type="CollisionShape3D" parent="."]
+position = Vector3(0,0.0435,0)
+shape = SubResource("hull")
+
+[node name="TableContact" type="MeshInstance3D" parent="."]
+position = Vector3(0,0.003,0)
+cast_shadow = 0
+mesh = SubResource("shadow")
+material_override = ExtResource("contact")

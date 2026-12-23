@@ -10,6 +10,8 @@ namespace TidyRoom.Tests;
 /// <summary>Run with Godot .NET --headless res://tests/LevelChecks.tscn. Never starts a player profile.</summary>
 public partial class LevelChecks : Node
 {
+    private static readonly HashSet<string> Issues = [];
+
     public override void _Ready()
     {
         try
@@ -41,6 +43,7 @@ public partial class LevelChecks : Node
                 string[] route = FindRoute(level, items, expected);
                 GD.Print($"{level.ScenePath} hidden={hidden} peak={expected}: {string.Join(" ", route)}");
                 Pixels.Clear();
+                if (items.Length > 20) CheckFootprints(items);
                 CheckProjection(room, camera);
                 CheckStackPicking(room, camera, items);
                 CheckBridges(room, camera, level);
@@ -63,6 +66,8 @@ public partial class LevelChecks : Node
             CheckBedroomHistory(room);
             CheckUnlocks();
             CheckRevival();
+            foreach (var issue in Issues) GD.Print("FAIL ", issue);
+            if (Issues.Count > 0) throw new InvalidOperationException($"{Issues.Count} layout violations");
             GD.Print("Level checks passed");
             GetTree().Quit();
         }
@@ -215,16 +220,16 @@ public partial class LevelChecks : Node
                 float front = upper.HitDistanceSquared(from, to);
                 if (front < back && !overlap)
                 {
-                    if (room.PickItem(camera, point, false) != upper) throw new InvalidOperationException($"Missed upper {upper.ItemId}");
+                    if (room.PickItem(camera, point, false) != upper) Issues.Add($"Missed upper {upper.ItemId}");
                     overlap = true;
                 }
                 if (float.IsPositiveInfinity(front) && !exposed)
                 {
-                    if (room.PickItem(camera, point, true) != lower) throw new InvalidOperationException($"Missed exposed {lower.ItemId}");
+                    if (room.PickItem(camera, point, true) != lower) Issues.Add($"Missed exposed {lower.ItemId}");
                     exposed = true;
                 }
             }
-            if (!exposed || !overlap) throw new InvalidOperationException($"Untested stack {upper.ItemId} on {lower.ItemId}: {exposed}/{overlap}");
+            if (!exposed || !overlap) Issues.Add($"Untested stack {upper.ItemId} on {lower.ItemId}: {exposed}/{overlap}");
         }
     }
 
@@ -341,12 +346,31 @@ public partial class LevelChecks : Node
         }
         Vector3[] a = Footprint(front);
         Vector3[] b = Footprint(target);
-        foreach (Vector3 axis in new[] { front.Basis.X, front.Basis.Z, target.Basis.X, target.Basis.Z })
+        foreach (Vector3 axis in new[] { front.GlobalBasis.X, front.GlobalBasis.Z, target.GlobalBasis.X, target.GlobalBasis.Z })
         {
             if (a.Max(v => v.Dot(axis)) < b.Min(v => v.Dot(axis)) ||
                 b.Max(v => v.Dot(axis)) < a.Min(v => v.Dot(axis))) return;
         }
         throw new InvalidOperationException($"No gap between {front.ItemId} and {target.ItemId}");
+    }
+
+    private static void CheckFootprints(RoomItem[] items)
+    {
+        var shapes = items.Select(i => (Item: i, Hull: i.HullVertices()
+            .Select(v => i.GetNode<CollisionShape3D>("Collision").GlobalTransform * v).ToArray())).ToArray();
+        for (int i = 0; i < shapes.Length; i++)
+        for (int j = i + 1; j < shapes.Length; j++)
+        {
+            var (a, one) = shapes[i];
+            var (b, two) = shapes[j];
+            if (a.Support == b || b.Support == a || a.SecondarySupport == b || b.SecondarySupport == a) continue;
+            if (one.Max(v => v.Y) <= two.Min(v => v.Y) + .004f ||
+                two.Max(v => v.Y) <= one.Min(v => v.Y) + .004f) continue;
+            if (new[] { a.GlobalBasis.X, a.GlobalBasis.Z, b.GlobalBasis.X, b.GlobalBasis.Z }.Any(axis =>
+                one.Max(v => axis.Dot(v)) <= two.Min(v => axis.Dot(v)) + .004f ||
+                two.Max(v => axis.Dot(v)) <= one.Min(v => axis.Dot(v)) + .004f)) continue;
+            Issues.Add($"overlap {a.ItemId} {b.ItemId}");
+        }
     }
 
     private static void CheckBridges(RoomStage room, Camera3D camera, StudyLevel level)
@@ -510,8 +534,7 @@ public partial class LevelChecks : Node
             int visible = counts.GetValueOrDefault(item);
             double minimum = item.IsInGroup("small_pickup") ? 0.50 : 0.30;
             if (areas[item] == 0 || (item.IsConcealed ? visible != 0 : visible < minimum * areas[item]))
-                throw new InvalidOperationException($"{item.ItemId} at {height}p: {visible}/{areas[item]} pixels, " +
-                    $"hidden={item.IsConcealed}, minimum={minimum:P0}");
+                Issues.Add($"{item.ItemId} {height}p {visible}/{areas[item]} hidden={item.IsConcealed}");
         }
 
         Vector3 Project(Vector3 point)
