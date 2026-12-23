@@ -45,6 +45,7 @@ public partial class PlayChecks : Node
 
             await InterruptBridge();
             await CheckRevive();
+            await CheckUndo();
             await CheckExpansion();
             await CheckStorage();
             _game.QueueFree();
@@ -189,6 +190,30 @@ public partial class PlayChecks : Node
         if (Button("PrimaryChoice").Text != "重新开始" || StudyProgress.Load()?.Checkpoint != null)
             throw new InvalidOperationException("Second revival was offered");
         GD.Print("One revival including resume passed");
+    }
+
+    private async Task CheckUndo()
+    {
+        new StudyProgress { LevelIndex = 3, TutorialCompleted = true, HiddenItemGuideCompleted = true,
+            Tools = new Stock(0, 1, 0) }.Save();
+        await Boot();
+        await Click("PlayLevel");
+        var bridge = Room.FindItem("Window/paint")!;
+        var original = bridge.Transform;
+        var support = bridge.SecondarySupport!;
+        Tap(Target(support));
+        await Delay(.48);
+        await Click("UseUndo");
+        await Click("PrimaryChoice");
+        if (!bridge.Transform.IsEqualApprox(original) || bridge.SecondarySupport != support ||
+            Room.FindItem(support.ItemId) == null || StudyProgress.Load()!.Tools.Undo != 0 ||
+            !Button("UseUndo").Disabled)
+            throw new InvalidOperationException("Undo lost a support or failed to consume inventory");
+
+        Tap(Target(bridge.Support!));
+        await Delay(.48);
+        if (!Button("UseUndo").Disabled) throw new InvalidOperationException("Undo accepted an order pickup");
+        GD.Print("Dual support undo and direct-order restriction passed");
     }
 
     private async Task CheckExpansion()

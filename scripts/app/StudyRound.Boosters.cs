@@ -1,3 +1,4 @@
+using DTidyRoom.Orders;
 using DTidyRoom.Tray;
 using Godot;
 
@@ -15,6 +16,8 @@ public partial class StudyRound
         if (!_playing || CurrentLevel.IsTutorial || _guidedItem != null || _expanding) return false;
         return kind switch
         {
+            Booster.Undo => _roundPickups.Count > 0 && !_revivals.Contains(_roundPickups.Count) &&
+                _tray.GetSnapshot().Any(i => i?.ItemId == _roundPickups[^1]),
             Booster.Space => _tray.TemporaryCount < TrayInventory.RevivalSlots,
             _ => false
         };
@@ -43,9 +46,42 @@ public partial class StudyRound
         {
             if (!CanUse(kind)) return;
             if (kind == Booster.Space) ExpandTray();
+            if (kind == Booster.Undo) UndoPickup();
             _settings.SetBalance(_progress.Coins);
             RefreshOffers();
         });
+    }
+
+    private void UndoPickup()
+    {
+        // Keep purchases made after the last pick. Replay the remaining history on the
+        // original poses so that even a tilted book or a hidden target is restored.
+        int end = _roundPickups.Count;
+        int Rebase(int index) => index == end ? end - 1 : index == ~end ? ~(end - 1) : index;
+        var unlocks = _unlocks.OrderAt == end ? _unlocks with { OrderAt = end - 1 } : _unlocks;
+        var previous = Checkpoint(unlocks) with
+        {
+            Pickups = _roundPickups.Take(end - 1).ToArray(),
+            Expansions = _expansions.Select(Rebase).ToArray()
+        };
+        bool empty = previous.Pickups.Length == 0 && unlocks == default && _expansions.Count == 0;
+        if (!_economy.Use(Booster.Undo, empty ? null : previous)) return;
+        string returned = _roundPickups[^1];
+        _unlocks = unlocks;
+        _expansions.Clear();
+        _expansions.AddRange(previous.Expansions!);
+        _roundPickups.Clear();
+        _room.ShowItems(CurrentLevel.Orders);
+        _tray = new TrayInventory(unlocks.Capacity);
+        _orders = new OrderBook(CurrentLevel.Orders);
+        if (!RestoreRound(previous.Pickups))
+            throw new InvalidOperationException("Could not restore the previous pickup");
+        if (_trayPanel.TemporaryCount != _tray.TemporaryCount)
+            _trayPanel.RestoreTemporary(_tray.TemporaryCount);
+        _feedback.RestoreTray();
+        _feedback.RenderTray(animateMoves: true);
+        _room.FindItem(returned)!.Highlight();
+        _audio.Play(StudySound.Stored);
     }
 
     private void ExpandTray()
