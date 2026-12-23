@@ -281,7 +281,20 @@ public partial class PlayChecks : Node
         if (!Room.FindItem(saved.Checkpoint!.Hint!)!.IsConcealed || saved.Tools.Lens != 0 ||
             !Button("UseLens").Disabled)
             throw new InvalidOperationException("Concealed hint lost on resume");
-        GD.Print("Visible and concealed lens targets passed");
+        NewProfile(5);
+        await Boot();
+        await Click("PlayLevel");
+        await UseTool(Booster.Lens);
+        string original = StudyProgress.Load()!.Checkpoint!.Hint!;
+        foreach (string id in new[] { "Post/block", "Sign/memo", "CabinetBack/note", "Notes/notes", "RugPost/note", "Loose/memo" })
+        {
+            Tap(Target(Room.FindItem(id)!));
+            await Delay(.42);
+        }
+        await Delay(1);
+        if (Room.FindItem(original) == null || StudyProgress.Load()!.Checkpoint!.Hint != null || Button("UseLens").Disabled)
+            throw new InvalidOperationException("Lens kept highlighting an item for a completed order");
+        GD.Print("Visible, concealed and superseded lens targets passed");
     }
 
     private async Task CheckUndo()

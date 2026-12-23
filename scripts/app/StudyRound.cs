@@ -504,7 +504,8 @@ public partial class StudyRound : Node
             return;
         }
 
-        if (_hint == target) SetHint(null);
+        if (_hint != null && (_hint == target || _orders.FindSlot(_hint.CategoryId) < 0))
+            SetHint(null);
         if (_guidedItem == target && InLesson && _tutorialStepIndex >= _activeGuide.Count)
         {
             AfterPracticePickup();
