@@ -736,6 +736,11 @@ public partial class StudyRound : Node
 
     private void UpdateHud(bool animateTray = false)
     {
+        if (!CurrentLevel.IsTutorial && _pendingResult is null)
+        {
+            _orderPanel.SetTutorialHint(_room.NeedsUncovering(_orders) ? CurrentLevel.UncoverHint : null);
+        }
+
         RenderTray(animateTray);
     }
 

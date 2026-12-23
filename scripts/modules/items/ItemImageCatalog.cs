@@ -20,7 +20,7 @@ public sealed class ItemImageCatalog
     }
 
     /// <summary>
-    /// Loads the study-room item icons used by the HUD.
+    /// Loads the room item icons used by the HUD.
     /// </summary>
     /// <returns>A catalog with one shared texture per item category.</returns>
     public static ItemImageCatalog CreateDefault()
@@ -32,11 +32,12 @@ public sealed class ItemImageCatalog
             ["pen"] = ArtTexture.Load(ArtFolder + "fountain-pen-sage-study.png", TextureSize),
             ["mug"] = ArtTexture.Load(ArtFolder + "mug-lilac-study.png", TextureSize),
             ["folder"] = ArtTexture.Load(ArtFolder + "folder-terracotta-study.png", TextureSize),
+            ["archive_box"] = ArtTexture.Load(ArtFolder + "archive-box.png", TextureSize),
             ["pillow"] = ArtTexture.Load(BedroomArt + "pillow.png", TextureSize),
             ["shirt"] = ArtTexture.Load(BedroomArt + "shirt.png", TextureSize),
             ["slippers"] = ArtTexture.Load(BedroomArt + "slippers.png", TextureSize),
-            ["clock"] = ArtTexture.Load(BedroomArt + "clock.png", TextureSize),
-            ["phone"] = ArtTexture.Load(BedroomArt + "phone.png", TextureSize)
+            ["sleep_mask"] = ArtTexture.Load(BedroomArt + "sleep-mask.png", TextureSize),
+            ["socks"] = ArtTexture.Load(BedroomArt + "rolled-socks.png", TextureSize)
         };
 
         return new ItemImageCatalog(images);

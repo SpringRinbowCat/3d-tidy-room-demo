@@ -12,7 +12,7 @@ internal sealed class StudyProgress
     private const string TutorialSection = "tutorial";
     private const string PlayerSection = "player";
     private const string RoundSection = "round";
-    private const int RoundVersion = 2;
+    private const int RoundVersion = 3;
 
     public bool TutorialCompleted { get; set; }
     public int LevelIndex { get; set; } = 1;
@@ -48,10 +48,14 @@ internal sealed class StudyProgress
         int theme = version == 1 ? (int)RoomTheme.Study : config.GetValue(RoundSection, "theme", -1).AsInt32();
         Variant pickups = config.GetValue(RoundSection, "pickups", Variant.From(Array.Empty<string>()));
         if (progress.TutorialCompleted && roundLevel >= 1 && roundLevel <= progress.LevelIndex &&
-            version is 1 or RoundVersion && Enum.IsDefined(typeof(RoomTheme), theme) &&
+            version is 1 or 2 or RoundVersion && Enum.IsDefined(typeof(RoomTheme), theme) &&
             pickups.VariantType == Variant.Type.PackedStringArray)
         {
             string[] history = pickups.AsStringArray();
+            if (version == 2 && theme == (int)RoomTheme.Bedroom)
+            {
+                MigrateBedroomPicks(history);
+            }
             if (history.Length > 0)
             {
                 progress.Checkpoint = new RoundCheckpoint(roundLevel, history, (RoomTheme)theme);
@@ -59,6 +63,31 @@ internal sealed class StudyProgress
         }
 
         return progress;
+    }
+
+    // Keep the order slot and delivery sequence of every accepted pick. Version 2
+    // requested pillows, slippers, phones, clocks and shirts (four of each).
+    internal static void MigrateBedroomPicks(string[] history)
+    {
+        for (int i = 0; i < history.Length; i++)
+        {
+            history[i] = history[i] switch
+            {
+                "pillow_2" => "slippers_3",
+                "pillow_8" => "slippers_7",
+                "pillow_12" => "slippers_11",
+                "pillow_14" => "slippers_15",
+                "slippers_3" => "notebook_6",
+                "slippers_7" => "notebook_2",
+                "slippers_11" => "notebook_10",
+                "slippers_15" => "notebook_13",
+                "clock_2_top" => "pillow_2",
+                "clock_6" => "pillow_8",
+                "clock_10" => "pillow_12",
+                "clock_13_top" => "pillow_14",
+                _ => history[i]
+            };
+        }
     }
 
     public void Save()

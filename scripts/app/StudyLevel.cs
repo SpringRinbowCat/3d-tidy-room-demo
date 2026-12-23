@@ -15,8 +15,9 @@ internal sealed class StudyLevel
     private const string Pillow = "pillow";
     private const string Shirt = "shirt";
     private const string Slippers = "slippers";
-    private const string Clock = "clock";
-    private const string Phone = "phone";
+    private const string SleepMask = "sleep_mask";
+    private const string Socks = "socks";
+    private const string ArchiveBox = "archive_box";
 
     private static readonly Dictionary<string, string> CategoryNames = new(StringComparer.Ordinal)
     {
@@ -28,14 +29,16 @@ internal sealed class StudyLevel
         [Pillow] = "枕头",
         [Shirt] = "上衣",
         [Slippers] = "拖鞋",
-        [Clock] = "闹钟",
-        [Phone] = "手机"
+        [SleepMask] = "睡眠眼罩",
+        [Socks] = "卷袜",
+        [ArchiveBox] = "档案盒"
     };
 
     public static IReadOnlyList<StudyLevel> Sequence { get; } =
     [
         new StudyLevel(
             scenePath: "res://scenes/levels/tutorial.tscn",
+            minimumTrayPeak: 1, hiddenItemCount: 0,
             orders: [(Book, 4), (Mug, 4), (Folder, 4)],
             tutorial:
             [
@@ -47,11 +50,15 @@ internal sealed class StudyLevel
             ]),
         new StudyLevel(
             scenePath: "res://scenes/levels/study.tscn",
-            orders: [(Book, 4), (Notebook, 4), (Folder, 4), (Mug, 4), (Pen, 4)]),
+            minimumTrayPeak: 1, hiddenItemCount: 2,
+            orders: [(Book, 4), (Notebook, 4), (ArchiveBox, 4), (Mug, 4), (Pen, 4)],
+            uncoverHint: "拿开一个档案盒，看看后面。"),
         new StudyLevel(
             scenePath: "res://scenes/levels/bedroom.tscn",
-            orders: [(Pillow, 4), (Slippers, 4), (Phone, 4), (Clock, 4), (Shirt, 4)],
-            theme: RoomTheme.Bedroom)
+            minimumTrayPeak: 2, hiddenItemCount: 4,
+            orders: [(Slippers, 4), (Socks, 4), (SleepMask, 4), (Pillow, 4), (Shirt, 4)],
+            theme: RoomTheme.Bedroom,
+            uncoverHint: "拿开一件上衣或枕头，看看后面。")
     ];
 
     public bool IsTutorial => TutorialSteps.Count > 0;
@@ -69,15 +76,24 @@ internal sealed class StudyLevel
     public IReadOnlyList<OrderProgress> Orders { get; }
     public IReadOnlyList<TutorialStep> TutorialSteps { get; }
     public RoomTheme Theme { get; }
+    public string? UncoverHint { get; }
+    public int MinimumTrayPeak { get; }
+    public int HiddenItemCount { get; }
 
     private StudyLevel(
         string scenePath,
+        int minimumTrayPeak,
+        int hiddenItemCount,
         IReadOnlyList<(string Category, int Quantity)> orders,
         IReadOnlyList<TutorialStep>? tutorial = null,
-        RoomTheme theme = RoomTheme.Study)
+        RoomTheme theme = RoomTheme.Study,
+        string? uncoverHint = null)
     {
         ScenePath = scenePath;
         Theme = theme;
+        MinimumTrayPeak = minimumTrayPeak;
+        HiddenItemCount = hiddenItemCount;
+        UncoverHint = uncoverHint;
         Orders = orders.Select(order => new OrderProgress(order.Category, CategoryNames[order.Category], order.Quantity)).ToArray();
         TutorialSteps = tutorial ?? [];
     }

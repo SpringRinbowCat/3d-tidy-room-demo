@@ -94,6 +94,18 @@ public partial class RoomStage : Node3D
 
     internal RoomItem? FindItem(string itemId) => _pickups.GetValueOrDefault(itemId);
 
+    internal bool NeedsUncovering(OrderQueue orders)
+    {
+        bool covered = false;
+        foreach (RoomItem item in _pickups.Values)
+        {
+            if (orders.FindSlot(item.CategoryId) < 0) continue;
+            if (!item.IsConcealed) return false;
+            covered = true;
+        }
+        return covered;
+    }
+
     internal RoomItem? PickItem(Camera3D camera, Vector2 point, bool isTouch)
     {
         float step = isTouch ? 1.5f : 1f;
