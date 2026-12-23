@@ -144,11 +144,20 @@ public partial class PlayChecks : Node
         await Click("PrimaryChoice");
         if (StudyProgress.Load()?.Checkpoint?.Revivals.Length != 1)
             throw new InvalidOperationException("Lost revival");
-        foreach (string id in new[] { "mug_4_top", "mug_11_top", "mug_13" })
-        {
-            Tap(Target(Room.FindItem(id)!));
-            await Delay(.21);
-        }
+        Tap(Target(Room.FindItem("mug_4_top")!));
+        await Delay(.21);
+        var book = Room.FindItem("book_11")!;
+        var initial = book.Transform;
+        Tap(Target(Room.FindItem("mug_11_top")!));
+        await Delay(.09);
+        if (book.Transform.IsEqualApprox(initial) || book.Transform.IsEqualApprox(book.RestPose!.Transform) ||
+            !book.Scale.IsEqualApprox(initial.Basis.Scale) ||
+            (book.Transform * book.Hinge).DistanceTo(initial * book.Hinge) > .001f)
+            throw new InvalidOperationException("Book lost its size or hinge during the fall");
+        await Delay(.21);
+        if (!book.Transform.IsEqualApprox(book.RestPose.Transform))
+            throw new InvalidOperationException("Book did not settle");
+        Tap(Target(Room.FindItem("mug_13")!));
         await Delay(1.9);
         if (Button("PrimaryChoice").Text != "重新开始" || StudyProgress.Load()?.Checkpoint != null)
             throw new InvalidOperationException("Second revival was offered");

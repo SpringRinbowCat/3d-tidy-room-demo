@@ -258,13 +258,17 @@ public partial class RoomItem : StaticBody3D
 
         // Interpolate the contact point so a book rotates around its resting edge.
         // A second tap starts at the current pose but resolves the remaining supports immediately.
+        // Slerp requires a pure rotation. A scaled book must keep its size throughout the fall.
+        Quaternion startRotation = from.Basis.GetRotationQuaternion();
+        Quaternion endRotation = to.Basis.GetRotationQuaternion();
         Vector3 start = from * Hinge;
         Vector3 end = to * Hinge;
         float duration = Mathf.Clamp(Mathf.Sqrt(2f * Mathf.Abs(from.Origin.Y - _landingY) / 9.8f), 0.12f, 0.32f);
         _fall = CreateTween();
         _fall.TweenMethod(Callable.From<float>(t =>
         {
-            Basis basis = from.Basis.Slerp(to.Basis, t);
+            var rotation = new Basis(startRotation.Slerp(endRotation, t));
+            Basis basis = rotation * Basis.FromScale(from.Basis.Scale.Lerp(to.Basis.Scale, t));
             Transform = new Transform3D(basis, start.Lerp(end, t) - basis * Hinge);
         }), 0f, 1f, duration).SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.In);
         _fall.TweenCallback(Callable.From(() => Transform = to));
