@@ -1,12 +1,15 @@
 [gd_scene format=4]
 
-[ext_resource type="PackedScene" path="res://scenes/rooms/lighting.tscn" id="1_whf2s"]
-[ext_resource type="Shader" path="res://assets/art/study-room/study_surface.gdshader" id="2_10w8b"]
+[ext_resource type="PackedScene" path="res://scenes/rooms/bedroom-lighting.tscn" id="1_whf2s"]
+[ext_resource type="Shader" path="res://assets/art/bedroom/morning_surface.gdshader" id="2_10w8b"]
+[ext_resource type="Texture2D" path="res://assets/art/study-room/sunlit-garden.png" id="leaves"]
+[ext_resource type="Shader" path="res://assets/art/bedroom/contact.gdshader" id="contact"]
 [ext_resource type="PackedScene" path="res://scenes/rooms/window.tscn" id="3_khs6t"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_u2o5o"]
 render_priority = 0
 shader = ExtResource("2_10w8b")
+shader_parameter/foliage = ExtResource("leaves")
 shader_parameter/tint = Color(0.8039216, 0.61960787, 0.4392157, 1)
 shader_parameter/finish = 1
 
@@ -28,6 +31,7 @@ size = Vector3(12, 0.45, 9)
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_ohr7v"]
 render_priority = 0
 shader = ExtResource("2_10w8b")
+shader_parameter/foliage = ExtResource("leaves")
 shader_parameter/tint = Color(0.84705883, 0.68235296, 0.49803922, 1)
 shader_parameter/finish = 1
 
@@ -46,18 +50,21 @@ _surfaces = [{
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_ispgn"]
 render_priority = 0
 shader = ExtResource("2_10w8b")
+shader_parameter/foliage = ExtResource("leaves")
 shader_parameter/tint = Color(0.8980392, 0.73333335, 0.5568628, 1)
 shader_parameter/finish = 1
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_thvn2"]
 render_priority = 0
 shader = ExtResource("2_10w8b")
+shader_parameter/foliage = ExtResource("leaves")
 shader_parameter/tint = Color(0.83137256, 0.654902, 0.47843137, 1)
 shader_parameter/finish = 1
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_c3xs0"]
 render_priority = 0
 shader = ExtResource("2_10w8b")
+shader_parameter/foliage = ExtResource("leaves")
 shader_parameter/tint = Color(0.9529412, 0.8901961, 0.80784315, 1)
 shader_parameter/finish = 2
 
@@ -94,6 +101,7 @@ size = Vector3(0.24, 4.75, 9)
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_ykv2i"]
 render_priority = 0
 shader = ExtResource("2_10w8b")
+shader_parameter/foliage = ExtResource("leaves")
 shader_parameter/tint = Color(0.5294118, 0.6039216, 0.654902, 1)
 shader_parameter/finish = 2
 
@@ -160,6 +168,7 @@ size = Vector3(0.14, 0.1, 8.89)
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_ug7ds"]
 render_priority = 0
 shader = ExtResource("2_10w8b")
+shader_parameter/foliage = ExtResource("leaves")
 shader_parameter/tint = Color(0.8392157, 0.63529414, 0.5568628, 1)
 shader_parameter/finish = 2
 
@@ -181,6 +190,7 @@ size = Vector3(9.1, 0.11, 7.31)
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_3k0fl"]
 render_priority = 0
 shader = ExtResource("2_10w8b")
+shader_parameter/foliage = ExtResource("leaves")
 shader_parameter/tint = Color(0.8980392, 0.6901961, 0.6117647, 1)
 shader_parameter/finish = 2
 
@@ -214,6 +224,7 @@ size = Vector3(0.09, 0.09, 3.42)
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_ahye8"]
 render_priority = 0
 shader = ExtResource("2_10w8b")
+shader_parameter/foliage = ExtResource("leaves")
 shader_parameter/tint = Color(1, 0.9411765, 0.8509804, 1)
 shader_parameter/finish = 2
 
@@ -262,7 +273,8 @@ size = Vector3(7.45, 0.64, 4.29)
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_rpohc"]
 render_priority = 0
 shader = ExtResource("2_10w8b")
-shader_parameter/tint = Color(0.92156863, 0.87058824, 0.78431374, 1)
+shader_parameter/foliage = ExtResource("leaves")
+shader_parameter/tint = Color(0.845, 0.782, 0.706, 1)
 shader_parameter/finish = 2
 
 [sub_resource type="ArrayMesh" id="ArrayMesh_xlgi6"]
@@ -283,8 +295,9 @@ size = Vector3(7.26, 0.57, 4.29)
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_mgcre"]
 render_priority = 0
 shader = ExtResource("2_10w8b")
-shader_parameter/tint = Color(0.4392157, 0.5294118, 0.627451, 1)
-shader_parameter/finish = 2
+shader_parameter/foliage = ExtResource("leaves")
+shader_parameter/tint = Color(0.448, 0.573, 0.677, 1)
+shader_parameter/finish = 3
 
 [sub_resource type="ArrayMesh" id="ArrayMesh_ueccr"]
 _surfaces = [{
@@ -304,6 +317,7 @@ size = Vector3(7.28, 0.2, 4.2)
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_njies"]
 render_priority = 0
 shader = ExtResource("2_10w8b")
+shader_parameter/foliage = ExtResource("leaves")
 shader_parameter/tint = Color(0.40784314, 0.49411765, 0.5882353, 1)
 shader_parameter/finish = 2
 
@@ -340,6 +354,7 @@ size = Vector3(6.96, 0.006, 0.022)
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_yiopl"]
 render_priority = 0
 shader = ExtResource("2_10w8b")
+shader_parameter/foliage = ExtResource("leaves")
 shader_parameter/tint = Color(0.8784314, 0.7019608, 0.5372549, 1)
 shader_parameter/finish = 1
 
@@ -406,7 +421,8 @@ size = Vector3(1.6, 1.72, 2.65)
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_0tmd7"]
 render_priority = 0
 shader = ExtResource("2_10w8b")
-shader_parameter/tint = Color(0.8745098, 0.69411767, 0.5411765, 1)
+shader_parameter/foliage = ExtResource("leaves")
+shader_parameter/tint = Color(0.76, 0.567, 0.41, 1)
 shader_parameter/finish = 1
 
 [sub_resource type="ArrayMesh" id="ArrayMesh_3wl4k"]
@@ -427,6 +443,7 @@ size = Vector3(1.66, 0.16, 2.74)
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_xbmyy"]
 render_priority = 0
 shader = ExtResource("2_10w8b")
+shader_parameter/foliage = ExtResource("leaves")
 shader_parameter/tint = Color(0.84705883, 0.6745098, 0.5137255, 1)
 shader_parameter/finish = 1
 
@@ -448,6 +465,7 @@ size = Vector3(0.12, 0.43, 2.4)
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_1nuto"]
 render_priority = 0
 shader = ExtResource("2_10w8b")
+shader_parameter/foliage = ExtResource("leaves")
 shader_parameter/tint = Color(0.5803922, 0.4117647, 0.27058825, 1)
 shader_parameter/finish = 1
 
@@ -645,6 +663,42 @@ _surfaces = [{
 "vertex_data": PackedByteArray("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//////9/AID//////38AgAAA/991YrCTAADLzJNXrqEAAP+/VFWqqrXtI8kys8ysqepU1TqxiZ1l5mXmqqqqiv/f//+dWOuE/9///51Y64SZGWXm/0//j1UVVNXXUPGaSRIjyUhSkaT/3//PLbqKrmzbbNviuDiOVNWp6uxE64TMzP//oTx4jczM//+hPHiNqiqp6jc9eZOSJGzbj0KZmf8f/89SSgehVNVU1ZucEdL/z//f6CJzkSPJte1mJjKT/7///6oqVJX/v///qipUlds2te3/L/+X/y//39s2bZuqKlTV/z//n6oqVNX/P/+f/y//zxBCKKXbNiPJJEkjqf8//79VVamq/z//v1VVqaokSdq2kWQjqf9P/6+ccyilVFWpqv9//5//L//f2zZtm9s2bNszM0eh/z9U1eQ1a6jMTMvMXkPJq8xMy8xeQ8mrVFX/v1VVqaptW9q2ZmZlpv9f/6+ccweh2za17f8v/5f/P6nq9CabnsxMZeb/H/+n/1//32InOrH/X//fYic6sWVmy8z/P/+vqmr/v1VVqaq2bdq2kWSRpP+///+qKlSVMrP///IaUJ7/n///2AlOrP9///8AAP+//3///wAA/7//f//fYicSu/9/zMxeQ4ay/3//v1RVqqr/v///qipUlTKz///yGlCe/5///9gJTqz/f///AAD/v/9///8AAP+//3//32InErv/f8zMXkOGsv9//79UVaqqI8m17WYmMpP/v6nq2Al1ojKzZeZVFVTV/5//32InxM7/n//fYifEzpmZy8z/L//HVJX/v+Q1oLxIktq2JElIsv/P/9/oInORI8ls23EccNz/v1TVEzuc2DKzy8xeQzXUMrPLzF5DNdSqqv+/yELozZGk2rZwPR3F/5//rxBCzblU1VTVm5wR0v/P/88WXRbdI8kjyZlZmNn/v/+/VVVU1f+//79VVVTV2rbatv9P/8//r/+vJEkjyaqqqar/P/+/VFVVVZucEdL/T/9PFl0W3SRJJEmZWZjZ/z//P1VVVNX/P/8/VVVU1ds22zb/T//P/y//LyRJI8mqKqoq/z//v/9f/0/oInORbVskSXEccNxUVf8/Ezuc2MxMMzNeQzXUzEwzM15DNdT/P6oqyELozds2kiRwPR3F/y//HxBCzbm2bSRJZiYyk6pq/z/YCXWiZWYzM1UVVNX/X/8fYifEzv9f/x9iJ8TOzEyZGf8v/8f/P1UV5DWgvNs2SRIkSUiy/3//P6oqVJX/fzIz8hpQnv9//x/YCU6s/38AAAAA/7//fwAAAAD/v/+fAABiJxK7MrMAAF5DhrL/vwAAVFWqqv9//z+qKlSV/38yM/IaUJ7/f/8f2AlOrP9/AAAAAP+//38AAAAA/7//nwAAYicSuzKzAABeQ4ay/78AAFRVqqpIkiRJ/y//l1SV/z/0JpuemZkzM/8f/6f/n/8fYic6sf+f/x9iJzqxMrOZGf8//6//v1UVVVWpqiPJSRKRZJGk/5//T9s2bZuRpCRJMzNHoaqq/z/kNWuoMrMzM15DyasyszMzXkPJq/+/qipVVamqI8mSJGZmZab/z/8fnHMHoaqqVVX/P/+f/6//TxBCKKXatiRJJEkjqf+//z9VVamq/7//P1VVqaojyds2kWQjqf/P/y+ccyilVNWqKv9//5+qqlVV/z//n/+v/08QQiil2rYkSSRJI6n/v/8/VVWpqv+//z9VVamqI8nbNpFkI6n/z/8vnHMopVTVqir/f/+f/6//X1JKB6Hatm1bzExlpv+/VVVVVaqqzMzMTA1lyavMzMxMDWXJq1TV/z9CeWuobNvbNjyKZab/3/8vSJKRpNq2tm1IUpGk/7+qalVVqqrMzGZm/1//r//f/18mdjqx/9//XyZ2OrFl5sxM/4//r6nq/z/Sm4Sste3bNv+f/6f/v/9/VFWqqszM/3+TV4ay/9//f3ViErv///9//3//v////3//f/+/////n4mdErv//zKza6iGsv///7+qqqqq/7//f1RVqqrMzP9/k1eGsv/f/391YhK7////f/9//7////9//3//v////5+JnRK7//8ys2uohrL///+/qqqqqtq2SJJIUkiy/79UlddQoLzMzJiZ/1//x//f/58mdsTO/9//nyZ2xM5l5jKzVJWpyqnq/786sRK7te0jyTKzzKz/r/+fUkrNudq2kaTMTB3F/7+pqgpZ6M3MzDKzDWU11MzMMrMNZTXUVNX/vyZ2nNhs2yPJcZw4zv/f/88tuoquqqqpqv8//7//r/+vJEkjydq22rb/T//P/7//v1VVVNX/v/+/VVVU1SPJI8mZWZjZ/8//zxZdFt1U1VTVm5wR0qoqqir/P/+//y//LyRJI8nbNts2/0//z/8//z9VVVTV/z//P1VVVNUkSSRJmVmY2f9P/08WXRbdVFVVVZucEdL/H/8vUkrNuZIk2zbMTB3Fqir/PwpZ6M0yM8xMDWU11DIzzEwNZTXU/z9VVSZ2nNgkSW1bcZw4zv9P/18tuoquSRLbNkhSSLJVFf8/11CgvJkZzEz/X//H/x//XyZ2xM7/H/9fJnbEzjIzZmZUlanK/z+qajqxErskSbZtMrPMrAAA/79UVaqqAAAys5NXhrIAAP+fdWISuwAA/3//f/+/AAD/f/9//7//H/9/iZ0SuzIz/39rqIay/z//f6qqqqoAAP+/VFWqqgAAMrOTV4ayAAD/n3ViErsAAP9//3//vwAA/3//f/+//x//f4mdErsyM/9/a6iGsv8//3+qqqqqSRIjyUhSkaRVFf+/VVWqqpkZMrP/X/+v/x//nyZ2OrH/H/+fJnY6sTIzmJn/j/+v/z9UldKbhKwkSUiS/5//p/8f/89SSgehkiQjycxMZaaqKv+/VVWqqjIzMrMNZcmrMjMysw1lyav/P6mqQnlrqCRJkaQ8imWm/0//n0iSkaSqKlTV/z//n/8v/88QQiil2zYjySRJI6n/P/+/VVWpqv8//79VVamqJEnatpFkI6n/T/+vnHMopVRVqar/f/+f")
 }]
 
+[sub_resource type="ShaderMaterial" id="UnderBed"]
+shader = ExtResource("contact")
+shader_parameter/shade = Color(0.19, 0.1, 0.12, 0.42)
+shader_parameter/core = Vector2(0.71, 0.5)
+
+[sub_resource type="ShaderMaterial" id="UnderCabinet"]
+shader = ExtResource("contact")
+shader_parameter/shade = Color(0.19, 0.10, 0.06, 0.45)
+shader_parameter/core = Vector2(0.48, 0.68)
+
+[sub_resource type="ShaderMaterial" id="UnderFeet"]
+shader = ExtResource("contact")
+shader_parameter/shade = Color(0.22, 0.10, 0.06, 0.36)
+shader_parameter/core = Vector2(0.16, 0.41)
+
+[sub_resource type="ShaderMaterial" id="UnderStool"]
+shader = ExtResource("contact")
+shader_parameter/shade = Color(0.24, 0.1, 0.08, 0.28)
+shader_parameter/core = Vector2(0.46, 0.18)
+
+[sub_resource type="PlaneMesh" id="BedShade"]
+size = Vector2(8.55, 4.44)
+material = SubResource("UnderBed")
+
+[sub_resource type="PlaneMesh" id="DresserShade"]
+size = Vector2(2.62, 3.59)
+material = SubResource("UnderCabinet")
+
+[sub_resource type="PlaneMesh" id="FootShade"]
+size = Vector2(0.91, 1.11)
+material = SubResource("UnderFeet")
+
+[sub_resource type="PlaneMesh" id="StoolShade"]
+size = Vector2(2.83, 1.94)
+material = SubResource("UnderStool")
+
 [node name="Bedroom" type="Node3D" unique_id=147359510]
 
 [node name="Lighting" type="Node3D" parent="." unique_id=2123235821 instance=ExtResource("1_whf2s")]
@@ -838,6 +892,9 @@ mesh = SubResource("ArrayMesh_mbbgn")
 
 [node name="Window" type="Node3D" parent="." unique_id=2015670301 instance=ExtResource("3_khs6t")]
 
+[node name="WindowSunlight" parent="Window" index="5"]
+visible = false
+
 [node name="Curtains" type="Node3D" parent="." unique_id=1223791497]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.43, 4.38, -1.9)
 
@@ -912,6 +969,11 @@ mesh = SubResource("ArrayMesh_l2mfn")
 
 [node name="Bed" type="Node3D" parent="." unique_id=1369217032]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.13, 0, -1.87)
+
+[node name="Contact" type="MeshInstance3D" parent="Bed"]
+position = Vector3(0, 0.085, 0.61)
+cast_shadow = 0
+mesh = SubResource("BedShade")
 
 [node name="Headboard" type="MeshInstance3D" parent="Bed" unique_id=1613729008]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.54, -2.1)
@@ -1035,6 +1097,23 @@ mesh = SubResource("ArrayMesh_rprk7")
 position = Vector3(3.49, 0.082, 1.82)
 rotation = Vector3(0, -0.315, 0)
 
+[node name="Contact" type="MeshInstance3D" parent="Footstool"]
+position = Vector3(0, 0.003, 0)
+cast_shadow = 0
+mesh = SubResource("StoolShade")
+
+[node name="LeftContact" type="MeshInstance3D" parent="Footstool"]
+position = Vector3(-0.83, 0.005, 0)
+scale = Vector3(0.72, 1, 1.45)
+cast_shadow = 0
+mesh = SubResource("FootShade")
+
+[node name="RightContact" type="MeshInstance3D" parent="Footstool"]
+position = Vector3(0.83, 0.005, 0)
+scale = Vector3(0.72, 1, 1.45)
+cast_shadow = 0
+mesh = SubResource("FootShade")
+
 [node name="Cushion" type="MeshInstance3D" parent="Footstool"]
 position = Vector3(0, 0.862, 0)
 scale = Vector3(0.304, 1.53, 1.146)
@@ -1073,6 +1152,16 @@ shape = SubResource("BoxShape3D_eumy2")
 
 [node name="BedFeet" type="StaticBody3D" parent="Bed"]
 
+[node name="LeftContact" type="MeshInstance3D" parent="Bed/BedFeet"]
+position = Vector3(-3.31, 0.087, 1.58)
+cast_shadow = 0
+mesh = SubResource("FootShade")
+
+[node name="RightContact" type="MeshInstance3D" parent="Bed/BedFeet"]
+position = Vector3(3.31, 0.087, 1.58)
+cast_shadow = 0
+mesh = SubResource("FootShade")
+
 [node name="LeftCollision" type="CollisionShape3D" parent="Bed/BedFeet"]
 position = Vector3(-3.31, 0.241, 1.58)
 shape = SubResource("BoxShape3D_o5nrv")
@@ -1095,6 +1184,11 @@ material_override = SubResource("ShaderMaterial_1nuto")
 
 [node name="Dresser" type="Node3D" parent="." unique_id=1236650710]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.59, 0, -0.93)
+
+[node name="Contact" type="MeshInstance3D" parent="Dresser"]
+position = Vector3(0, -0.035, 0)
+cast_shadow = 0
+mesh = SubResource("DresserShade")
 
 [node name="Cabinet" type="MeshInstance3D" parent="Dresser" unique_id=247684265]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.84, 0)
@@ -1178,6 +1272,19 @@ shape = SubResource("BoxShape3D_7nnba")
 
 [node name="TableLamp" type="Node3D" parent="Dresser" unique_id=490005881]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.24, 1.82, -0.42)
+
+[node name="ReadingLight" type="OmniLight3D" parent="Dresser/TableLamp"]
+position = Vector3(0.065, 0.52, 0.05)
+light_color = Color(1, 0.738, 0.41, 1)
+light_energy = 0.245
+light_specular = 0.0
+shadow_enabled = true
+shadow_bias = 0.04
+shadow_normal_bias = 0.11
+shadow_opacity = 0.42
+shadow_blur = 1.5
+omni_range = 2.1
+omni_attenuation = 0.75
 
 [node name="Foot" type="MeshInstance3D" parent="Dresser/TableLamp" unique_id=1310874031]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.034999967, 0)
@@ -1298,3 +1405,5 @@ mesh = SubResource("ArrayMesh_ge3xn")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.14999998, -0.25, 0.08500004)
 material_override = SubResource("StandardMaterial3D_unobt")
 mesh = SubResource("ArrayMesh_4ntpd")
+
+[editable path="Window"]
