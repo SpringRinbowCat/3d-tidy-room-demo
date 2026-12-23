@@ -45,6 +45,7 @@ public partial class PlayChecks : Node
 
             await InterruptBridge();
             await CheckRevive();
+            await CheckLens();
             await CheckUndo();
             await CheckExpansion();
             await CheckStorage();
@@ -190,6 +191,34 @@ public partial class PlayChecks : Node
         if (Button("PrimaryChoice").Text != "重新开始" || StudyProgress.Load()?.Checkpoint != null)
             throw new InvalidOperationException("Second revival was offered");
         GD.Print("One revival including resume passed");
+    }
+
+    private async Task CheckLens()
+    {
+        new StudyProgress { LevelIndex = 2, TutorialCompleted = true, HiddenItemGuideCompleted = true,
+            Tools = new Stock(2, 0, 0) }.Save();
+        await Boot();
+        await Click("PlayLevel");
+        await Click("UseLens");
+        await Click("PrimaryChoice");
+        var hint = StudyProgress.Load()!.Checkpoint!.Hint!;
+        if (Room.FindItem(hint)!.IsConcealed || !Button("UseLens").Disabled)
+            throw new InvalidOperationException("Lens skipped a visible order item");
+        foreach (string id in new[] { "slippers_3", "slippers_7", "slippers_11", "slippers_15",
+                     "notebook_6", "notebook_10", "phone_8_top", "phone_14_top" })
+        {
+            Tap(Target(Room.FindItem(id)!));
+            await Delay(.31);
+        }
+        await Click("UseLens");
+        await Click("PrimaryChoice");
+        var saved = StudyProgress.Load()!;
+        await Boot();
+        await Click("PrimaryChoice");
+        if (!Room.FindItem(saved.Checkpoint!.Hint!)!.IsConcealed || saved.Tools.Lens != 0 ||
+            !Button("UseLens").Disabled)
+            throw new InvalidOperationException("Concealed hint lost on resume");
+        GD.Print("Visible and concealed lens targets passed");
     }
 
     private async Task CheckUndo()

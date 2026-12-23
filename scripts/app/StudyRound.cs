@@ -71,6 +71,7 @@ public partial class StudyRound : Node
         _feedback = new CollectionFeedback(orderPanel, trayPanel, itemImages, audio, () => _tray, RefreshOffers);
         _playingCameraSize = _cameraControls.ViewSize;
 
+        AddChild(_outline);
         AddChild(_bar);
         _bar.Requested += RequestTool;
         _orderPanel.UnlockRequested += RequestOrder;
@@ -347,6 +348,8 @@ public partial class StudyRound : Node
             _tray = new TrayInventory(_unlocks.Capacity);
             if (RestoreRound(checkpoint.Pickups))
             {
+                if (checkpoint.Hint is { } id && _room.FindItem(id) is { } hint && _orders.FindSlot(hint.CategoryId) >= 0)
+                    SetHint(hint);
                 BeginPicking();
                 return;
             }
@@ -468,6 +471,7 @@ public partial class StudyRound : Node
         _playing = false;
         _requested = null;
         _bar.Hide();
+        SetHint(null);
         _settings.Hide();
         _cameraControls.CancelGesture();
         _pendingPicks.Clear();
@@ -492,6 +496,7 @@ public partial class StudyRound : Node
             return;
         }
 
+        if (_hint == target) SetHint(null);
         if (_guidedItem == target)
         {
             _tutorialStepIndex++;
@@ -531,7 +536,7 @@ public partial class StudyRound : Node
     }
 
     private RoundCheckpoint Checkpoint(RoundUnlocks unlocks) =>
-        new(_levelIndex, _roundPickups.ToArray(), CurrentLevel.Theme, unlocks, _revivals.ToArray(), CurrentLevel.ScenePath, _expansions.ToArray());
+        new(_levelIndex, _roundPickups.ToArray(), CurrentLevel.Theme, unlocks, _revivals.ToArray(), CurrentLevel.ScenePath, _expansions.ToArray(), _hint?.ItemId);
 
     private bool CanRevive => !CurrentLevel.IsTutorial && _revivals.Count == 0;
 

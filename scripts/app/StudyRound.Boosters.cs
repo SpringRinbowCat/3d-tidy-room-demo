@@ -1,12 +1,15 @@
 using DTidyRoom.Orders;
 using DTidyRoom.Tray;
 using Godot;
+using TidyRoom.World;
 
 namespace TidyRoom.App;
 
 public partial class StudyRound
 {
     private readonly BoosterBar _bar = new() { Name = "BoosterBar" };
+    private readonly BoosterOutline _outline = new();
+    private RoomItem? _hint;
     private Booster? _requested;
     private bool _expanding;
     private bool BoosterBusy => _expanding || _requested.HasValue;
@@ -16,6 +19,7 @@ public partial class StudyRound
         if (!_playing || CurrentLevel.IsTutorial || _guidedItem != null || _expanding) return false;
         return kind switch
         {
+            Booster.Lens => _hint == null && FindHint() != null,
             Booster.Undo => _roundPickups.Count > 0 && !_revivals.Contains(_roundPickups.Count) &&
                 _tray.GetSnapshot().Any(i => i?.ItemId == _roundPickups[^1]),
             Booster.Space => _tray.TemporaryCount < TrayInventory.RevivalSlots,
@@ -45,11 +49,40 @@ public partial class StudyRound
         _settings.ConfirmBooster(kind, _progress.Tools[kind], false, () =>
         {
             if (!CanUse(kind)) return;
+            if (kind == Booster.Lens) UseLens();
             if (kind == Booster.Space) ExpandTray();
             if (kind == Booster.Undo) UndoPickup();
             _settings.SetBalance(_progress.Coins);
             RefreshOffers();
         });
+    }
+
+    private RoomItem? FindHint()
+    {
+        RoomItem? hidden = null;
+        foreach (var item in _room.Remaining)
+        {
+            if (_orders.FindSlot(item.CategoryId) < 0) continue;
+            if (!item.IsConcealed) return item;
+            hidden ??= item;
+        }
+        return hidden;
+    }
+
+    private void SetHint(RoomItem? item)
+    {
+        _hint = item;
+        if (item == null) _outline.Clear();
+        else _outline.Track(_camera, item);
+    }
+
+    private void UseLens()
+    {
+        if (FindHint() is not { } item ||
+            !_economy.Use(Booster.Lens, Checkpoint(_unlocks) with { Hint = item.ItemId })) return;
+        _cameraControls.ResetView();
+        SetHint(item);
+        _audio.Play(StudySound.Delivered);
     }
 
     private void UndoPickup()
@@ -64,7 +97,7 @@ public partial class StudyRound
             Pickups = _roundPickups.Take(end - 1).ToArray(),
             Expansions = _expansions.Select(Rebase).ToArray()
         };
-        bool empty = previous.Pickups.Length == 0 && unlocks == default && _expansions.Count == 0;
+        bool empty = previous.Pickups.Length == 0 && unlocks == default && _expansions.Count == 0 && _hint == null;
         if (!_economy.Use(Booster.Undo, empty ? null : previous)) return;
         string returned = _roundPickups[^1];
         _unlocks = unlocks;

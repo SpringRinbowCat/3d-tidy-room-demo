@@ -345,6 +345,11 @@ public partial class RoomItem : StaticBody3D
         return radius;
     }
 
+    internal void SetHintLayer(int layer, bool enabled)
+    {
+        foreach (var (part, _) in _surfaces) part.SetLayerMaskValue(layer, enabled);
+    }
+
     public void Highlight()
     {
         _highlight?.Kill();

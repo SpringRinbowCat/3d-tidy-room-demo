@@ -3,7 +3,7 @@ using TidyRoom.World;
 
 namespace TidyRoom.App;
 
-internal sealed record RoundCheckpoint(int LevelIndex, string[] Pickups, RoomTheme Theme, RoundUnlocks Unlocks, int[] Revivals, string? ScenePath = null, int[]? Expansions = null);
+internal sealed record RoundCheckpoint(int LevelIndex, string[] Pickups, RoomTheme Theme, RoundUnlocks Unlocks, int[] Revivals, string? ScenePath = null, int[]? Expansions = null, string? Hint = null);
 
 internal sealed class StudyProgress
 {
@@ -87,14 +87,15 @@ internal sealed class StudyProgress
             }
             var expansionData = config.GetValue(RoundSection, "expansions", Variant.From(Array.Empty<int>()));
             int[] expansions = expansionData.VariantType == Variant.Type.PackedInt32Array ? expansionData.AsInt32Array() : [];
-            if (history.Length > 0 || unlocks != default || expansions.Length > 0)
+            string hint = config.GetValue(RoundSection, "hint", "").AsString();
+            if (history.Length > 0 || unlocks != default || expansions.Length > 0 || hint.Length > 0)
             {
                 var revivals = config.GetValue(RoundSection, "revivals", Variant.From(Array.Empty<int>()));
                 int[] indices = revivals.VariantType == Variant.Type.PackedInt32Array ? revivals.AsInt32Array() : [];
                 // Older alternating rounds always used the first room of their theme.
                 string? scene = version < 6 ? null : config.GetValue(RoundSection, "scene", "").AsString();
                 if (StudyLevel.Resolve((RoomTheme)theme, scene) != null)
-                    progress.Checkpoint = new RoundCheckpoint(roundLevel, history, (RoomTheme)theme, unlocks, indices, scene, expansions);
+                    progress.Checkpoint = new RoundCheckpoint(roundLevel, history, (RoomTheme)theme, unlocks, indices, scene, expansions, hint.Length > 0 ? hint : null);
             }
         }
 
@@ -149,6 +150,7 @@ internal sealed class StudyProgress
             config.SetValue(RoundSection, "scene", StudyLevel.ForCheckpoint(round).ScenePath);
             config.SetValue(RoundSection, "theme", (int)round.Theme);
             config.SetValue(RoundSection, "pickups", round.Pickups);
+            config.SetValue(RoundSection, "hint", round.Hint ?? "");
             config.SetValue(RoundSection, "expansions", round.Expansions ?? Array.Empty<int>());
             config.SetValue(RoundSection, "revivals", round.Revivals);
             config.SetValue(RoundSection, "order_at", round.Unlocks.OrderAt ?? -1);
