@@ -74,6 +74,15 @@ internal sealed class StudyCameraControls
         SetViewSize(_defaultSize / zoom);
     }
 
+    public void FrameCleanRoom(Tween tween)
+    {
+        StopReturn();
+        tween.TweenProperty(_camera, "global_position", _defaultPosition, 0.48)
+            .SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.Out);
+        tween.Parallel().TweenMethod(Callable.From<float>(SetViewSize), ViewSize, _defaultSize * 1.06f, 0.48)
+            .SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.Out);
+    }
+
     public void CancelGesture()
     {
         if (_touches.Count > 0 || _mouseDown)

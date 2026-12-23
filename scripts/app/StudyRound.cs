@@ -729,7 +729,19 @@ public partial class StudyRound : Node
     private void ShowResult(bool cleared, string title, string button, Action action, Action? returnHome = null)
     {
         _audio.Play(cleared ? StudySound.RoundCleared : StudySound.RoundEnded);
-        _settings.ShowRoundResult(cleared, title, button, action, returnHome);
+        if (!cleared)
+        {
+            _settings.ShowRoundResult(false, title, button, action, returnHome);
+            return;
+        }
+
+        // All deliveries have landed. Let the player see the whole room even after a close-up.
+        _orderPanel.Hide();
+        _trayPanel.Hide();
+        var reveal = CreateTween();
+        _cameraControls.FrameCleanRoom(reveal);
+        reveal.TweenInterval(0.85);
+        reveal.TweenCallback(Callable.From(() => _settings.ShowRoundResult(true, title, button, action, returnHome)));
     }
 
     private void UpdateHud(bool animateTray = false)
