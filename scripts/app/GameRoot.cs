@@ -11,9 +11,16 @@ namespace TidyRoom.App;
 /// </summary>
 public partial class GameRoot : Node3D
 {
+    private WindowAspect? _windowAspect;
+
+    public override void _ExitTree() => _windowAspect?.Dispose();
+
     /// <inheritdoc />
     public override void _Ready()
     {
+        if (OperatingSystem.IsWindows() && DisplayServer.GetName() == "Windows" && !Engine.IsEmbeddedInEditor())
+            _windowAspect = new WindowAspect(GetWindow());
+
         var camera = GetNode<Camera3D>("Camera3D");
         var room = GetNode<RoomStage>("RoomStage");
         ItemImageCatalog itemImages = ItemImageCatalog.CreateDefault();

@@ -19,8 +19,11 @@ public partial class LevelChecks : Node
             main.RemoveChild(room);
             main.RemoveChild(camera);
             main.Free();
-            AddChild(camera);
-            AddChild(room);
+            // Headless windows can be square. Use the same 16:9 projection as the game.
+            var view = new SubViewport { Size = GetWindow().ContentScaleSize };
+            AddChild(view);
+            view.AddChild(camera);
+            view.AddChild(room);
 
             foreach (StudyLevel level in StudyLevel.Sequence)
             {
