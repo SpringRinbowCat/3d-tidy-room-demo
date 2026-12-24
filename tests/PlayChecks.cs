@@ -9,6 +9,7 @@ namespace TidyRoom.Tests;
 public partial class PlayChecks : Node
 {
     private Node _game = null!;
+    private readonly List<StudySound> _sounds = [];
     private RoomStage Room => _game.GetNode<RoomStage>("RoomStage");
     private Camera3D Camera => _game.GetNode<Camera3D>("Camera3D");
 
@@ -38,6 +39,11 @@ public partial class PlayChecks : Node
                 _game.GetNode<AudioStreamPlayer>("StudyAudio/StudyMusic").Bus != "Music" ||
                 _game.GetNode<AudioStreamPlayer>("StudyAudio/Stored").Bus != "Effects")
                 throw new InvalidOperationException("Independent audio settings failed");
+            var effectsPlayers = Enum.GetValues<StudySound>()
+                .Select(sound => _game.GetNode<AudioStreamPlayer>($"StudyAudio/{sound}")).ToArray();
+            if (effectsPlayers.Any(p => p.Bus != "Effects" || p.Stream == null || p.Stream.GetLength() <= 0) ||
+                effectsPlayers.Select(p => p.Stream).Distinct().Count() != effectsPlayers.Length)
+                throw new InvalidOperationException("Missing, reused or misrouted effect");
             await CheckZoomAlternatives();
             await Play(0);
             await Click("PrimaryChoice");
@@ -235,8 +241,17 @@ public partial class PlayChecks : Node
             !button.GetGlobalRect().HasPoint(center) || center.Y + radius + 3.5f > trayTop ||
             center.DistanceTo(badge.GetCenter()) + badge.Size.X / 2 > radius || button.Disabled)
             throw new InvalidOperationException($"Clipped or obscured tutorial spotlight for {kind}");
+        _sounds.Clear();
         MouseClick(button.GetGlobalRect().GetCenter());
         await Delay(1.65);
+        StudySound expected = kind switch
+        {
+            Booster.Lens => StudySound.Lens,
+            Booster.Undo => StudySound.Undo,
+            _ => StudySound.Expand
+        };
+        if (_sounds.Count(s => s == expected) != 1 || _sounds.Any(s => s is StudySound.Stored or StudySound.Delivered))
+            throw new InvalidOperationException($"Wrong {kind} feedback: {string.Join(", ", _sounds)}");
     }
 
     private async Task PlayLesson(bool legacy = false)
@@ -503,6 +518,8 @@ public partial class PlayChecks : Node
         }
         await Delay(1.6);
         await Click("PrimaryChoice");
+        if (_sounds.Count(s => s == StudySound.Revived) != 1)
+            throw new InvalidOperationException("Missing revive sound");
         await Boot();
         await Click("PrimaryChoice");
         if (StudyProgress.Load()?.Checkpoint?.Revivals.Length != 1)
@@ -911,6 +928,12 @@ public partial class PlayChecks : Node
             CheckOffer(fallback, true);
             await Click(fallback);
             await Click("PrimaryChoice");
+            var unlockSounds = _sounds.Where(s => s is StudySound.OrderUnlocked or StudySound.TrayUnlocked).ToArray();
+            var order = StudySound.OrderUnlocked;
+            var tray = StudySound.TrayUnlocked;
+            if (!unlockSounds.SequenceEqual(coins == 500 ? new[] { order, tray, tray } : new[] { tray, tray, order }) ||
+                _sounds.Contains(StudySound.Delivered))
+                throw new InvalidOperationException($"Wrong paid, cancelled or ad unlock sound: {string.Join(", ", _sounds)}");
             await Boot();
             await Click("PrimaryChoice");
             if (StudyProgress.Load() is not { Coins: 0, Checkpoint.Unlocks: { OrderAt: 0, Capacity: 7 } } ||
@@ -1080,6 +1103,8 @@ public partial class PlayChecks : Node
         }
         _game = GD.Load<PackedScene>("res://scenes/main.tscn").Instantiate();
         AddChild(_game);
+        _sounds.Clear();
+        _game.GetNode<StudyAudio>("StudyAudio").Played += _sounds.Add;
         await Delay(1.6);
     }
 

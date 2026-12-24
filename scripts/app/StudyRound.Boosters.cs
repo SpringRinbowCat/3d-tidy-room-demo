@@ -134,7 +134,7 @@ public partial class StudyRound
         _focusedHint = item;
         _outline.Track(_camera, _hints);
         _cameraControls.FocusHint(item.FocusPosition);
-        _audio.Play(StudySound.Delivered);
+        _audio.Play(StudySound.Lens);
     }
 
     private void UndoPickup()
@@ -155,12 +155,12 @@ public partial class StudyRound
         _returning = true;
         if (InLesson) _orderPanel.DimTutorial();
         Vector2 destination = _cameraControls.FrameReturn(_room.ReturnPosition(returned));
+        _audio.Play(StudySound.Undo);
         _orderPanel.ReturnItem(_trayPanel.StoredIcon(returned), destination, () =>
         {
             // The save is already committed. Keep the existing stack in place until landing.
             RestoreAfterUndo(previous);
             _returning = false;
-            _audio.Play(StudySound.Stored);
             RefreshOffers();
         });
     }
@@ -194,7 +194,7 @@ public partial class StudyRound
         _expanding = true;
         _settings.SetTutorialBlocked(true);
         int added = _tray.FillTemporaryCapacity();
-        _audio.Play(StudySound.Delivered);
+        _audio.Play(StudySound.Expand);
         _trayPanel.AddTemporary(() =>
         {
             _feedback.RestoreTray();

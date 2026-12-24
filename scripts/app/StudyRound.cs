@@ -427,7 +427,7 @@ public partial class StudyRound : Node
             }
 
             _tray.Revive();
-            _audio.Play(StudySound.Delivered);
+            _audio.Play(StudySound.Revived);
             _trayPanel.AddTemporary(() => _feedback.RenderTray(animateMoves: true), () =>
             {
                 _playing = true;
@@ -492,7 +492,7 @@ public partial class StudyRound : Node
             _feedback.RenderTray(animateMoves: true);
             if (kind != Unlock.Order)
                 CoinEffects.UnlockSlot(_trayPanel.Slot(_feedback.DisplayedTrayCapacity - 1));
-            _audio.Play(StudySound.Delivered);
+            _audio.Play(kind == Unlock.Order ? StudySound.OrderUnlocked : StudySound.TrayUnlocked);
         });
     }
 

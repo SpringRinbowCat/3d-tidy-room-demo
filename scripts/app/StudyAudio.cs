@@ -6,6 +6,12 @@ internal enum StudySound
 {
     Delivered,
     Stored,
+    OrderUnlocked,
+    TrayUnlocked,
+    Revived,
+    Lens,
+    Undo,
+    Expand,
     Blocked,
     OrderCompleted,
     RoundCleared,
@@ -16,11 +22,18 @@ public partial class StudyAudio : Node
 {
     private const string AssetFolder = "res://assets/audio/study/";
     private readonly Dictionary<StudySound, AudioStreamPlayer> _effects = new();
+    internal event Action<StudySound>? Played;
 
     public override void _Ready()
     {
         AddEffect(StudySound.Delivered, "deliver.wav", -12.0f);
         AddEffect(StudySound.Stored, "store.wav", -12.0f);
+        AddEffect(StudySound.OrderUnlocked, "unlock-order.wav", -20f, 1.08f);
+        AddEffect(StudySound.TrayUnlocked, "unlock-tray.wav", -8f, .92f);
+        AddEffect(StudySound.Revived, "revive.wav", -18f);
+        AddEffect(StudySound.Lens, "lens.wav", -19f, .72f);
+        AddEffect(StudySound.Undo, "undo.wav", -20f, 1.24f);
+        AddEffect(StudySound.Expand, "expand.wav", -20f, 1.1f);
         AddEffect(StudySound.Blocked, "blocked.wav", -16.0f);
         AddEffect(StudySound.OrderCompleted, "order-complete.wav", -11.0f);
         AddEffect(StudySound.RoundCleared, "round-cleared.wav", -10.0f);
@@ -51,10 +64,11 @@ public partial class StudyAudio : Node
         if (_effects.TryGetValue(sound, out AudioStreamPlayer? player))
         {
             player.Play();
+            Played?.Invoke(sound);
         }
     }
 
-    private void AddEffect(StudySound sound, string file, float volume)
+    private void AddEffect(StudySound sound, string file, float volume, float pitch = 1f)
     {
         if (LoadAudio(file) is not { } stream)
         {
@@ -67,6 +81,7 @@ public partial class StudyAudio : Node
             Bus = "Effects",
             Stream = stream,
             VolumeDb = volume,
+            PitchScale = pitch,
             MaxPolyphony = 2
         };
         _effects.Add(sound, player);
