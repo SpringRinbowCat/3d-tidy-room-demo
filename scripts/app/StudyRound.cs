@@ -142,7 +142,7 @@ public partial class StudyRound : Node
 
     private void ShowEmptyTap(Vector2 point)
     {
-        if (_trayPanel.ContainsPoint(point) || _orderPanel.ContainsPoint(point) || _bar.Blocks(point)) return;
+        if (BlocksRoom(point)) return;
         _audio.Play(StudySound.EmptyTap);
         var ripple = new Control
         {
@@ -166,14 +166,17 @@ public partial class StudyRound : Node
         tween.Chain().TweenCallback(Callable.From(ripple.QueueFree));
     }
 
+    private bool BlocksRoom(Vector2 point) =>
+        _bar.Blocks(point) || _trayPanel.ContainsPoint(point) || _orderPanel.ContainsPoint(point);
+
     public override void _UnhandledInput(InputEvent @event)
     {
         if (CanOrbitHome(@event) && _homePreview.Begin(@event))
         {
             GetViewport().SetInputAsHandled();
         }
-        else if (@event is InputEventScreenTouch { Pressed: true } touchStart && _bar.Blocks(touchStart.Position) ||
-                 @event is InputEventMouseButton { Pressed: true } mouseStart && _bar.Blocks(mouseStart.Position))
+        else if (@event is InputEventScreenTouch { Pressed: true } touchStart && BlocksRoom(touchStart.Position) ||
+                 @event is InputEventMouseButton { Pressed: true } mouseStart && BlocksRoom(mouseStart.Position))
         {
             GetViewport().SetInputAsHandled();
         }

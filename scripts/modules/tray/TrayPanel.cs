@@ -156,7 +156,9 @@ public partial class TrayPanel : CanvasLayer
             .SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
     }
 
-    internal bool ContainsPoint(Vector2 point) => _panel is { Visible: true } && _panel.GetGlobalRect().HasPoint(point);
+    internal bool ContainsPoint(Vector2 point) =>
+        (_panel?.IsVisibleInTree() == true && _panel.GetGlobalRect().HasPoint(point)) ||
+        (_warning.IsVisibleInTree() && _warning.GetGlobalRect().HasPoint(point));
 
     public Vector2 GetSlotCenter(int slotIndex) => _slots[slotIndex].Panel.GetGlobalRect().GetCenter();
 
@@ -263,7 +265,7 @@ public partial class TrayPanel : CanvasLayer
         var panel = new PanelContainer
         {
             Name = "TrayPanel",
-            MouseFilter = Control.MouseFilterEnum.Ignore
+            MouseFilter = Control.MouseFilterEnum.Stop
         };
         panel.AddThemeStyleboxOverride("panel", CreatePanelStyle());
         root.AddChild(panel);

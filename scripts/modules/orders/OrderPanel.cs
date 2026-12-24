@@ -17,6 +17,7 @@ public partial class OrderPanel : CanvasLayer
     private static readonly Color Progress = new("47655b");
     private static readonly Color Paper = new("fffdf7");
 
+    private readonly HBoxContainer _row = new() { MouseFilter = Control.MouseFilterEnum.Stop };
     private readonly PanelContainer[] _cards = new PanelContainer[OrderBook.MaxSlots];
     private readonly Tween?[] _pulses = new Tween?[OrderBook.MaxSlots];
     private readonly TextureRect[] _icons = new TextureRect[OrderBook.MaxSlots];
@@ -46,8 +47,8 @@ public partial class OrderPanel : CanvasLayer
     }
 
     internal bool ContainsPoint(Vector2 point) =>
-        _cards.Any(card => card.IsVisibleInTree() && card.GetGlobalRect().HasPoint(point)) ||
-        _preview.IsVisibleInTree() && _preview.GetGlobalRect().HasPoint(point);
+        _row.IsVisibleInTree() && (_row.GetGlobalRect().HasPoint(point) ||
+            _cards.Any(card => card.IsVisibleInTree() && card.GetGlobalRect().HasPoint(point)));
 
     internal Control ExtraSlot => _cards[^1];
 
@@ -61,16 +62,15 @@ public partial class OrderPanel : CanvasLayer
         root.OffsetTop = TopMargin;
         root.OffsetBottom = TopMargin + CardHeight;
 
-        var row = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
-        row.AddThemeConstantOverride("separation", 16);
-        root.AddChild(row);
+        _row.AddThemeConstantOverride("separation", 16);
+        root.AddChild(_row);
         for (int slot = 0; slot < OrderBook.MaxSlots; slot++)
         {
-            BuildCard(row, slot);
+            BuildCard(_row, slot);
         }
 
         _preview = UnlockButton.Create(Unlock.Order, () => UnlockRequested?.Invoke());
-        row.AddChild(_preview);
+        _row.AddChild(_preview);
         BuildTutorialHint();
         AddChild(_flights);
     }

@@ -577,7 +577,12 @@ public partial class PlayChecks : Node
         for (int i = 0; i < 7; ++i) Wheel(Target(target));
         await Delay(.2);
         var gap = center + Vector2.Right * 38;
-        foreach (var dest in new[] { gap, Button("UseSpace").GetGlobalRect().GetCenter() })
+        var order = ((Control)_game.FindChild("OrderBox2", true, false)).GetGlobalRect();
+        var tray = _game.GetChildren().OfType<DTidyRoom.Presentation.TrayPanel>().Single();
+        var expand = Button("UseSpace").GetGlobalRect().GetCenter();
+        Vector2[] protectedPoints = [order.GetCenter(), new(order.Position.X - 8, order.GetCenter().Y),
+            tray.GetSlotCenter(3), (tray.GetSlotCenter(2) + tray.GetSlotCenter(3)) / 2, gap];
+        foreach (var dest in protectedPoints.Append(expand))
         {
             var from = new Vector2(720, 400);
             var to = from + dest - Target(target);
@@ -586,16 +591,16 @@ public partial class PlayChecks : Node
             Touch(to, false);
             await Delay(.15);
             if (Room.PickItem(Camera, dest, false) != target)
-                throw new InvalidOperationException($"Missing test target under tool plate at {dest}");
-            if (dest == gap) Tap(dest);
+                throw new InvalidOperationException($"Missing test target under HUD at {dest}, item at {Target(target)}");
+            if (dest != expand) Tap(dest);
             MouseClick(dest);
             await Delay(.9);
-            if (Room.FindItem("stick") == null || Button("UseSpace").Disabled != (dest != gap))
-                throw new InvalidOperationException("Tool plate passed input through or intercepted the tool button");
+            if (Room.FindItem("stick") == null || Button("UseSpace").Disabled != (dest == expand))
+                throw new InvalidOperationException("HUD passed input through or intercepted the tool button");
         }
         if (_sounds.Count(s => s == StudySound.EmptyTap) != 2)
             throw new InvalidOperationException("HUD actions triggered empty tap feedback");
-        GD.Print("Centered tool plate intercepted taps and allowed direct tool use");
+        GD.Print("Orders, tray and tool plate intercepted taps and allowed direct tool use");
     }
 
     private async Task CheckHold()
