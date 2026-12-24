@@ -74,6 +74,7 @@ public partial class PlayChecks : Node
             CheckBoosterPayment();
             await CheckExpansion();
             await CheckUnlockOffers();
+            await CheckRestart();
             await CheckWriteFailure();
             await CheckStorage();
             _game.QueueFree();
@@ -815,6 +816,29 @@ public partial class PlayChecks : Node
         GD.Print("Unlock price thresholds, ad confirmation, cancellation and resume passed");
     }
 
+    private async Task CheckRestart()
+    {
+        var tools = new Stock(2, 1, 3);
+        new StudyProgress { TutorialCompleted = true, LevelIndex = 2, Coins = 125, Tools = tools,
+            Lesson = ToolLesson.Complete, HighestClearedLevel = 1,
+            Checkpoint = new RoundCheckpoint(2, ["pillow_2", "slippers_3"], RoomTheme.Bedroom,
+                new RoundUnlocks(0, true, true), [], Expansions: [1]) }.Save();
+        await Boot();
+        if (Button("SecondaryChoice").Text != "重新开始" || Button("PrimaryChoice").Text != "继续游戏")
+            throw new InvalidOperationException("Unexpected resume choices");
+        await Click("SecondaryChoice");
+        var saved = StudyProgress.Load()!;
+        if (saved is not { Checkpoint: null, LevelIndex: 2, HighestClearedLevel: 1, Coins: 125, Lesson: ToolLesson.Complete } ||
+            saved.Tools != tools || Room.Remaining.Count() != 20 || Room.FindItem("pillow_2") == null ||
+            !Button("UnlockOrder").IsVisibleInTree() || !Button("UnlockCoinTray").IsVisibleInTree() ||
+            !Button("UnlockAdTray").IsVisibleInTree() || Button("UseSpace").Disabled)
+            throw new InvalidOperationException("Restart did not reset just the current round");
+        Tap(Target(Room.FindItem("slippers_3")!));
+        await Delay(.5);
+        if (StudyProgress.Load()!.Checkpoint?.Pickups is not ["slippers_3"])
+            throw new InvalidOperationException("Restart did not enter a fresh playable level");
+    }
+
     private async Task CheckWriteFailure()
     {
         new StudyProgress { TutorialCompleted = true, HiddenItemGuideCompleted = true, LevelIndex = 1 }.Save();
@@ -839,12 +863,13 @@ public partial class PlayChecks : Node
         {
             await Click("SecondaryChoice");
             if (StudyProgress.Load()!.Checkpoint == null || Button("PrimaryChoice").Text != "重试")
-                throw new InvalidOperationException("Decline lost progress after a failed write");
+                throw new InvalidOperationException("Restart lost progress after a failed write");
         }
         finally { System.IO.Directory.Delete(temp); }
         await Click("PrimaryChoice");
-        if (StudyProgress.Load()!.Checkpoint != null) throw new InvalidOperationException("Discard retry failed");
-        GD.Print("Guided save rollback, exit and discard retry passed");
+        if (StudyProgress.Load()!.Checkpoint != null || Button("PlayLevel").IsVisibleInTree() || Room.FindItem("book_8") == null)
+            throw new InvalidOperationException("Restart retry failed");
+        GD.Print("Guided save rollback, exit and restart retry passed");
     }
 
     private async Task CheckStorage()

@@ -78,22 +78,21 @@ public partial class StudyRound
     {
         _settings.ShowResumePrompt(checkpoint.LevelIndex, resume =>
         {
-            if (!resume)
-            {
-                DiscardCheckpoint(checkpoint);
-                return;
-            }
-
-            EnterFromHome(checkpoint.LevelIndex, checkpoint);
+            if (resume) EnterFromHome(checkpoint.LevelIndex, checkpoint);
+            else RestartFromHome(checkpoint);
         });
     }
 
-    private void DiscardCheckpoint(RoundCheckpoint checkpoint)
+    private void RestartFromHome(RoundCheckpoint checkpoint)
     {
         _progress.Checkpoint = null;
-        if (SaveProgress()) return;
+        if (SaveProgress())
+        {
+            EnterFromHome(checkpoint.LevelIndex);
+            return;
+        }
         _progress.Checkpoint = checkpoint;
-        _settings.ShowWriteFailure(() => DiscardCheckpoint(checkpoint), () => OfferResume(checkpoint), "取消");
+        _settings.ShowWriteFailure(() => RestartFromHome(checkpoint), () => OfferResume(checkpoint), "取消");
     }
 
     private void EnterFromHome(int index, RoundCheckpoint? checkpoint = null)
