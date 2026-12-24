@@ -24,6 +24,7 @@ public partial class OrderPanel : CanvasLayer
     private readonly Label[] _counts = new Label[OrderBook.MaxSlots];
     private readonly Control _flights = new() { Name = "PickupFlights", MouseFilter = Control.MouseFilterEnum.Ignore };
     private TextureRect _hand = null!;
+    private TextureRect _mouse = null!;
     private CanvasLayer _backdrop = null!;
     private Button _orderTarget = null!;
     internal event Action? OrderInspected;
@@ -113,12 +114,12 @@ public partial class OrderPanel : CanvasLayer
         _hintRoot.Visible = text is not null;
     }
 
-    public void FocusTutorial(Vector2 center, float radius, float horizontalScale = 1f)
+    public void FocusTutorial(Vector2 center, float radius, float horizontalScale = 1f, bool wheel = false)
     {
-        SetSpotlight(center, radius, horizontalScale, TutorialLayer);
+        SetSpotlight(center, radius, horizontalScale, TutorialLayer, wheel);
     }
 
-    private void SetSpotlight(Vector2 center, float radius, float horizontalScale, int layer)
+    private void SetSpotlight(Vector2 center, float radius, float horizontalScale, int layer, bool wheel = false)
     {
         _backdrop.Layer = layer;
         _spotlightMaterial.SetShaderParameter("viewport_size", _spotlight.Size);
@@ -126,6 +127,14 @@ public partial class OrderPanel : CanvasLayer
         _spotlightMaterial.SetShaderParameter("focus_radius", radius);
         _spotlightMaterial.SetShaderParameter("horizontal_scale", horizontalScale);
         _spotlight.Show();
+
+        _mouse.Visible = wheel;
+        _hand.Visible = !wheel;
+        if (wheel)
+        {
+            _mouse.Position = center + new Vector2(radius * horizontalScale + 20, -_mouse.Size.Y / 2);
+            return;
+        }
 
         // Keep the entire pulsing hand outside the ellipse, including the gold rim.
         const float gap = 9;
@@ -140,7 +149,6 @@ public partial class OrderPanel : CanvasLayer
         }
         _hand.Rotation = Vector2.Down.AngleTo(offset);
         _hand.Position = center + offset - _hand.PivotOffset;
-        _hand.Show();
     }
 
     internal void FocusControl(Control target)
@@ -158,6 +166,7 @@ public partial class OrderPanel : CanvasLayer
     public void ClearTutorialFocus()
     {
         _spotlight.Hide();
+        _mouse.Hide();
         _orderTarget.Hide();
         _hand.Hide();
     }
@@ -356,6 +365,7 @@ public partial class OrderPanel : CanvasLayer
         _orderTarget.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         guide.AddChild(_hintRoot);
         _hand = DialogStyle.AddTutorialHand(guide, "TutorialHand");
+        _mouse = DialogStyle.AddWheelGuide(guide);
         _hintRoot.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.TopWide);
         _hintRoot.OffsetTop = TopMargin + CardHeight + 10.0f;
         _hintRoot.OffsetBottom = _hintRoot.OffsetTop + 36.0f;

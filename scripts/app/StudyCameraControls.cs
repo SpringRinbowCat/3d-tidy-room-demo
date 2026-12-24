@@ -45,7 +45,6 @@ internal sealed class StudyCameraControls
     public float ViewSize { get; private set; }
     public bool CanStillTap => (_mouseDown && !_mouseDragged) || (_touches.Count == 1 && !_touchGesture);
     public bool GestureLocked { get; set; }
-    public bool PracticingZoom { get; set; }
 
     // Once the outline appears, this press can only collect or cancel.
     // Keep that decision after dragging removes the outline, until release or pinch.
@@ -53,7 +52,6 @@ internal sealed class StudyCameraControls
 
     public void PracticeZoom()
     {
-        PracticingZoom = false;
         // Zoom around the room center, even when the wheel is at a screen edge.
         SetViewSize(_defaultSize / 1.2f);
     }
@@ -189,7 +187,7 @@ internal sealed class StudyCameraControls
                 _mouseDragged = false;
                 return true;
             case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.WheelUp or MouseButton.WheelDown } wheel
-                when (!GestureLocked || PracticingZoom) && _touches.Count == 0 && !_mouseDown:
+                when !GestureLocked && _touches.Count == 0 && !_mouseDown:
                 StopViewTween();
                 float direction = wheel.ButtonIndex == MouseButton.WheelUp ? -1.0f : 1.0f;
                 float steps = wheel.Factor > 0.0f ? wheel.Factor : 1.0f;
@@ -285,11 +283,7 @@ internal sealed class StudyCameraControls
 
     private void MoveView(Vector2 previous, Vector2 current, float? sizeScale = null)
     {
-        if (GestureLocked)
-        {
-            if (PracticingZoom && sizeScale is < 1f) PracticeZoom();
-            return;
-        }
+        if (GestureLocked) return;
         Vector3 anchor = _camera.ProjectPosition(previous, _projectionDepth);
         if (sizeScale is { } scale)
         {

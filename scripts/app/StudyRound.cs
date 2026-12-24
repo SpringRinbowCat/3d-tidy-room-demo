@@ -109,6 +109,16 @@ public partial class StudyRound : Node
 
     public override void _Input(InputEvent @event)
     {
+        if (_zoomLesson && !_settings.IsOpen &&
+            @event is InputEventMouseButton { Pressed: true, Canceled: false, ButtonIndex: MouseButton.WheelUp })
+        {
+            _cameraControls.PracticeZoom();
+            _zoomLesson = false;
+            _orderPanel.SetTutorialHint(_activeGuide[_tutorialStepIndex].Hint);
+            GetViewport().SetInputAsHandled();
+            return;
+        }
+
         if (CanOrbitHome(@event) && _homePreview.Continue(@event))
         {
             GetViewport().SetInputAsHandled();
@@ -202,7 +212,7 @@ public partial class StudyRound : Node
     }
 
     private bool CanControl(InputEvent input) =>
-        _playing && !FreeLesson && !_waitingForTutorialDelivery && !BoosterBusy && (!InLesson || _guidedItem != null)
+        _playing && !_zoomLesson && !FreeLesson && !_waitingForTutorialDelivery && !BoosterBusy && (!InLesson || _guidedItem != null)
         && !_settings.IsOpen && input.Device != InputEvent.DeviceIdEmulation;
 
     private bool HomePreviewActive => _home is { Visible: true } && _homeZoom is null && !_settings.IsOpen;
@@ -226,11 +236,6 @@ public partial class StudyRound : Node
             if (_guidedItem is { } guided && item != guided)
             {
                 guided.Highlight();
-            }
-            else if (_zoomLesson)
-            {
-                _cameraControls.PracticeZoom();
-                _pendingPicks.Clear();
             }
             else
             {
@@ -289,10 +294,10 @@ public partial class StudyRound : Node
         {
             // Frame the wide lid and then the narrow visible strip of the book.
             Vector2 focus = _tutorialFocus == null ? center : _camera.UnprojectPosition(_tutorialFocus.GlobalPosition);
-            _orderPanel.FocusTutorial(GuidedPoint(target, focus, radius), radius * 0.46f, horizontalScale: 2.1f);
+            _orderPanel.FocusTutorial(GuidedPoint(target, focus, radius), radius * 0.46f, horizontalScale: 2.1f, wheel: _zoomLesson);
             return;
         }
-        _orderPanel.FocusTutorial(GuidedPoint(target, center, radius), radius + SpotlightPadding);
+        _orderPanel.FocusTutorial(GuidedPoint(target, center, radius), radius + SpotlightPadding, wheel: _zoomLesson);
     }
 
     private RoomItem? _aimItem;
@@ -377,7 +382,7 @@ public partial class StudyRound : Node
     {
         _aimItem = null;
         _waitingForTutorialDelivery = false;
-        _zoomLesson = _cameraControls.PracticingZoom = false;
+        _zoomLesson = false;
         _cameraControls.GestureLocked = false;
         _guidedItem = null;
         _tutorialFocus = null;
@@ -630,11 +635,6 @@ public partial class StudyRound : Node
 
     private void UpdateTutorialOrder()
     {
-        if (_zoomLesson && !_cameraControls.PracticingZoom)
-        {
-            _zoomLesson = false;
-            _orderPanel.SetTutorialHint(_activeGuide[_tutorialStepIndex].Hint);
-        }
         if (_waitingForTutorialDelivery)
         {
             if (_feedback.HasPendingReplacement) return;
@@ -665,9 +665,14 @@ public partial class StudyRound : Node
         _tutorialFocus = _guidedItem.GetNodeOrNull<Marker3D>("TutorialFocus");
         _cameraControls.GestureLocked = true;
         _settings.SetTutorialBlocked(true);
-        _zoomLesson = _cameraControls.PracticingZoom = CurrentLevel.IsTutorial && _tutorialStepIndex == 3;
+        _zoomLesson = CurrentLevel.IsTutorial && _tutorialStepIndex == 3;
+        if (_zoomLesson)
+        {
+            _pendingPicks.Clear();
+            _cameraControls.CancelGesture();
+        }
         _orderPanel.SetTutorialHint(_zoomLesson
-            ? "向上滚动鼠标滚轮，放大看看。也可双指张开或点击亮圈。"
+            ? "向上滚动鼠标滚轮，放大看看。"
             : step.Hint);
     }
 

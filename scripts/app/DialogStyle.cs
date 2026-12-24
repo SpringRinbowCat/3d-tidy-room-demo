@@ -28,6 +28,43 @@ internal static class DialogStyle
         return hand;
     }
 
+    internal static TextureRect AddWheelGuide(Node parent)
+    {
+        var mouse = new TextureRect
+        {
+            Name = "WheelGuide", Visible = false, MouseFilter = Control.MouseFilterEnum.Ignore,
+            Texture = DTidyRoom.Art.ArtTexture.Load("res://assets/art/ui/tutorial-mouse.svg", 188),
+            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, Size = new Vector2(68, 94),
+            TextureFilter = Control.TextureFilterEnum.LinearWithMipmaps
+        };
+        parent.AddChild(mouse);
+        // A moving wheel notch and two chevrons travel upwards together.
+        var motion = new Control { Name = "ScrollUp", MouseFilter = Control.MouseFilterEnum.Ignore };
+        mouse.AddChild(motion);
+        motion.Draw += () =>
+        {
+            motion.DrawLine(new Vector2(29, 34), new Vector2(39, 34), new Color("fff7df"), 4, true);
+            for (int y = -6; y >= -18; y -= 12)
+            {
+                Vector2[] arrow = [new(21, y), new(34, y - 9), new(47, y)];
+                motion.DrawPolyline(arrow, new Color("573e2d"), 9, true);
+                motion.DrawPolyline(arrow, new Color("ffda82"), 5, true);
+            }
+        };
+        var scroll = motion.CreateTween().SetLoops();
+        scroll.Pause();
+        scroll.TweenProperty(motion, "position:y", -14f, .62).From(0f).SetTrans(Tween.TransitionType.Sine);
+        scroll.Parallel().TweenProperty(motion, "modulate:a", 1f, .12).From(0f);
+        scroll.Parallel().TweenProperty(motion, "modulate:a", 0f, .16).SetDelay(.46);
+        scroll.TweenInterval(.12);
+        mouse.VisibilityChanged += () =>
+        {
+            if (mouse.IsVisibleInTree()) scroll.Play();
+            else scroll.Pause();
+        };
+        return mouse;
+    }
+
     internal static PanelContainer CreateCard()
     {
         var paper = RoundedStyle(new Color("fff9ec"), new Color("e3d3b5"), 24);

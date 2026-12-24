@@ -48,7 +48,7 @@ public partial class PlayChecks : Node
                 orderUnlock.VolumeDb != trayUnlock.VolumeDb ||
                 effectsPlayers.Select(p => p.Stream).Distinct().Count() != effectsPlayers.Length - 1)
                 throw new InvalidOperationException("Missing, reused or misrouted effect");
-            await CheckZoomAlternatives();
+            await CheckRequiredWheel();
             await Play(0);
             await Delay(2);
             if (_sounds.Count(s => s == StudySound.Coins) != 8)
@@ -158,7 +158,7 @@ public partial class PlayChecks : Node
         return point;
     }
 
-    private async Task CheckZoomAlternatives()
+    private async Task CheckRequiredWheel()
     {
         foreach (bool pinch in new[] { false, true })
         {
@@ -170,6 +170,11 @@ public partial class PlayChecks : Node
                 await Delay(.3);
             }
             var cover = Room.FindItem(steps[3].ItemId)!;
+            var mouse = (TextureRect)_game.FindChild("WheelGuide", true, false);
+            var motion = mouse.GetNode<Control>("ScrollUp");
+            float before = motion.Position.Y;
+            if (!mouse.IsVisibleInTree() || ((Control)_game.FindChild("TutorialHand", true, false)).IsVisibleInTree())
+                throw new InvalidOperationException("Expected a mouse wheel guide instead of a finger");
             if (pinch)
             {
                 Touch(new Vector2(600, 420), true);
@@ -178,14 +183,29 @@ public partial class PlayChecks : Node
                 GetViewport().PushInput(new InputEventScreenTouch { Position = new Vector2(960, 420), Index = 1 }, true);
                 Touch(new Vector2(600, 420), false);
             }
-            else Tap(Target(cover));
-            await Delay(.4);
-            if (Camera.Fov >= 8 || Room.FindItem(cover.ItemId) == null || !LabelText("TutorialHint").Contains("暂存区"))
-                throw new InvalidOperationException($"Tutorial zoom fallback failed, pinch={pinch}");
+            else
+            {
+                Tap(Target(cover));
+                MouseClick(Target(cover));
+                MouseClick(mouse.GetGlobalRect().GetCenter());
+                GetViewport().PushInput(new InputEventMouseButton
+                {
+                    ButtonIndex = MouseButton.WheelDown, Position = Target(cover), Pressed = true
+                }, true);
+            }
+            await Delay(.2);
+            if (!mouse.IsVisibleInTree() || motion.Position.Y >= before || !Mathf.IsEqualApprox(Camera.Fov, 8) ||
+                Room.FindItem(cover.ItemId) == null || !LabelText("TutorialHint").Contains("滚轮"))
+                throw new InvalidOperationException($"Skipped the required upward scroll or missing motion, pinch={pinch}");
+            Wheel(mouse.GetGlobalRect().GetCenter());
+            await Delay(.25);
+            if (mouse.IsVisibleInTree() || Camera.Fov >= 8 || !LabelText("TutorialHint").Contains("暂存区"))
+                throw new InvalidOperationException("Wheel did not advance to tray practice");
+            CheckPointer(cover.ItemId);
             await Boot();
             if (Room.Remaining.Count() != 12) throw new InvalidOperationException("Partial tutorial was not reset");
         }
-        GD.Print("Pinch, tap fallback and tutorial restart passed");
+        GD.Print("Required upward wheel motion, rejected clicks and pinch, and tutorial restart passed");
     }
 
     private async Task Play(int number)
