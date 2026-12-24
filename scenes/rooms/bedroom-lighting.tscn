@@ -5,7 +5,7 @@ background_mode = 1
 background_color = Color(0.928, 0.922, 0.882, 1)
 ambient_light_source = 2
 ambient_light_color = Color(0.965, 0.95, 0.917, 1)
-ambient_light_energy = 0.46
+ambient_light_energy = 0.42
 
 [node name="Lighting" type="Node3D"]
 
@@ -13,19 +13,19 @@ ambient_light_energy = 0.46
 environment = SubResource("Morning")
 
 [node name="KeyLight" type="DirectionalLight3D" parent="."]
-rotation = Vector3(-0.88, -1.225, 0)
+rotation = Vector3(-0.935, -2.23, 0)
 light_color = Color(1, 0.897, 0.725, 1)
-light_energy = 0.48
+light_energy = 0.45
 shadow_enabled = true
 shadow_bias = 0.045
-shadow_normal_bias = 0.39
+shadow_normal_bias = 0.22
 shadow_opacity = 0.76
 shadow_blur = 1.52
 directional_shadow_mode = 0
 directional_shadow_max_distance = 108.0
 
 [node name="CoolFill" type="DirectionalLight3D" parent="."]
-rotation = Vector3(-0.38, 0.97, 0)
+rotation = Vector3(-0.42, 0.65, 0)
 light_color = Color(0.76, 0.86, 1, 1)
-light_energy = 0.21
+light_energy = 0.18
 light_specular = 0.18

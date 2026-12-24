@@ -60,12 +60,6 @@ void fragment() {
     } else {
         texture_tone = 0.028 * grain(uv * 42.0) + 0.032 * grain(uv * 3.3);
     }
-    if (finish == 3) {
-        // Shallow quilting between the stitched rows of the existing cover.
-        vec2 seam = abs(fract(local_point.xz / vec2(0.94, 0.96) + 0.5) - 0.5);
-        float loft = min(seam.x, seam.y);
-        texture_tone += n.y * (0.045 * smoothstep(0.0, 0.40, loft) - 0.05 * (1.0 - smoothstep(0.0, 0.08, loft)));
-    }
     // Softer bounce near the skirting and the joint between the two walls.
     vec2 wall_gap = max(room_point.xz - vec2(-5.74, -4.40), vec2(0.0));
     float depth = min(wall_gap.x, wall_gap.y);
@@ -75,6 +69,9 @@ void fragment() {
     vec3 offset = (room_point - window_center) * vec3(0.21, 0.45, 0.36);
     float sky = max(0.0, 1.0 - dot(offset, offset) * 0.54);
     ALBEDO = surface_color(tint.rgb, finish, room_point, local_point, n) * (bounce + texture_tone + sky * vec3(0.13, 0.105, 0.065));
+    // Soft daylight reflected from the timber floor onto the rear plaster.
+    float reflected = smoothstep(1.1, 3.8, room_point.y) * (1.0 - smoothstep(-4.4, -3.9, room_point.z));
+    EMISSION = ALBEDO * vec3(0.15, 0.117, 0.073) * reflected;
     ROUGHNESS = finish == 1 ? 0.68 : 0.95;
     sunlight = window_light(room_point) * smoothstep(0.25, 0.85, n.y);
 }
@@ -84,7 +81,7 @@ void light() {
     vec3 energy = LIGHT_COLOR * (diffuse * ATTENUATION / PI);
     // Only modulate the sun, preserving the ambient, bounce and bedside light.
     if (LIGHT_IS_DIRECTIONAL && (INV_VIEW_MATRIX * vec4(LIGHT, 0.0)).x < 0.0) {
-        energy *= vec3(0.64) + sunlight * vec3(1.53, 1.23, 0.66);
+        energy *= vec3(0.68) + sunlight * vec3(1.25, 1.02, 0.62);
     }
     DIFFUSE_LIGHT += energy;
 }

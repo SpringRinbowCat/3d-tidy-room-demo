@@ -1,0 +1,53 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="Walnut"]
+albedo_color = Color(0.416, 0.207, 0.112, 1)
+roughness = 0.4
+
+[sub_resource type="CylinderMesh" id="Taper"]
+material = SubResource("Walnut")
+top_radius = 0.092
+bottom_radius = 0.052
+height = 0.56
+radial_segments = 16
+
+[sub_resource type="SphereMesh" id="Bead"]
+material = SubResource("Walnut")
+radius = 0.109
+height = 0.184
+radial_segments = 16
+rings = 7
+
+[sub_resource type="CylinderMesh" id="Ring"]
+material = SubResource("Walnut")
+top_radius = 0.096
+bottom_radius = 0.096
+height = 0.04
+radial_segments = 16
+
+[sub_resource type="CylinderShape3D" id="Post"]
+radius = 0.095
+height = 0.56
+
+[node name="TurnedLeg" type="StaticBody3D"]
+
+[node name="Taper" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.28, 0)
+mesh = SubResource("Taper")
+
+[node name="Knuckle" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.431, 0)
+mesh = SubResource("Bead")
+
+[node name="Heel" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.088, 0)
+scale = Vector3(0.78, 0.73, 0.78)
+mesh = SubResource("Bead")
+
+[node name="Ring" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.34, 0)
+mesh = SubResource("Ring")
+
+[node name="Collision" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.28, 0)
+shape = SubResource("Post")
