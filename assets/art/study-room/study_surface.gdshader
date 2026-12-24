@@ -109,9 +109,16 @@ void fragment() {
     vec3 offset = (p - vec3(-5.66,3.05,-1.9))*vec3(.23,.40,.34);
     float sky = max(0.0, 1.0 - dot(offset,offset)*.65);
     vec3 light = vec3(1.0 - 0.34 * corner - 0.32 * base) + sky * vec3(.20,.18,.14);
+    if (finish == 2 && n.z > 0.91 && p.z < -4.36) {
+        // Indirect window light above the desk fades gradually across the plaster.
+        vec2 uv = vec2(p.x * 0.125 + 0.62, 1.15 - p.y * 0.21);
+        float bounce = textureLod(garden,uv,4.6).g;
+        float spread = 1.0 - smoothstep(0.4, 3.5, abs(p.x + p.y * 0.8 - 0.72));
+        light += vec3(0.20,0.16,0.12) * spread * (bounce + 0.10);
+    }
     if (p.y < 0.1 && n.y > 0.6) {
         vec2 apron = max(abs(p.xz - vec2(-0.68,-1.68)) - vec2(1.72,0.4),vec2(0));
-        light *= 0.63 + 0.37 * smoothstep(0.0,1.85,length(apron));
+        light *= 0.71 + 0.29 * smoothstep(0.0,1.85,length(apron));
         light += sun_patch(p) * vec3(0.48,0.41,0.30);
     }
     ALBEDO = color * light;

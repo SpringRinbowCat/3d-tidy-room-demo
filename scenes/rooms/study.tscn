@@ -1988,3 +1988,21 @@ material_override = SubResource("ShaderMaterial_kuraa")
 position = Vector3(0.70,1.867,0.598)
 mesh = SubResource("Ball")
 material_override = SubResource("ShaderMaterial_kuraa")
+
+[node name="FrontLegContact" type="MeshInstance3D" parent="WritingDesk"]
+position = Vector3(2.32,0.006,0.927)
+scale = Vector3(0.375,1,0.365)
+cast_shadow = 0
+mesh = SubResource("Contact")
+
+[node name="RearLegContact" type="MeshInstance3D" parent="WritingDesk"]
+position = Vector3(2.32,0.006,-0.913)
+scale = Vector3(0.375,1,0.365)
+cast_shadow = 0
+mesh = SubResource("Contact")
+
+[node name="FootContact" type="MeshInstance3D" parent="FloorLamp"]
+position = Vector3(0.014,0.005,0.022)
+scale = Vector3(0.992,1,0.99)
+cast_shadow = 0
+mesh = SubResource("Contact")

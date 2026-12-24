@@ -58,7 +58,7 @@ rings = 24
 ring_segments = 10
 
 [sub_resource type="PlaneMesh" id="PlaneMesh_5ea4u"]
-size = Vector2(0.58404, 0.39032003)
+size = Vector2(0.548, 0.458)
 
 [node name="Mug" type="StaticBody3D" unique_id=1889805208 groups=["small_pickup"]]
 collision_layer = 2
@@ -84,7 +84,7 @@ mesh = SubResource("TorusMesh_j1p2m")
 shape = ExtResource("1_pvpik")
 
 [node name="TableContact" type="MeshInstance3D" parent="." unique_id=583816992]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.07149999, 0.003, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.026, 0.003, 0)
 visible = false
 material_override = ExtResource("2_jioy7")
 cast_shadow = 0
