@@ -146,9 +146,6 @@ public partial class OrderPanel : CanvasLayer
 
     internal void FocusHiddenOrder()
     {
-        Rect2 rect = _cards[1].GetGlobalRect();
-        _orderTarget.Position = rect.Position;
-        _orderTarget.Size = rect.Size;
         _orderTarget.Show();
         FocusControl(_cards[1]);
     }
@@ -346,11 +343,12 @@ public partial class OrderPanel : CanvasLayer
         var guide = new CanvasLayer { Name = "TutorialGuide", Layer = TutorialLayer + 4 };
         AddChild(guide);
         _orderTarget = new Button { Name = "InspectOrder", Flat = true, Visible = false,
-            AccessibilityName = "查看笔记本订单" };
+            AccessibilityName = "点击任意位置继续" };
         foreach (string state in new[] { "normal", "hover", "pressed", "focus" })
             _orderTarget.AddThemeStyleboxOverride(state, new StyleBoxEmpty());
         _orderTarget.Pressed += () => OrderInspected?.Invoke();
         guide.AddChild(_orderTarget);
+        _orderTarget.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         guide.AddChild(_hintRoot);
         _hand = DialogStyle.AddTutorialHand(guide, "TutorialHand");
         _hintRoot.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.TopWide);

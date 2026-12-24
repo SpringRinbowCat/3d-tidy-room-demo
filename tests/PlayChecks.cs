@@ -365,6 +365,16 @@ public partial class PlayChecks : Node
         GD.Print("Free tray and order lessons with interrupted resume passed");
     }
 
+    private async Task CheckInspectDismissed()
+    {
+        await Delay(.25);
+        if (Button("InspectOrder").IsVisibleInTree() || Button("UseLens").Disabled || !Button("UseSpace").Disabled ||
+            Button("CloseSettings").IsVisibleInTree() || Room.FindItem("book_4") == null ||
+            StudyProgress.Load() is not { Lesson: ToolLesson.Lens, Tools.Lens: 1 } ||
+            _sounds.Contains(StudySound.EmptyTap))
+            throw new InvalidOperationException("Tap anywhere must advance to the lens without activating anything below");
+    }
+
     private async Task PlayLesson(bool legacy = false)
     {
         await Delay(.9);
@@ -372,16 +382,15 @@ public partial class PlayChecks : Node
             throw new InvalidOperationException("Lesson inventory or settings lock failed");
         await Escape();
         if (Button("CloseSettings").IsVisibleInTree()) throw new InvalidOperationException("Escape bypassed guide");
-        Tap(Target(Room.FindItem("book_4")!));
-        await Delay(.25);
-        if (Room.FindItem("book_4") == null || !Button("UseSpace").Disabled)
-            throw new InvalidOperationException("Skipped the guided lens");
-        if (!Button("InspectOrder").GetGlobalRect().HasPoint(Pointer()) || !Button("UseLens").Disabled ||
+        var order = (Control)_game.FindChild("OrderBox2", true, false);
+        if (!order.GetGlobalRect().HasPoint(Pointer()) || !Button("UseLens").Disabled ||
+            !LabelText("TutorialHint").Contains("点击任意位置继续") ||
             LabelText("OrderCount2") != "0 / 1" || Room.FindItem("notebook_2")?.IsConcealed != true ||
             Room.Remaining.Count(x => x.CategoryId == "notebook") != 1)
             throw new InvalidOperationException("Hidden notebook setup incorrect");
-        MouseClick(Pointer());
-        await Delay(.15);
+        if (legacy) MouseClick(Button("UseLens").GetGlobalRect().GetCenter());
+        else Tap(Target(Room.FindItem("book_4")!));
+        await CheckInspectDismissed();
         await UseGuidedTool(Booster.Lens);
         CheckHintFraming("folder_6");
         if (!legacy)
@@ -1194,6 +1203,8 @@ public partial class PlayChecks : Node
         if (!Button("InspectOrder").IsVisibleInTree() || saved.Lesson != ToolLesson.Inspect ||
             saved.Tools != new Stock(1, 1, 1) || saved.Coins != 125 || saved.Checkpoint != null)
             throw new InvalidOperationException("Uncleared first level did not restart its lesson");
+        MouseClick(Button("SettingsButton").GetGlobalRect().GetCenter());
+        await CheckInspectDismissed();
         saved.ResetUnclearedLesson(1);
         if (saved.Tools != new Stock(1, 1, 1)) throw new InvalidOperationException("Repeated grant");
         saved.HighestClearedLevel = 2;
@@ -1211,7 +1222,8 @@ public partial class PlayChecks : Node
         new StudyProgress { TutorialCompleted = true, HiddenItemGuideCompleted = true, LevelIndex = 1 }.Save();
         await Boot();
         await Click("PlayLevel");
-        await Click("InspectOrder");
+        MouseClick(new Vector2(20, 875));
+        await CheckInspectDismissed();
         var temp = ProjectSettings.GlobalizePath("user://study-progress.cfg.tmp");
         System.IO.Directory.CreateDirectory(temp);
         try

@@ -124,7 +124,7 @@ public partial class StudyRound
             }
             _orderPanel.SetTutorialHint(_progress.Lesson switch
             {
-                ToolLesson.Inspect => "亮起的物件里没有笔记本，它被挡住了。点击上方的笔记本订单。",
+                ToolLesson.Inspect => "笔记本被挡住了，亮起的物件里找不到它。点击任意位置继续。",
                 ToolLesson.Lens => "点击放大镜，找出笔记本藏在哪里。",
                 ToolLesson.Reveal => "笔记本藏在档案盒后面！点击发光的档案盒，把它移开。",
                 ToolLesson.Take => "找到了！点击发光的物件。",
