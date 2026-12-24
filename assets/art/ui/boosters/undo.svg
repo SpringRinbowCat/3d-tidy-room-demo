@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="192" height="192">
-<defs><linearGradient id="leaf" x2=".3" y2="1"><stop stop-color="#c2dd83"/><stop offset="1" stop-color="#53965d"/></linearGradient></defs>
-<path d="M25 18C52 17 61 31 58 52Q57 57 51 57H46Q41 57 42 50Q44 32 25 33V41Q25 45 21 42L4 28Q1 25 4 22L20 7Q25 3 25 9Z" fill="url(#leaf)" stroke="#416c41" stroke-width="2.5"/>
-<path d="M8 24L21 12M29 21Q48 21 53 34" stroke="#e3f6b5" fill="none" stroke-linecap="round" stroke-width="3"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 64 64">
+<path d="M6 26 27 8V19H36Q58 19 58 42V53H44V42Q44 33 35 33H27V44Z" stroke-linejoin="round" stroke="#143f3b" stroke-width="6" fill="#205148"/>
+<path d="M6 23 26 6V17H36Q58 17 58 39V49H44V39Q44 30 35 30H26V40Z" stroke-linejoin="round" stroke="#1e4842" stroke-width="3" fill="#5aab91"/>
+<path d="M13 22 23 13M29 20H38Q52 21 54 34" stroke-linecap="round" stroke="#d0edbc" stroke-width="3" fill="none"/>
+<path d="M44 44H58V51H44Z" fill="#fac469" stroke="#845530" stroke-width="2"/></svg>
