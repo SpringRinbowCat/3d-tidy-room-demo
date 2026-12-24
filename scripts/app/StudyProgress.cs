@@ -30,6 +30,23 @@ internal sealed class StudyProgress
     public long Coins { get; set; }
     public RoundCheckpoint? Checkpoint { get; set; }
 
+    // Refill only guided uses. The next lesson consumes exactly one of each,
+    // leaving earned stock intact even after repeated partial restarts.
+    internal void ResetUnclearedLesson(int number)
+    {
+        if (number <= HighestClearedLevel) return;
+        if (number == 2) ExpansionLearned = false;
+        if (number != 1 || Lesson == ToolLesson.NotStarted) return;
+        Tools += Lesson switch
+        {
+            ToolLesson.Complete => new Stock(1, 1, 1),
+            ToolLesson.Fill or ToolLesson.Space => new Stock(1, 1, 0),
+            ToolLesson.Reveal or ToolLesson.Take or ToolLesson.Store or ToolLesson.Undo => Stock.Unit(Booster.Lens),
+            _ => default
+        };
+        Lesson = ToolLesson.Inspect;
+    }
+
     public static StudyProgress? Load()
     {
         var progress = ProgressStorage.Load();

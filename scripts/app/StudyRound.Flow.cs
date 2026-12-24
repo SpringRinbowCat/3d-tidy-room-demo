@@ -82,13 +82,11 @@ public partial class StudyRound
 
     private void RestartFromHome(RoundCheckpoint checkpoint)
     {
-        _progress.Checkpoint = null;
-        if (SaveProgress())
+        if (TryResetProgress(checkpoint.LevelIndex, archive: false))
         {
             EnterFromHome(checkpoint.LevelIndex);
             return;
         }
-        _progress.Checkpoint = checkpoint;
         _settings.ShowWriteFailure(() => RestartFromHome(checkpoint), () => OfferResume(checkpoint, allowRestart: true), "取消");
     }
 
@@ -158,17 +156,24 @@ public partial class StudyRound
         AnimateChallengeArrival();
     }
 
+    private bool TryResetProgress(int number, bool archive)
+    {
+        var original = (_progress.Checkpoint, _progress.Tools, _progress.Lesson, _progress.ExpansionLearned);
+        _progress.Checkpoint = null;
+        _progress.ResetUnclearedLesson(number);
+        if (archive ? ProgressStorage.ArchiveAndSave(_progress) : SaveProgress()) return true;
+        (_progress.Checkpoint, _progress.Tools, _progress.Lesson, _progress.ExpansionLearned) = original;
+        return false;
+    }
+
     private void ResetInvalidRound()
     {
-        var original = _progress.Checkpoint;
-        _progress.Checkpoint = null;
-        if (ProgressStorage.ArchiveAndSave(_progress))
+        if (TryResetProgress(_progress.LevelIndex, archive: true))
         {
             _settings.ShowSaveStatus(true);
             EnterFromHome(_progress.LevelIndex);
             return;
         }
-        _progress.Checkpoint = original;
         _settings.ShowWriteFailure(ResetInvalidRound, () => { });
     }
 
@@ -290,6 +295,10 @@ public partial class StudyRound
             _progress.HighestClearedLevel = Math.Max(_progress.HighestClearedLevel, currentLevel);
             _progress.LevelIndex = Math.Max(_progress.LevelIndex, nextLevel);
         }
+        else
+        {
+            _progress.ResetUnclearedLesson(currentLevel);
+        }
 
         SaveProgress();
         StudyLevel playedLevel = CurrentLevel;
@@ -300,6 +309,7 @@ public partial class StudyRound
 
     private void RestartChallenge(int number, StudyLevel level)
     {
+        if (number == 1 && _progress.Lesson != ToolLesson.Complete) level = StudyLevel.LensPractice;
         PrepareRound(number, level);
         AnimateChallengeArrival();
     }

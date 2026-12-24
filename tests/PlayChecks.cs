@@ -96,6 +96,7 @@ public partial class PlayChecks : Node
             await CheckExpansion();
             await CheckUnlockOffers();
             await CheckResumeChoices();
+            await CheckLessonRestart();
             await CheckWriteFailure();
             await CheckStorage();
             _game.QueueFree();
@@ -1138,13 +1139,47 @@ public partial class PlayChecks : Node
         if (saved is not { Checkpoint: null, LevelIndex: 2, HighestClearedLevel: 1, Coins: 125, Lesson: ToolLesson.Complete } ||
             saved.Tools != tools || Room.Remaining.Count() != 20 || Room.FindItem("pillow_2") == null ||
             !Button("UnlockOrder").IsVisibleInTree() || !Button("UnlockCoinTray").IsVisibleInTree() ||
-            !Button("UnlockAdTray").IsVisibleInTree() || Button("UseSpace").Disabled)
+            saved.ExpansionLearned || !Button("UseSpace").Disabled)
             throw new InvalidOperationException("Restart did not reset just the current round");
+        await PlayFreeUnlocks();
         Tap(Target(Room.FindItem("slippers_3")!));
         await Delay(.5);
         if (StudyProgress.Load()!.Checkpoint?.Pickups is not ["slippers_3"])
             throw new InvalidOperationException("Restart did not enter a fresh playable level");
         GD.Print("Startup deferral, manual resume and level restart passed");
+    }
+
+    private async Task CheckLessonRestart()
+    {
+        new StudyProgress
+        {
+            TutorialCompleted = true, HiddenItemGuideCompleted = true, Lesson = ToolLesson.Complete, Coins = 125,
+            Checkpoint = new RoundCheckpoint(1, ["folder_6", "notebook_2"], RoomTheme.Study, default, [],
+                StudyLevel.LensPractice.ScenePath, SingleNotebook: true)
+        }.Save();
+        await Boot();
+        await Click("PrimaryChoice");
+        if (Button("SettingsButton").Disabled || Room.Remaining.Count() != 15)
+            throw new InvalidOperationException("Continue repeated the completed lesson");
+        await Click("SettingsButton");
+        await Click("ExitLevel");
+        await Click("SecondaryChoice");
+        await Click("PlayLevel");
+        await Click("SecondaryChoice");
+        var saved = StudyProgress.Load()!;
+        if (!Button("InspectOrder").IsVisibleInTree() || saved.Lesson != ToolLesson.Inspect ||
+            saved.Tools != new Stock(1, 1, 1) || saved.Coins != 125 || saved.Checkpoint != null)
+            throw new InvalidOperationException("Uncleared first level did not restart its lesson");
+        saved.ResetUnclearedLesson(1);
+        if (saved.Tools != new Stock(1, 1, 1)) throw new InvalidOperationException("Repeated grant");
+        saved.HighestClearedLevel = 2;
+        saved.Lesson = ToolLesson.Complete;
+        saved.ExpansionLearned = true;
+        saved.ResetUnclearedLesson(1);
+        saved.ResetUnclearedLesson(2);
+        if (saved.Lesson != ToolLesson.Complete || !saved.ExpansionLearned)
+            throw new InvalidOperationException("Already cleared lessons were reset");
+        GD.Print("Uncleared lesson restart and completed round resume passed");
     }
 
     private async Task CheckWriteFailure()
@@ -1173,12 +1208,12 @@ public partial class PlayChecks : Node
         try
         {
             await Click("SecondaryChoice");
-            if (StudyProgress.Load()!.Checkpoint == null || Button("PrimaryChoice").Text != "重试")
+            if (StudyProgress.Load() is not { Checkpoint: not null, Lesson: ToolLesson.Reveal, Tools.Lens: 0 } || Button("PrimaryChoice").Text != "重试")
                 throw new InvalidOperationException("Restart lost progress after a failed write");
         }
         finally { System.IO.Directory.Delete(temp); }
         await Click("PrimaryChoice");
-        if (StudyProgress.Load()!.Checkpoint != null || Button("PlayLevel").IsVisibleInTree() || Room.FindItem("book_8") == null)
+        if (StudyProgress.Load() is not { Checkpoint: null, Lesson: ToolLesson.Inspect, Tools.Lens: 1 } || !Button("InspectOrder").IsVisibleInTree())
             throw new InvalidOperationException("Restart retry failed");
         GD.Print("Guided save rollback, exit and restart retry passed");
     }
