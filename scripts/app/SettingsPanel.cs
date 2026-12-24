@@ -36,7 +36,6 @@ public partial class SettingsPanel : CanvasLayer
     private string _exitMessage = string.Empty;
     private HSlider _music = null!;
     private HSlider _effects = null!;
-    private CheckButton _maximize = null!;
     private CheckButton _fullScreen = null!;
     private Button _exitLevel = null!;
     private bool _volumeChanged;
@@ -75,7 +74,6 @@ public partial class SettingsPanel : CanvasLayer
         _gear.OffsetRight = -64.0f;
         _gear.OffsetTop = 64.0f;
         _gear.OffsetBottom = 64.0f + ButtonSize;
-        _maximize.Hide();
         _exitLevel.Hide();
         ShowGear();
     }
@@ -87,7 +85,6 @@ public partial class SettingsPanel : CanvasLayer
         _gear.OffsetRight = 24.0f + ButtonSize;
         _gear.OffsetTop = 24.0f;
         _gear.OffsetBottom = 24.0f + ButtonSize;
-        _maximize.Visible = OperatingSystem.IsWindows() && !Engine.IsEmbeddedInEditor();
         _exitLevel.Show();
         _exitMessage = tutorial
             ? "退出后，下次进入时将重新开始教学。"
@@ -206,8 +203,7 @@ public partial class SettingsPanel : CanvasLayer
         _music = AddSlider(content, "Music", "音乐音量", Load("music_volume"));
         _effects = AddSlider(content, "Effects", "音效音量", Load("effects_volume"));
 
-        _maximize = AddMode(content, "窗口最大化", "MaximizeWindow", Window.ModeEnum.Maximized);
-        _fullScreen = AddMode(content, "全屏", "FullScreen", Window.ModeEnum.Fullscreen);
+        _fullScreen = AddFullScreenToggle(content);
         GetWindow().SizeChanged += SyncWindowMode;
         content.AddChild(CreateLabel("游戏进度仅保存在本机", 16, Ink));
 
@@ -222,9 +218,9 @@ public partial class SettingsPanel : CanvasLayer
         content.AddChild(_exitLevel);
     }
 
-    private CheckButton AddMode(VBoxContainer content, string caption, string name, Window.ModeEnum mode)
+    private CheckButton AddFullScreenToggle(VBoxContainer content)
     {
-        var toggle = new CheckButton { Name = name, Text = caption, CustomMinimumSize = new Vector2(0, 46) };
+        var toggle = new CheckButton { Name = "FullScreen", Text = "全屏", CustomMinimumSize = new Vector2(0, 46) };
         ApplyButtonStyle(toggle, new Color("f5eddd"), new Color("e3d5bb"), Ink);
         toggle.AddThemeIconOverride("unchecked", ArtTexture.Load("res://assets/art/ui/settings-toggle-off.svg", 42));
         toggle.AddThemeIconOverride("checked", ArtTexture.Load("res://assets/art/ui/settings-toggle-on.svg", 42));
@@ -232,7 +228,7 @@ public partial class SettingsPanel : CanvasLayer
         {
             var window = GetWindow();
             if (window.Mode != Window.ModeEnum.Windowed) window.Mode = Window.ModeEnum.Windowed;
-            if (enabled) window.Mode = mode;
+            if (enabled) window.Mode = Window.ModeEnum.Fullscreen;
             SyncWindowMode();
         };
         content.AddChild(toggle);
@@ -241,7 +237,6 @@ public partial class SettingsPanel : CanvasLayer
 
     private void SyncWindowMode()
     {
-        _maximize.SetPressedNoSignal(GetWindow().Mode == Window.ModeEnum.Maximized);
         _fullScreen.SetPressedNoSignal(GetWindow().Mode == Window.ModeEnum.Fullscreen);
     }
 
@@ -254,7 +249,7 @@ public partial class SettingsPanel : CanvasLayer
 
         SyncWindowMode();
         DropDialog(_dialog);
-        Control[] options = [_close, _music, _effects, _maximize, _fullScreen, _exitLevel];
+        Control[] options = [_close, _music, _effects, _fullScreen, _exitLevel];
         SetFocusLoop(options.Where(option => option.Visible).ToArray());
         _close.GrabFocus(hideFocus: !_gear.HasFocus(ignoreHiddenFocus: true));
     }

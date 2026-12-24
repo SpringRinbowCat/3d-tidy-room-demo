@@ -309,6 +309,10 @@ public partial class PlayChecks : Node
         NewProfile(5);
         await Boot();
         await Click("PlayLevel");
+        await Click("SettingsButton");
+        if (_game.FindChild("MaximizeWindow", true, false) != null || !Button("FullScreen").IsVisibleInTree())
+            throw new InvalidOperationException("Unexpected display options in level settings");
+        await Click("CloseSettings");
         var panel = (Panel)_game.FindChild("ToolPlate", true, false);
         var center = panel.GetGlobalRect().GetCenter();
         if (!Mathf.IsEqualApprox(center.X, GetViewport().GetVisibleRect().Size.X / 2))
