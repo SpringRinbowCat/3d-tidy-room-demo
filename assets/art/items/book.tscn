@@ -5,9 +5,19 @@
 [ext_resource type="Shape3D" path="res://assets/art/items/book-collision.res" id="1_frmxt"]
 [ext_resource type="Material" path="res://assets/art/items/table-contact.tres" id="2_o5fj3"]
 
+[ext_resource type="Material" path="res://assets/art/items/fittings/cream.tres" id="cream"]
+
+[ext_resource type="Material" path="res://assets/art/items/fittings/gilt.tres" id="gilt"]
+
+[ext_resource type="Material" path="res://assets/art/items/fittings/ink.tres" id="ink"]
+
+[ext_resource type="Mesh" path="res://assets/art/items/fittings/trim.tres" id="trim"]
+
+[ext_resource type="Texture2D" path="res://assets/art/study-room/botanical-print.png" id="lemons"]
+
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_bji3c"]
-albedo_color = Color(0.15686275, 0.34901962, 0.34509805, 1)
-roughness = 0.75
+albedo_color = Color(0.098, 0.3137, 0.3569, 1)
+roughness = 0.69
 
 [sub_resource type="ArrayMesh" id="ArrayMesh_5bi5q"]
 _surfaces = [{
@@ -22,7 +32,7 @@ _surfaces = [{
 }]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_otv7e"]
-albedo_color = Color(0.8980392, 0.83137256, 0.69411767, 1)
+albedo_color = Color(0.9216, 0.8549, 0.7373, 1)
 roughness = 0.75
 
 [sub_resource type="ArrayMesh" id="ArrayMesh_36ogs"]
@@ -62,8 +72,8 @@ _surfaces = [{
 }]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_26ci6"]
-albedo_color = Color(0.9137255, 0.8352941, 0.6509804, 1)
-roughness = 0.75
+albedo_color = Color(0.851, 0.651, 0.3333, 1)
+roughness = 0.37
 
 [sub_resource type="ArrayMesh" id="ArrayMesh_i6pn1"]
 _surfaces = [{
@@ -77,6 +87,13 @@ _surfaces = [{
 
 [sub_resource type="PlaneMesh" id="PlaneMesh_1arek"]
 size = Vector2(0.74648, 0.9401001)
+
+[sub_resource type="StandardMaterial3D" id="Plate"]
+albedo_texture = ExtResource("lemons")
+roughness = 0.8
+[sub_resource type="PlaneMesh" id="LemonPlate"]
+material = SubResource("Plate")
+size = Vector2(0.245,0.308)
 
 [node name="Book" type="StaticBody3D" unique_id=1155473666]
 collision_layer = 2
@@ -106,8 +123,8 @@ material_override = SubResource("StandardMaterial3D_bji3c")
 mesh = SubResource("ArrayMesh_1g61y")
 
 [node name="Emblem" type="MeshInstance3D" parent="ItemModel" unique_id=1000065559]
-material_override = SubResource("StandardMaterial3D_26ci6")
-mesh = SubResource("ArrayMesh_i6pn1")
+position = Vector3(0.04,0.14,-0.04)
+mesh = SubResource("LemonPlate")
 
 [node name="Collision" type="CollisionShape3D" parent="." unique_id=705138731]
 shape = ExtResource("1_frmxt")
@@ -118,3 +135,27 @@ visible = false
 material_override = ExtResource("2_o5fj3")
 cast_shadow = 0
 mesh = SubResource("PlaneMesh_1arek")
+
+[node name="QuarterBinding" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(-0.232,0.14,0)
+scale = Vector3(0.072,0.003,0.777)
+mesh = ExtResource("trim")
+material_override = ExtResource("ink")
+
+[node name="BindingFoil" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(-0.187,0.14,0)
+scale = Vector3(0.012,0.003,0.772)
+mesh = ExtResource("trim")
+material_override = ExtResource("gilt")
+
+[node name="Title" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0.042,0.14,0.217)
+scale = Vector3(0.268,0.004,0.024)
+mesh = ExtResource("trim")
+material_override = ExtResource("cream")
+
+[node name="Bookmark" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0.16,0.067,0.381)
+scale = Vector3(0.067,0.012,0.063)
+mesh = ExtResource("trim")
+material_override = ExtResource("gilt")

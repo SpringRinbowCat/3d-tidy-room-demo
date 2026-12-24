@@ -3,16 +3,20 @@
 [ext_resource type="Script" path="res://scripts/world/RoomItem.cs" id="item"]
 [ext_resource type="Material" path="res://assets/art/items/table-contact.tres" id="contact"]
 
+[ext_resource type="Material" path="res://assets/art/items/fittings/cream.tres" id="cream"]
+
+[ext_resource type="Mesh" path="res://assets/art/items/fittings/trim.tres" id="trim"]
+
 [sub_resource type="StandardMaterial3D" id="Satin"]
-albedo_color = Color(0.52, 0.45, 0.78, 1)
-roughness = 0.65
+albedo_color = Color(0.4039, 0.3137, 0.5333, 1)
+roughness = 0.45
 
 [sub_resource type="StandardMaterial3D" id="Piping"]
-albedo_color = Color(0.22, 0.15, 0.44, 1)
+albedo_color = Color(0.2549, 0.1765, 0.3255, 1)
 roughness = 0.78
 
 [sub_resource type="StandardMaterial3D" id="Thread"]
-albedo_color = Color(1, 0.86, 0.55, 1)
+albedo_color = Color(0.9569, 0.7843, 0.4588, 1)
 roughness = 0.76
 
 [sub_resource type="SphereMesh" id="Pad"]
@@ -132,3 +136,17 @@ visible = false
 material_override = ExtResource("contact")
 cast_shadow = 0
 mesh = SubResource("Shadow")
+
+[node name="LeftLash" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(-0.167,0.099,0.064)
+rotation = Vector3(0,0.38,0)
+scale = Vector3(0.014,0.008,0.047)
+mesh = ExtResource("trim")
+material_override = ExtResource("cream")
+
+[node name="RightLash" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0.167,0.099,0.064)
+rotation = Vector3(0,-0.38,0)
+scale = Vector3(0.014,0.008,0.047)
+mesh = ExtResource("trim")
+material_override = ExtResource("cream")

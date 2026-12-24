@@ -1,27 +1,37 @@
 [gd_scene format=3]
 [ext_resource type="Script" path="res://scripts/world/RoomItem.cs" id="script"]
 [ext_resource type="Material" path="res://assets/art/items/table-contact.tres" id="shade"]
+[ext_resource type="Mesh" path="res://assets/art/items/fittings/dial.tres" id="dial"]
+
+[ext_resource type="Material" path="res://assets/art/items/fittings/gilt.tres" id="gilt"]
+
+[ext_resource type="Material" path="res://assets/art/items/fittings/ink.tres" id="ink"]
+
+[ext_resource type="Mesh" path="res://assets/art/items/fittings/trim.tres" id="trim"]
+
+[ext_resource type="Mesh" path="res://assets/art/items/fittings/rounded.tres" id="rounded"]
+
 [sub_resource type="StandardMaterial3D" id="berry"]
-albedo_color = Color(0.55,0.14,0.17,1)
+albedo_color = Color(0.4039, 0.2, 0.2078, 1)
+roughness = 0.66
+
+
 [sub_resource type="StandardMaterial3D" id="leather"]
-albedo_color = Color(0.78,0.27,0.21,1)
+albedo_color = Color(0.6157, 0.3216, 0.2039, 1)
+roughness = 0.54
+
+
 [sub_resource type="StandardMaterial3D" id="brass"]
-albedo_color = Color(1,0.73,0.27,1)
+albedo_color = Color(0.8588, 0.6627, 0.3373, 1)
 metallic = 0.32
-[sub_resource type="BoxMesh" id="body"]
-size = Vector3(0.836,0.48,0.26)
-material = SubResource("berry")
-[sub_resource type="BoxMesh" id="flap"]
-size = Vector3(0.86,0.246,0.29)
-material = SubResource("leather")
+roughness = 0.31
+
+
 [sub_resource type="BoxMesh" id="latch"]
 size = Vector3(0.128,0.09,0.035)
 material = SubResource("brass")
 [sub_resource type="BoxMesh" id="strap"]
 size = Vector3(0.06,0.12,0.056)
-material = SubResource("berry")
-[sub_resource type="BoxMesh" id="grip"]
-size = Vector3(0.32,0.045,0.056)
 material = SubResource("berry")
 [sub_resource type="BoxShape3D" id="hull"]
 size = Vector3(0.86,0.636,0.32)
@@ -35,10 +45,14 @@ CategoryId = "satchel"
 [node name="ItemModel" type="Node3D" parent="."]
 [node name="Bag" type="MeshInstance3D" parent="ItemModel"]
 position = Vector3(0,0.24,0)
-mesh = SubResource("body")
+scale = Vector3(0.889,2.182,0.321)
+material_override = SubResource("berry")
+mesh = ExtResource("rounded")
 [node name="Flap" type="MeshInstance3D" parent="ItemModel"]
 position = Vector3(0,0.371,0)
-mesh = SubResource("flap")
+scale = Vector3(0.915,1.118,0.358)
+material_override = SubResource("leather")
+mesh = ExtResource("rounded")
 [node name="Clasp" type="MeshInstance3D" parent="ItemModel"]
 position = Vector3(0,0.248,0.155)
 mesh = SubResource("latch")
@@ -50,7 +64,9 @@ position = Vector3(0.13,0.554,0)
 mesh = SubResource("strap")
 [node name="Handle" type="MeshInstance3D" parent="ItemModel"]
 position = Vector3(0,0.614,0)
-mesh = SubResource("grip")
+scale = Vector3(0.34,0.205,0.069)
+material_override = SubResource("berry")
+mesh = ExtResource("rounded")
 [node name="Collision" type="CollisionShape3D" parent="."]
 position = Vector3(0,0.318,0.015)
 shape = SubResource("hull")
@@ -59,3 +75,34 @@ position = Vector3(0,0.003,0)
 material_override = ExtResource("shade")
 cast_shadow = 0
 mesh = SubResource("shadow")
+
+[node name="LeftStrap" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(-0.295,0.25,0.135)
+scale = Vector3(0.056,0.444,0.029)
+mesh = ExtResource("trim")
+material_override = SubResource("berry")
+
+[node name="RightStrap" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0.295,0.25,0.135)
+scale = Vector3(0.056,0.444,0.029)
+mesh = ExtResource("trim")
+material_override = SubResource("berry")
+
+[node name="LeftKeeper" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(-0.295,0.225,0.153)
+scale = Vector3(0.069,0.042,0.012)
+mesh = ExtResource("trim")
+material_override = ExtResource("gilt")
+
+[node name="RightKeeper" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0.295,0.225,0.153)
+scale = Vector3(0.069,0.042,0.012)
+mesh = ExtResource("trim")
+material_override = ExtResource("gilt")
+
+[node name="Keyhole" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0,0.248,0.173)
+rotation = Vector3(1.5708,0,0)
+scale = Vector3(0.04,0.008,0.04)
+mesh = ExtResource("dial")
+material_override = ExtResource("ink")

@@ -3,16 +3,22 @@
 [ext_resource type="Script" path="res://scripts/world/RoomItem.cs" id="item"]
 [ext_resource type="Material" path="res://assets/art/items/table-contact.tres" id="contact"]
 
+[ext_resource type="Mesh" path="res://assets/art/items/fittings/dial.tres" id="dial"]
+
+[ext_resource type="Material" path="res://assets/art/items/fittings/gilt.tres" id="gilt"]
+
+[ext_resource type="Material" path="res://assets/art/items/fittings/ink.tres" id="ink"]
+
+[ext_resource type="Mesh" path="res://assets/art/items/fittings/trim.tres" id="trim"]
+
+[ext_resource type="Mesh" path="res://assets/art/items/fittings/rounded.tres" id="rounded"]
+
 [sub_resource type="StandardMaterial3D" id="red"]
-albedo_color = Color(0.78,0.15,0.1,1)
-roughness = 0.33
+albedo_color = Color(0.7059, 0.2549, 0.2, 1)
+roughness = 0.26
 
 [sub_resource type="StandardMaterial3D" id="wood"]
-albedo_color = Color(0.43,0.22,0.13,1)
-
-[sub_resource type="BoxMesh" id="base"]
-material = SubResource("wood")
-size = Vector3(0.34,0.093,0.26)
+albedo_color = Color(0.5765, 0.3686, 0.2235, 1)
 
 [sub_resource type="CylinderMesh" id="neck"]
 material = SubResource("red")
@@ -44,7 +50,9 @@ CategoryId = "stamp"
 
 [node name="Wood" type="MeshInstance3D" parent="ItemModel"]
 position = Vector3(0,0.0465,0)
-mesh = SubResource("base")
+scale = Vector3(0.3617,0.4227,0.321)
+material_override = SubResource("wood")
+mesh = ExtResource("rounded")
 
 [node name="Handle" type="MeshInstance3D" parent="ItemModel"]
 position = Vector3(0,0.163,0)
@@ -63,3 +71,15 @@ position = Vector3(0,0.002,0)
 cast_shadow = 0
 mesh = SubResource("shadow")
 material_override = ExtResource("contact")
+
+[node name="InkPad" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0,0.012,0)
+scale = Vector3(0.344,0.023,0.264)
+mesh = ExtResource("trim")
+material_override = ExtResource("ink")
+
+[node name="Collar" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0,0.104,0)
+scale = Vector3(0.166,0.028,0.166)
+mesh = ExtResource("dial")
+material_override = ExtResource("gilt")

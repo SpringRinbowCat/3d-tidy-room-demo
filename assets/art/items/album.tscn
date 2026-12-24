@@ -1,21 +1,25 @@
 [gd_scene format=3]
 [ext_resource type="Script" path="res://scripts/world/RoomItem.cs" id="script"]
 [ext_resource type="Material" path="res://assets/art/items/table-contact.tres" id="shade"]
+[ext_resource type="Material" path="res://assets/art/items/fittings/cream.tres" id="cream"]
+
+[ext_resource type="Material" path="res://assets/art/items/fittings/gilt.tres" id="gilt"]
+
+[ext_resource type="Material" path="res://assets/art/items/fittings/ink.tres" id="ink"]
+
+[ext_resource type="Mesh" path="res://assets/art/items/fittings/trim.tres" id="trim"]
+
+[ext_resource type="Mesh" path="res://assets/art/items/fittings/rounded.tres" id="rounded"]
+
 [sub_resource type="StandardMaterial3D" id="cloth"]
-albedo_color = Color(0.42,0.25,0.59,1)
+albedo_color = Color(0.4118, 0.2667, 0.3961, 1)
 [sub_resource type="StandardMaterial3D" id="pages"]
-albedo_color = Color(0.96,0.84,0.63,1)
+albedo_color = Color(0.9529, 0.8745, 0.7137, 1)
 [sub_resource type="StandardMaterial3D" id="gold"]
-albedo_color = Color(0.97,0.68,0.22,1)
-[sub_resource type="BoxMesh" id="cover"]
-material = SubResource("cloth")
-size = Vector3(0.91,0.023,0.534)
+albedo_color = Color(0.9216, 0.7529, 0.4588, 1)
 [sub_resource type="BoxMesh" id="spine"]
 material = SubResource("cloth")
 size = Vector3(0.065,0.148,0.534)
-[sub_resource type="BoxMesh" id="leaves"]
-material = SubResource("pages")
-size = Vector3(0.82,0.148,0.498)
 [sub_resource type="BoxMesh" id="plate"]
 material = SubResource("gold")
 size = Vector3(0.255,0.002,0.17)
@@ -30,16 +34,22 @@ CategoryId = "album"
 [node name="ItemModel" type="Node3D" parent="."]
 [node name="Lower" type="MeshInstance3D" parent="ItemModel"]
 position = Vector3(0,0.0115,0)
-mesh = SubResource("cover")
+scale = Vector3(0.91,0.023,0.534)
+material_override = SubResource("cloth")
+mesh = ExtResource("trim")
 [node name="Upper" type="MeshInstance3D" parent="ItemModel"]
 position = Vector3(0,0.1825,0)
-mesh = SubResource("cover")
+scale = Vector3(0.91,0.023,0.534)
+material_override = SubResource("cloth")
+mesh = ExtResource("trim")
 [node name="Spine" type="MeshInstance3D" parent="ItemModel"]
 position = Vector3(-0.4225,0.097,0)
 mesh = SubResource("spine")
 [node name="Pages" type="MeshInstance3D" parent="ItemModel"]
 position = Vector3(0.02,0.097,0)
-mesh = SubResource("leaves")
+scale = Vector3(0.8723,0.6727,0.6148)
+material_override = SubResource("pages")
+mesh = ExtResource("rounded")
 [node name="Plate" type="MeshInstance3D" parent="ItemModel"]
 position = Vector3(0.036,0.195,0)
 mesh = SubResource("plate")
@@ -51,3 +61,21 @@ position = Vector3(0,0.003,0)
 material_override = ExtResource("shade")
 cast_shadow = 0
 mesh = SubResource("shadow")
+
+[node name="LeatherSpine" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(-0.389,0.194,0)
+scale = Vector3(0.128,0.004,0.533)
+mesh = ExtResource("trim")
+material_override = ExtResource("ink")
+
+[node name="Gilding" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(-0.306,0.194,0)
+scale = Vector3(0.014,0.004,0.525)
+mesh = ExtResource("trim")
+material_override = ExtResource("gilt")
+
+[node name="Mat" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0.036,0.197,0)
+scale = Vector3(0.214,0.003,0.135)
+mesh = ExtResource("trim")
+material_override = ExtResource("cream")

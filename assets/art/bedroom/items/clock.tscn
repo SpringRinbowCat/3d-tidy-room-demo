@@ -5,9 +5,19 @@
 [ext_resource type="Shape3D" path="res://assets/art/bedroom/items/clock-collision.res" id="1_75qpd"]
 [ext_resource type="Material" path="res://assets/art/items/table-contact.tres" id="2_8l5wu"]
 
+[ext_resource type="Mesh" path="res://assets/art/items/fittings/dial.tres" id="dial"]
+
+[ext_resource type="Material" path="res://assets/art/items/fittings/gilt.tres" id="gilt"]
+
+[ext_resource type="Material" path="res://assets/art/items/fittings/ink.tres" id="ink"]
+
+[ext_resource type="Mesh" path="res://assets/art/items/fittings/rim.tres" id="rim"]
+
+[ext_resource type="Mesh" path="res://assets/art/items/fittings/trim.tres" id="trim"]
+
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_2c2kt"]
-albedo_color = Color(0.9019608, 0.7019608, 0.30588236, 1)
-roughness = 0.75
+albedo_color = Color(0.7725, 0.3412, 0.2196, 1)
+roughness = 0.3
 
 [sub_resource type="CylinderMesh" id="CylinderMesh_ntl5v"]
 top_radius = 0.245
@@ -16,7 +26,7 @@ height = 0.17
 radial_segments = 32
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_gbxqu"]
-albedo_color = Color(1, 0.9411765, 0.8117647, 1)
+albedo_color = Color(1.0, 0.9451, 0.7882, 1)
 roughness = 0.75
 
 [sub_resource type="CylinderMesh" id="CylinderMesh_6xr52"]
@@ -26,7 +36,7 @@ height = 0.022
 radial_segments = 32
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_afol4"]
-albedo_color = Color(0.4117647, 0.33333334, 0.25490198, 1)
+albedo_color = Color(0.0902, 0.1843, 0.2235, 1)
 roughness = 0.75
 
 [sub_resource type="ArrayMesh" id="ArrayMesh_2qc2j"]
@@ -148,3 +158,47 @@ visible = false
 material_override = ExtResource("2_8l5wu")
 cast_shadow = 0
 mesh = SubResource("PlaneMesh_jx7sk")
+
+[node name="Bezel" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0,0.29,0.09)
+rotation = Vector3(1.5708,0,0)
+scale = Vector3(0.454,0.215,0.454)
+mesh = ExtResource("rim")
+material_override = ExtResource("gilt")
+
+[node name="Axle" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0,0.29,0.122)
+rotation = Vector3(1.5708,0,0)
+scale = Vector3(0.053,0.012,0.053)
+mesh = ExtResource("dial")
+material_override = ExtResource("gilt")
+
+[node name="Hammer" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0,0.562,0)
+scale = Vector3(0.123,0.057,0.048)
+mesh = ExtResource("trim")
+material_override = ExtResource("gilt")
+
+[node name="Noon" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0,0.455,0.103)
+scale = Vector3(0.021,0.038,0.008)
+mesh = ExtResource("trim")
+material_override = ExtResource("ink")
+
+[node name="Six" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0,0.125,0.103)
+scale = Vector3(0.021,0.038,0.008)
+mesh = ExtResource("trim")
+material_override = ExtResource("ink")
+
+[node name="Nine" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(-0.165,0.29,0.103)
+scale = Vector3(0.038,0.021,0.008)
+mesh = ExtResource("trim")
+material_override = ExtResource("ink")
+
+[node name="Three" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0.165,0.29,0.103)
+scale = Vector3(0.038,0.021,0.008)
+mesh = ExtResource("trim")
+material_override = ExtResource("ink")

@@ -5,9 +5,19 @@
 [ext_resource type="Shape3D" path="res://assets/art/items/folder-collision.res" id="1_npa3o"]
 [ext_resource type="Material" path="res://assets/art/items/table-contact.tres" id="2_arumj"]
 
+[ext_resource type="Material" path="res://assets/art/items/fittings/cream.tres" id="cream"]
+
+[ext_resource type="Mesh" path="res://assets/art/items/fittings/dial.tres" id="dial"]
+
+[ext_resource type="Material" path="res://assets/art/items/fittings/gilt.tres" id="gilt"]
+
+[ext_resource type="Material" path="res://assets/art/items/fittings/ink.tres" id="ink"]
+
+[ext_resource type="Mesh" path="res://assets/art/items/fittings/trim.tres" id="trim"]
+
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_h4eqj"]
-albedo_color = Color(0.6627451, 0.30980393, 0.20784314, 1)
-roughness = 0.75
+albedo_color = Color(0.7216, 0.3216, 0.2353, 1)
+roughness = 0.61
 
 [sub_resource type="ArrayMesh" id="ArrayMesh_bpgck"]
 _surfaces = [{
@@ -22,7 +32,7 @@ _surfaces = [{
 }]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_nilub"]
-albedo_color = Color(0.94509804, 0.85882354, 0.7019608, 1)
+albedo_color = Color(0.9647, 0.8824, 0.7098, 1)
 roughness = 0.75
 
 [sub_resource type="ArrayMesh" id="ArrayMesh_x8284"]
@@ -100,3 +110,21 @@ visible = false
 material_override = ExtResource("2_arumj")
 cast_shadow = 0
 mesh = SubResource("PlaneMesh_o72co")
+
+[node name="PaperLabel" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(-0.145,0.059,-0.183)
+scale = Vector3(0.186,0.003,0.032)
+mesh = ExtResource("trim")
+material_override = ExtResource("cream")
+
+[node name="Fastener" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0.21,0.059,0.02)
+scale = Vector3(0.038,0.003,0.378)
+mesh = ExtResource("trim")
+material_override = ExtResource("ink")
+
+[node name="Stud" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0.21,0.062,0.02)
+scale = Vector3(0.051,0.004,0.051)
+mesh = ExtResource("dial")
+material_override = ExtResource("gilt")

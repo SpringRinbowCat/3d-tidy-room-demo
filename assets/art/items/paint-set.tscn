@@ -3,38 +3,32 @@
 [ext_resource type="Script" path="res://scripts/world/RoomItem.cs" id="item"]
 [ext_resource type="Material" path="res://assets/art/items/table-contact.tres" id="contact"]
 
+[ext_resource type="Material" path="res://assets/art/items/fittings/gilt.tres" id="gilt"]
+
+[ext_resource type="Material" path="res://assets/art/items/fittings/ink.tres" id="ink"]
+
+[ext_resource type="Mesh" path="res://assets/art/items/fittings/rounded.tres" id="rounded"]
+
 [sub_resource type="StandardMaterial3D" id="ivory"]
-albedo_color = Color(1,0.94,0.77,1)
+albedo_color = Color(0.9373, 0.8941, 0.7725, 1)
 
 [sub_resource type="StandardMaterial3D" id="navy"]
-albedo_color = Color(0.16,0.23,0.4,1)
+albedo_color = Color(0.1451, 0.2275, 0.2745, 1)
 
 [sub_resource type="StandardMaterial3D" id="red"]
-albedo_color = Color(0.87,0.26,0.19,1)
+albedo_color = Color(0.7765, 0.2667, 0.2118, 1)
 
 [sub_resource type="StandardMaterial3D" id="yellow"]
-albedo_color = Color(0.99,0.65,0.1,1)
+albedo_color = Color(0.9647, 0.7176, 0.1451, 1)
 
 [sub_resource type="StandardMaterial3D" id="green"]
-albedo_color = Color(0.31,0.65,0.29,1)
+albedo_color = Color(0.1529, 0.5137, 0.4588, 1)
 
 [sub_resource type="StandardMaterial3D" id="blue"]
-albedo_color = Color(0.18,0.5,0.83,1)
+albedo_color = Color(0.2039, 0.4235, 0.6549, 1)
 
-[sub_resource type="BoxMesh" id="pan"]
-size = Vector3(0.8,0.055,0.27)
-material = SubResource("navy")
-
-[sub_resource type="BoxMesh" id="tray"]
-size = Vector3(0.78,0.016,0.25)
-material = SubResource("ivory")
-
-[sub_resource type="CylinderMesh" id="paint"]
-top_radius = 0.078
-bottom_radius = 0.078
-height = 0.016
-radial_segments = 16
-rings = 1
+[sub_resource type="BoxMesh" id="paint"]
+size = Vector3(0.107,0.016,0.189)
 
 [sub_resource type="BoxShape3D" id="hull"]
 size = Vector3(0.8,0.087,0.27)
@@ -51,29 +45,33 @@ CategoryId = "paint"
 
 [node name="Base" type="MeshInstance3D" parent="ItemModel"]
 position = Vector3(0,0.0275,0)
-mesh = SubResource("pan")
+scale = Vector3(0.851,0.25,0.3333)
+material_override = SubResource("navy")
+mesh = ExtResource("rounded")
 
 [node name="Tray" type="MeshInstance3D" parent="ItemModel"]
 position = Vector3(0,0.063,0)
-mesh = SubResource("tray")
+scale = Vector3(0.8298,0.0727,0.3086)
+material_override = SubResource("ivory")
+mesh = ExtResource("rounded")
 
 [node name="Red" type="MeshInstance3D" parent="ItemModel"]
-position = Vector3(-0.28,0.079,0)
+position = Vector3(-0.189,0.079,0)
 mesh = SubResource("paint")
 material_override = SubResource("red")
 
 [node name="Yellow" type="MeshInstance3D" parent="ItemModel"]
-position = Vector3(-0.093,0.079,0)
+position = Vector3(-0.063,0.079,0)
 mesh = SubResource("paint")
 material_override = SubResource("yellow")
 
 [node name="Green" type="MeshInstance3D" parent="ItemModel"]
-position = Vector3(0.093,0.079,0)
+position = Vector3(0.063,0.079,0)
 mesh = SubResource("paint")
 material_override = SubResource("green")
 
 [node name="Blue" type="MeshInstance3D" parent="ItemModel"]
-position = Vector3(0.28,0.079,0)
+position = Vector3(0.189,0.079,0)
 mesh = SubResource("paint")
 material_override = SubResource("blue")
 
@@ -86,3 +84,13 @@ position = Vector3(0,0.003,0)
 cast_shadow = 0
 mesh = SubResource("shadow")
 material_override = ExtResource("contact")
+
+[node name="Umber" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(-0.315,0.079,0)
+mesh = SubResource("paint")
+material_override = ExtResource("ink")
+
+[node name="Ochre" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0.315,0.079,0)
+mesh = SubResource("paint")
+material_override = ExtResource("gilt")

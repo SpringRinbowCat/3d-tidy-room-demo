@@ -5,8 +5,12 @@
 [ext_resource type="Shape3D" path="res://assets/art/bedroom/items/slippers-collision.res" id="1_nt2db"]
 [ext_resource type="Material" path="res://assets/art/items/table-contact.tres" id="2_e81ho"]
 
+[ext_resource type="Mesh" path="res://assets/art/items/fittings/bead.tres" id="bead"]
+
+[ext_resource type="Material" path="res://assets/art/items/fittings/cream.tres" id="cream"]
+
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_mfncy"]
-albedo_color = Color(0.7137255, 0.41568628, 0.34509805, 1)
+albedo_color = Color(0.6235, 0.2863, 0.2039, 1)
 roughness = 0.75
 
 [sub_resource type="ArrayMesh" id="ArrayMesh_xkiwd"]
@@ -22,8 +26,8 @@ _surfaces = [{
 }]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_mog28"]
-albedo_color = Color(0.8509804, 0.5372549, 0.44705883, 1)
-roughness = 0.75
+albedo_color = Color(0.8824, 0.4745, 0.3255, 1)
+roughness = 0.85
 
 [sub_resource type="ArrayMesh" id="ArrayMesh_ultbn"]
 _surfaces = [{
@@ -106,7 +110,7 @@ material_override = SubResource("StandardMaterial3D_mog28")
 mesh = SubResource("ArrayMesh_ultbn")
 
 [node name="LeftStrap" type="MeshInstance3D" parent="ItemModel" unique_id=1863785227]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.174, 0.135, -0.16499999)
+transform = Transform3D(0.96, 0, 0, 0, 0.83, 0, 0, 0, 0.72, -0.174, 0.135, -0.16499999)
 material_override = SubResource("StandardMaterial3D_mog28")
 mesh = SubResource("ArrayMesh_45jj2")
 
@@ -121,7 +125,7 @@ material_override = SubResource("StandardMaterial3D_mog28")
 mesh = SubResource("ArrayMesh_vy0tw")
 
 [node name="RightStrap" type="MeshInstance3D" parent="ItemModel" unique_id=1188566453]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.174, 0.135, -0.095)
+transform = Transform3D(0.96, 0, 0, 0, 0.83, 0, 0, 0, 0.72, 0.174, 0.135, -0.095)
 material_override = SubResource("StandardMaterial3D_mog28")
 mesh = SubResource("ArrayMesh_amwa0")
 
@@ -134,3 +138,27 @@ visible = false
 material_override = ExtResource("2_e81ho")
 cast_shadow = 0
 mesh = SubResource("PlaneMesh_d3aq8")
+
+[node name="LeftFleece" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(-0.174,0.144,-0.046)
+scale = Vector3(0.261,0.124,0.1)
+mesh = ExtResource("bead")
+material_override = ExtResource("cream")
+
+[node name="RightFleece" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0.174,0.144,0.024)
+scale = Vector3(0.261,0.124,0.1)
+mesh = ExtResource("bead")
+material_override = ExtResource("cream")
+
+[node name="LeftToe" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(-0.174,0.13,-0.212)
+scale = Vector3(0.273,0.164,0.245)
+mesh = ExtResource("bead")
+material_override = SubResource("StandardMaterial3D_mog28")
+
+[node name="RightToe" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0.174,0.13,-0.142)
+scale = Vector3(0.273,0.164,0.245)
+mesh = ExtResource("bead")
+material_override = SubResource("StandardMaterial3D_mog28")

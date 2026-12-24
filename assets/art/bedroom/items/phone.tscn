@@ -5,9 +5,17 @@
 [ext_resource type="Shape3D" path="res://assets/art/bedroom/items/phone-collision.res" id="1_cxqk8"]
 [ext_resource type="Material" path="res://assets/art/items/table-contact.tres" id="2_ufir8"]
 
+[ext_resource type="Material" path="res://assets/art/items/fittings/cream.tres" id="cream"]
+
+[ext_resource type="Mesh" path="res://assets/art/items/fittings/dial.tres" id="dial"]
+
+[ext_resource type="Material" path="res://assets/art/items/fittings/ink.tres" id="ink"]
+
+[ext_resource type="Mesh" path="res://assets/art/items/fittings/trim.tres" id="trim"]
+
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_7gdta"]
-albedo_color = Color(0.4509804, 0.57254905, 0.65882355, 1)
-roughness = 0.75
+albedo_color = Color(0.7098, 0.6157, 0.4941, 1)
+roughness = 0.35
 
 [sub_resource type="ArrayMesh" id="ArrayMesh_uig6q"]
 _surfaces = [{
@@ -22,8 +30,8 @@ _surfaces = [{
 }]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_4wkf1"]
-albedo_color = Color(0.20392157, 0.26666668, 0.3254902, 1)
-roughness = 0.35
+albedo_color = Color(0.1373, 0.2353, 0.3176, 1)
+roughness = 0.17
 
 [sub_resource type="ArrayMesh" id="ArrayMesh_mj3ur"]
 _surfaces = [{
@@ -38,7 +46,7 @@ _surfaces = [{
 }]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_1gjum"]
-albedo_color = Color(0.46666667, 0.5647059, 0.60784316, 1)
+albedo_color = Color(0.0353, 0.0588, 0.0902, 1)
 roughness = 0.75
 
 [sub_resource type="ArrayMesh" id="ArrayMesh_4igar"]
@@ -87,3 +95,21 @@ visible = false
 material_override = ExtResource("2_ufir8")
 cast_shadow = 0
 mesh = SubResource("PlaneMesh_ig5k5")
+
+[node name="GlassHome" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0,0.096,0.265)
+scale = Vector3(0.123,0.003,0.012)
+mesh = ExtResource("trim")
+material_override = ExtResource("cream")
+
+[node name="CameraRing" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0.064,0.096,-0.265)
+scale = Vector3(0.025,0.007,0.025)
+mesh = ExtResource("dial")
+material_override = ExtResource("ink")
+
+[node name="LockKey" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0.201,0.043,-0.115)
+scale = Vector3(0.011,0.028,0.129)
+mesh = ExtResource("trim")
+material_override = ExtResource("ink")

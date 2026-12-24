@@ -3,16 +3,20 @@
 [ext_resource type="Script" path="res://scripts/world/RoomItem.cs" id="item"]
 [ext_resource type="Material" path="res://assets/art/items/table-contact.tres" id="contact"]
 
+[ext_resource type="Material" path="res://assets/art/items/fittings/cream.tres" id="cream"]
+
+[ext_resource type="Mesh" path="res://assets/art/items/fittings/dial.tres" id="dial"]
+
 [sub_resource type="StandardMaterial3D" id="Wool"]
-albedo_color = Color(0.2, 0.59, 0.64, 1)
+albedo_color = Color(0.2157, 0.4157, 0.5059, 1)
 roughness = 0.91
 
 [sub_resource type="StandardMaterial3D" id="Stripe"]
-albedo_color = Color(0.98, 0.89, 0.70, 1)
+albedo_color = Color(0.9765, 0.8353, 0.4824, 1)
 roughness = 0.84
 
 [sub_resource type="StandardMaterial3D" id="Fold"]
-albedo_color = Color(0.09, 0.35, 0.43, 1)
+albedo_color = Color(0.1255, 0.2235, 0.3333, 1)
 roughness = 0.94
 
 [sub_resource type="CylinderMesh" id="Roll"]
@@ -151,3 +155,15 @@ mesh = SubResource("Shadow")
 material_override = ExtResource("contact")
 cast_shadow = 0
 visible = false
+
+[node name="LeftRib" type="MeshInstance3D" parent="ItemModel/Left"]
+position = Vector3(0,0.078,0)
+scale = Vector3(0.216,0.018,0.216)
+mesh = ExtResource("dial")
+material_override = ExtResource("cream")
+
+[node name="RightRib" type="MeshInstance3D" parent="ItemModel/Right"]
+position = Vector3(0,0.078,0)
+scale = Vector3(0.216,0.018,0.216)
+mesh = ExtResource("dial")
+material_override = ExtResource("cream")

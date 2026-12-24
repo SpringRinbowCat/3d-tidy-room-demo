@@ -3,11 +3,19 @@
 [ext_resource type="Script" path="res://scripts/world/RoomItem.cs" id="item"]
 [ext_resource type="Material" path="res://assets/art/items/table-contact.tres" id="contact"]
 
+[ext_resource type="Mesh" path="res://assets/art/items/fittings/dial.tres" id="dial"]
+
+[ext_resource type="Material" path="res://assets/art/items/fittings/gilt.tres" id="gilt"]
+
+[ext_resource type="Material" path="res://assets/art/items/fittings/ink.tres" id="ink"]
+
+[ext_resource type="Mesh" path="res://assets/art/items/fittings/trim.tres" id="trim"]
+
 [sub_resource type="StandardMaterial3D" id="lime"]
-albedo_color = Color(0.47,0.76,0.19,1)
+albedo_color = Color(0.851, 0.6392, 0.298, 1)
 
 [sub_resource type="StandardMaterial3D" id="mark"]
-albedo_color = Color(0.1,0.22,0.12,1)
+albedo_color = Color(0.3451, 0.2235, 0.1255, 1)
 
 [sub_resource type="BoxMesh" id="stick"]
 material = SubResource("lime")
@@ -63,3 +71,39 @@ position = Vector3(0,0.002,0)
 cast_shadow = 0
 mesh = SubResource("shadow")
 material_override = ExtResource("contact")
+
+[node name="Hole" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(-0.36,0.051,0.023)
+scale = Vector3(0.044,0.004,0.044)
+mesh = ExtResource("dial")
+material_override = ExtResource("ink")
+
+[node name="BrassEdge" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0,0.026,0.076)
+scale = Vector3(0.831,0.052,0.015)
+mesh = ExtResource("trim")
+material_override = ExtResource("gilt")
+
+[node name="Half1" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(-0.24,0.052,-0.055)
+scale = Vector3(0.015,0.004,0.041)
+mesh = ExtResource("trim")
+material_override = ExtResource("ink")
+
+[node name="Half2" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(-0.08,0.052,-0.055)
+scale = Vector3(0.015,0.004,0.041)
+mesh = ExtResource("trim")
+material_override = ExtResource("ink")
+
+[node name="Half3" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0.08,0.052,-0.055)
+scale = Vector3(0.015,0.004,0.041)
+mesh = ExtResource("trim")
+material_override = ExtResource("ink")
+
+[node name="Half4" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0.24,0.052,-0.055)
+scale = Vector3(0.015,0.004,0.041)
+mesh = ExtResource("trim")
+material_override = ExtResource("ink")

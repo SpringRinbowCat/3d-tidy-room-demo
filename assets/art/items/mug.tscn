@@ -5,9 +5,17 @@
 [ext_resource type="Shape3D" path="res://assets/art/items/mug-collision.res" id="1_pvpik"]
 [ext_resource type="Material" path="res://assets/art/items/table-contact.tres" id="2_jioy7"]
 
+[ext_resource type="Material" path="res://assets/art/items/fittings/cream.tres" id="cream"]
+
+[ext_resource type="Mesh" path="res://assets/art/items/fittings/dial.tres" id="dial"]
+
+[ext_resource type="Material" path="res://assets/art/items/fittings/ink.tres" id="ink"]
+
+[ext_resource type="Mesh" path="res://assets/art/items/fittings/rim.tres" id="rim"]
+
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_snoqd"]
-albedo_color = Color(0.62352943, 0.47058824, 0.57254905, 1)
-roughness = 0.39
+albedo_color = Color(0.5255, 0.349, 0.4863, 1)
+roughness = 0.21
 
 [sub_resource type="ArrayMesh" id="ArrayMesh_cylxj"]
 _surfaces = [{
@@ -22,8 +30,8 @@ _surfaces = [{
 }]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_qvw0m"]
-albedo_color = Color(0.93333334, 0.8352941, 0.80784315, 1)
-roughness = 0.39
+albedo_color = Color(0.9882, 0.8902, 0.7882, 1)
+roughness = 0.23
 
 [sub_resource type="ArrayMesh" id="ArrayMesh_pyir7"]
 _surfaces = [{
@@ -75,3 +83,21 @@ visible = false
 material_override = ExtResource("2_jioy7")
 cast_shadow = 0
 mesh = SubResource("PlaneMesh_5ea4u")
+
+[node name="Lip" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0,0.303,0)
+scale = Vector3(0.328,0.126,0.328)
+mesh = ExtResource("rim")
+material_override = ExtResource("cream")
+
+[node name="FootRing" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0,0.026,0)
+scale = Vector3(0.3,0.035,0.3)
+mesh = ExtResource("dial")
+material_override = ExtResource("cream")
+
+[node name="Tea" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0,0.237,0)
+scale = Vector3(0.283,0.004,0.283)
+mesh = ExtResource("dial")
+material_override = ExtResource("ink")

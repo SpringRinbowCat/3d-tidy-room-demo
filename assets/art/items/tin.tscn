@@ -1,19 +1,23 @@
 [gd_scene format=3]
 [ext_resource type="Script" path="res://scripts/world/RoomItem.cs" id="script"]
 [ext_resource type="Material" path="res://assets/art/items/table-contact.tres" id="shade"]
+[ext_resource type="Material" path="res://assets/art/items/fittings/cream.tres" id="cream"]
+
+[ext_resource type="Mesh" path="res://assets/art/items/fittings/dial.tres" id="dial"]
+
+[ext_resource type="Material" path="res://assets/art/items/fittings/gilt.tres" id="gilt"]
+
+[ext_resource type="Mesh" path="res://assets/art/items/fittings/rim.tres" id="rim"]
+
+[ext_resource type="Mesh" path="res://assets/art/items/fittings/trim.tres" id="trim"]
+
 [sub_resource type="StandardMaterial3D" id="marine"]
-albedo_color = Color(0.15,0.34,0.53,1)
+albedo_color = Color(0.1333, 0.2667, 0.3569, 1)
 metallic = 0.15
 [sub_resource type="StandardMaterial3D" id="blue"]
-albedo_color = Color(0.25,0.56,0.76,1)
+albedo_color = Color(0.3137, 0.4941, 0.5922, 1)
 [sub_resource type="StandardMaterial3D" id="ivory"]
-albedo_color = Color(0.98,0.91,0.69,1)
-[sub_resource type="BoxMesh" id="can"]
-material = SubResource("marine")
-size = Vector3(0.866,0.16,0.538)
-[sub_resource type="BoxMesh" id="lid"]
-material = SubResource("blue")
-size = Vector3(0.89,0.05,0.56)
+albedo_color = Color(0.8902, 0.7882, 0.5255, 1)
 [sub_resource type="BoxMesh" id="clasp"]
 size = Vector3(0.11,0.08,0.021)
 material = SubResource("ivory")
@@ -28,10 +32,14 @@ CategoryId = "tin"
 [node name="ItemModel" type="Node3D" parent="."]
 [node name="Can" type="MeshInstance3D" parent="ItemModel"]
 position = Vector3(0,0.08,0)
-mesh = SubResource("can")
+scale = Vector3(0.866,0.16,0.538)
+material_override = SubResource("marine")
+mesh = ExtResource("trim")
 [node name="Lid" type="MeshInstance3D" parent="ItemModel"]
 position = Vector3(0,0.185,0)
-mesh = SubResource("lid")
+scale = Vector3(0.89,0.05,0.56)
+material_override = SubResource("blue")
+mesh = ExtResource("trim")
 [node name="Left" type="MeshInstance3D" parent="ItemModel"]
 position = Vector3(-0.265,0.142,0.278)
 mesh = SubResource("clasp")
@@ -46,3 +54,22 @@ position = Vector3(0,0.003,0)
 material_override = ExtResource("shade")
 cast_shadow = 0
 mesh = SubResource("shadow")
+
+[node name="Enamel" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0,0.21,0)
+scale = Vector3(0.372,0.003,0.349)
+mesh = ExtResource("dial")
+material_override = ExtResource("cream")
+
+[node name="Seal" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0,0.213,0)
+scale = Vector3(0.284,0.043,0.272)
+mesh = ExtResource("rim")
+material_override = SubResource("marine")
+
+[node name="Monogram" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0,0.215,0)
+rotation = Vector3(0,0.7854,0)
+scale = Vector3(0.121,0.004,0.121)
+mesh = ExtResource("trim")
+material_override = ExtResource("gilt")

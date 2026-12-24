@@ -3,33 +3,32 @@
 [ext_resource type="Script" path="res://scripts/world/RoomItem.cs" id="item"]
 [ext_resource type="Material" path="res://assets/art/items/table-contact.tres" id="contact"]
 
+[ext_resource type="Material" path="res://assets/art/items/fittings/cream.tres" id="cream"]
+
+[ext_resource type="Mesh" path="res://assets/art/items/fittings/dial.tres" id="dial"]
+
+[ext_resource type="Material" path="res://assets/art/items/fittings/ink.tres" id="ink"]
+
+[ext_resource type="Mesh" path="res://assets/art/items/fittings/trim.tres" id="trim"]
+
 [sub_resource type="StandardMaterial3D" id="Card"]
-albedo_color = Color(0.72, 0.32, 0.19, 1)
+albedo_color = Color(0.6667, 0.2824, 0.2078, 1)
 roughness = 0.84
 
 [sub_resource type="StandardMaterial3D" id="Linen"]
-albedo_color = Color(0.84, 0.43, 0.26, 1)
-roughness = 0.78
+albedo_color = Color(0.7647, 0.4, 0.2667, 1)
+roughness = 0.82
 
 [sub_resource type="StandardMaterial3D" id="Edge"]
-albedo_color = Color(0.45, 0.19, 0.105, 1)
+albedo_color = Color(0.4392, 0.2314, 0.1804, 1)
 
 [sub_resource type="StandardMaterial3D" id="Brass"]
-albedo_color = Color(0.82, 0.55, 0.27, 1)
+albedo_color = Color(0.9059, 0.7059, 0.4118, 1)
 metallic = 0.33
-roughness = 0.47
+roughness = 0.33
 
 [sub_resource type="StandardMaterial3D" id="Paper"]
-albedo_color = Color(0.99, 0.88, 0.68, 1)
-
-[sub_resource type="BoxMesh" id="Case"]
-size = Vector3(0.613, 0.106, 0.385)
-
-[sub_resource type="BoxMesh" id="Lip"]
-size = Vector3(0.621, 0.009, 0.393)
-
-[sub_resource type="BoxMesh" id="Cap"]
-size = Vector3(0.634, 0.037, 0.41)
+albedo_color = Color(0.9922, 0.9098, 0.7569, 1)
 
 [sub_resource type="BoxMesh" id="LabelFrame"]
 size = Vector3(0.176, 0.059, 0.011)
@@ -69,17 +68,20 @@ CategoryId = "archive_box"
 
 [node name="Box" type="MeshInstance3D" parent="ItemModel"]
 position = Vector3(0, 0.053, 0)
-mesh = SubResource("Case")
+scale = Vector3(0.613,0.106,0.385)
+mesh = ExtResource("trim")
 material_override = SubResource("Card")
 
 [node name="Rim" type="MeshInstance3D" parent="ItemModel"]
 position = Vector3(0, 0.1055, 0)
-mesh = SubResource("Lip")
+scale = Vector3(0.621,0.009,0.393)
+mesh = ExtResource("trim")
 material_override = SubResource("Edge")
 
 [node name="Lid" type="MeshInstance3D" parent="ItemModel"]
 position = Vector3(0, 0.1281, 0)
-mesh = SubResource("Cap")
+scale = Vector3(0.634,0.037,0.41)
+mesh = ExtResource("trim")
 material_override = SubResource("Linen")
 
 [node name="Binding" type="MeshInstance3D" parent="ItemModel"]
@@ -111,3 +113,22 @@ visible = false
 material_override = ExtResource("contact")
 cast_shadow = 0
 mesh = SubResource("Shadow")
+
+[node name="LibraryLabel" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0.057,0.147,0)
+scale = Vector3(0.265,0.003,0.143)
+mesh = ExtResource("trim")
+material_override = ExtResource("cream")
+
+[node name="LabelRule" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0.057,0.149,0.013)
+scale = Vector3(0.189,0.002,0.011)
+mesh = ExtResource("trim")
+material_override = SubResource("Edge")
+
+[node name="Pull" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0.205,0.055,0.194)
+rotation = Vector3(1.5708,0,0)
+scale = Vector3(0.046,0.011,0.046)
+mesh = ExtResource("dial")
+material_override = ExtResource("ink")

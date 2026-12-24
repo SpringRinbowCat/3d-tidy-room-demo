@@ -1,13 +1,16 @@
 [gd_scene format=3]
 [ext_resource type="Script" path="res://scripts/world/RoomItem.cs" id="script"]
 [ext_resource type="Material" path="res://assets/art/items/table-contact.tres" id="shade"]
+[ext_resource type="Mesh" path="res://assets/art/items/fittings/bead.tres" id="bead"]
+
+[ext_resource type="Material" path="res://assets/art/items/fittings/ink.tres" id="ink"]
+
+[ext_resource type="Mesh" path="res://assets/art/items/fittings/trim.tres" id="trim"]
+
 [sub_resource type="StandardMaterial3D" id="kraft"]
-albedo_color = Color(0.78,0.55,0.32,1)
+albedo_color = Color(0.7294, 0.5333, 0.3333, 1)
 [sub_resource type="StandardMaterial3D" id="cord"]
-albedo_color = Color(0.59,0.18,0.12,1)
-[sub_resource type="BoxMesh" id="package"]
-material = SubResource("kraft")
-size = Vector3(0.87,0.218,0.506)
+albedo_color = Color(0.3843, 0.2431, 0.1569, 1)
 [sub_resource type="BoxMesh" id="wrap"]
 material = SubResource("cord")
 size = Vector3(0.044,0.22,0.51)
@@ -27,7 +30,9 @@ CategoryId = "parcel"
 [node name="ItemModel" type="Node3D" parent="."]
 [node name="Package" type="MeshInstance3D" parent="ItemModel"]
 position = Vector3(0,0.109,0)
-mesh = SubResource("package")
+scale = Vector3(0.87,0.218,0.506)
+material_override = SubResource("kraft")
+mesh = ExtResource("trim")
 [node name="String" type="MeshInstance3D" parent="ItemModel"]
 position = Vector3(-0.187,0.11,0)
 mesh = SubResource("wrap")
@@ -46,3 +51,21 @@ position = Vector3(0,0.003,0)
 material_override = ExtResource("shade")
 cast_shadow = 0
 mesh = SubResource("shadow")
+
+[node name="Postage" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0.35,0.22,-0.152)
+scale = Vector3(0.087,0.003,0.103)
+mesh = ExtResource("trim")
+material_override = ExtResource("ink")
+
+[node name="CordKnot" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(-0.187,0.221,0.109)
+scale = Vector3(0.087,0.015,0.066)
+mesh = ExtResource("bead")
+material_override = SubResource("cord")
+
+[node name="Address" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0.15,0.221,-0.055)
+scale = Vector3(0.166,0.002,0.018)
+mesh = ExtResource("trim")
+material_override = SubResource("cord")

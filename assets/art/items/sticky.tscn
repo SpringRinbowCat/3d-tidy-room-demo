@@ -3,14 +3,20 @@
 [ext_resource type="Script" path="res://scripts/world/RoomItem.cs" id="item"]
 [ext_resource type="Material" path="res://assets/art/items/table-contact.tres" id="contact"]
 
+[ext_resource type="Material" path="res://assets/art/items/fittings/gilt.tres" id="gilt"]
+
+[ext_resource type="Material" path="res://assets/art/items/fittings/ink.tres" id="ink"]
+
+[ext_resource type="Mesh" path="res://assets/art/items/fittings/trim.tres" id="trim"]
+
 [sub_resource type="StandardMaterial3D" id="lemon"]
-albedo_color = Color(1,0.88,0.21,1)
+albedo_color = Color(1.0, 0.8039, 0.3059, 1)
 
 [sub_resource type="StandardMaterial3D" id="pink"]
-albedo_color = Color(0.94,0.37,0.55,1)
+albedo_color = Color(0.902, 0.4667, 0.3882, 1)
 
 [sub_resource type="StandardMaterial3D" id="aqua"]
-albedo_color = Color(0.15,0.68,0.6,1)
+albedo_color = Color(0.3294, 0.6235, 0.5686, 1)
 
 [sub_resource type="BoxMesh" id="sheet"]
 size = Vector3(0.398,0.045,0.398)
@@ -52,3 +58,23 @@ position = Vector3(0,0.002,0)
 cast_shadow = 0
 mesh = SubResource("shadow")
 material_override = ExtResource("contact")
+
+[node name="GlueStrip" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0,0.136,-0.146)
+scale = Vector3(0.389,0.003,0.047)
+mesh = ExtResource("trim")
+material_override = ExtResource("gilt")
+
+[node name="CheckLeft" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(-0.061,0.136,0.066)
+rotation = Vector3(0,-0.75,0)
+scale = Vector3(0.105,0.004,0.029)
+mesh = ExtResource("trim")
+material_override = ExtResource("ink")
+
+[node name="CheckRight" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0.039,0.136,0.026)
+rotation = Vector3(0,0.87,0)
+scale = Vector3(0.211,0.004,0.029)
+mesh = ExtResource("trim")
+material_override = ExtResource("ink")

@@ -5,9 +5,15 @@
 [ext_resource type="Shape3D" path="res://assets/art/bedroom/items/shirt-collision.res" id="1_v4q1q"]
 [ext_resource type="Material" path="res://assets/art/items/table-contact.tres" id="2_ok3ir"]
 
+[ext_resource type="Material" path="res://assets/art/items/fittings/cream.tres" id="cream"]
+
+[ext_resource type="Mesh" path="res://assets/art/items/fittings/dial.tres" id="dial"]
+
+[ext_resource type="Mesh" path="res://assets/art/items/fittings/trim.tres" id="trim"]
+
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_vf3mu"]
-albedo_color = Color(0.29, 0.39, 0.23, 1)
-roughness = 0.75
+albedo_color = Color(0.1647, 0.3451, 0.2902, 1)
+roughness = 0.9
 
 [sub_resource type="ArrayMesh" id="ArrayMesh_vdtkx"]
 _surfaces = [{
@@ -22,8 +28,8 @@ _surfaces = [{
 }]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_n5j0i"]
-albedo_color = Color(0.54901963, 0.6156863, 0.43529412, 1)
-roughness = 0.75
+albedo_color = Color(0.3255, 0.5255, 0.4314, 1)
+roughness = 0.95
 
 [sub_resource type="ArrayMesh" id="ArrayMesh_k73fv"]
 _surfaces = [{
@@ -111,3 +117,35 @@ visible = false
 material_override = ExtResource("2_ok3ir")
 cast_shadow = 0
 mesh = SubResource("PlaneMesh_7ptfc")
+
+[node name="Placket" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0,0.165,0.09)
+scale = Vector3(0.063,0.007,0.406)
+mesh = ExtResource("trim")
+material_override = SubResource("StandardMaterial3D_vf3mu")
+
+[node name="TopButton" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0,0.17,-0.045)
+scale = Vector3(0.037,0.006,0.037)
+mesh = ExtResource("dial")
+material_override = ExtResource("cream")
+
+[node name="LowerButton" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0,0.17,0.126)
+scale = Vector3(0.037,0.006,0.037)
+mesh = ExtResource("dial")
+material_override = ExtResource("cream")
+
+[node name="LeftCollar" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(-0.102,0.17,-0.167)
+rotation = Vector3(0,-0.55,0)
+scale = Vector3(0.139,0.014,0.086)
+mesh = ExtResource("trim")
+material_override = ExtResource("cream")
+
+[node name="RightCollar" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0.102,0.17,-0.167)
+rotation = Vector3(0,0.55,0)
+scale = Vector3(0.139,0.014,0.086)
+mesh = ExtResource("trim")
+material_override = ExtResource("cream")

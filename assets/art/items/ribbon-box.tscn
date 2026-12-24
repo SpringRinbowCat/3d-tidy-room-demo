@@ -3,23 +3,23 @@
 [ext_resource type="Script" path="res://scripts/world/RoomItem.cs" id="item"]
 [ext_resource type="Material" path="res://assets/art/items/table-contact.tres" id="contact"]
 
+[ext_resource type="Material" path="res://assets/art/items/fittings/cream.tres" id="cream"]
+
+[ext_resource type="Mesh" path="res://assets/art/items/fittings/rim.tres" id="rim"]
+
+[ext_resource type="Mesh" path="res://assets/art/items/fittings/trim.tres" id="trim"]
+
+[ext_resource type="Mesh" path="res://assets/art/items/fittings/rounded.tres" id="rounded"]
+
 [sub_resource type="StandardMaterial3D" id="berry"]
-albedo_color = Color(0.65,0.20,0.35,1)
+albedo_color = Color(0.4627, 0.1647, 0.2784, 1)
 
 [sub_resource type="StandardMaterial3D" id="rose"]
-albedo_color = Color(0.96,0.46,0.52,1)
+albedo_color = Color(0.7333, 0.2745, 0.3843, 1)
 
 [sub_resource type="StandardMaterial3D" id="silk"]
-albedo_color = Color(1,0.83,0.45,1)
+albedo_color = Color(0.9098, 0.7137, 0.3765, 1)
 roughness = 0.3
-
-[sub_resource type="BoxMesh" id="base"]
-size = Vector3(0.156,0.115,0.372)
-material = SubResource("berry")
-
-[sub_resource type="BoxMesh" id="cap"]
-size = Vector3(0.16,0.045,0.38)
-material = SubResource("rose")
 
 [sub_resource type="BoxMesh" id="silkband"]
 size = Vector3(0.162,0.162,0.043)
@@ -40,11 +40,15 @@ CategoryId = "ribbon"
 
 [node name="Box" type="MeshInstance3D" parent="ItemModel"]
 position = Vector3(0,0.0575,0)
-mesh = SubResource("base")
+scale = Vector3(0.166,0.5227,0.4593)
+material_override = SubResource("berry")
+mesh = ExtResource("rounded")
 
 [node name="Lid" type="MeshInstance3D" parent="ItemModel"]
 position = Vector3(0,0.1375,0)
-mesh = SubResource("cap")
+scale = Vector3(0.1702,0.2045,0.4691)
+material_override = SubResource("rose")
+mesh = ExtResource("rounded")
 
 [node name="Band" type="MeshInstance3D" parent="ItemModel"]
 position = Vector3(0,0.081,0.127)
@@ -59,3 +63,23 @@ position = Vector3(0,0.003,0)
 cast_shadow = 0
 mesh = SubResource("shadow")
 material_override = ExtResource("contact")
+
+[node name="CrossBand" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0,0.081,0)
+scale = Vector3(0.038,0.163,0.382)
+mesh = ExtResource("trim")
+material_override = SubResource("silk")
+
+[node name="BowLeft" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(-0.033,0.166,0.109)
+rotation = Vector3(0,-0.57,0)
+scale = Vector3(0.066,0.095,0.088)
+mesh = ExtResource("rim")
+material_override = ExtResource("cream")
+
+[node name="BowRight" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0.033,0.166,0.109)
+rotation = Vector3(0,0.57,0)
+scale = Vector3(0.066,0.095,0.088)
+mesh = ExtResource("rim")
+material_override = ExtResource("cream")

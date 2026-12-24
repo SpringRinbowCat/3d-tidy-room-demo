@@ -2,18 +2,24 @@
 [ext_resource type="Script" path="res://scripts/world/RoomItem.cs" id="script"]
 [ext_resource type="Material" path="res://assets/art/items/table-contact.tres" id="shade"]
 
+[ext_resource type="Material" path="res://assets/art/items/fittings/cream.tres" id="cream"]
+
+[ext_resource type="Material" path="res://assets/art/items/fittings/gilt.tres" id="gilt"]
+
+[ext_resource type="Material" path="res://assets/art/items/fittings/ink.tres" id="ink"]
+
+[ext_resource type="Mesh" path="res://assets/art/items/fittings/rim.tres" id="rim"]
+
+[ext_resource type="Mesh" path="res://assets/art/items/fittings/trim.tres" id="trim"]
+
+[ext_resource type="Mesh" path="res://assets/art/items/fittings/rounded.tres" id="rounded"]
+
 [sub_resource type="StandardMaterial3D" id="wood"]
-albedo_color = Color(0.71,0.31,0.12,1)
+albedo_color = Color(0.5412, 0.3098, 0.1725, 1)
 [sub_resource type="StandardMaterial3D" id="ivory"]
-albedo_color = Color(1,0.86,0.58,1)
+albedo_color = Color(0.8863, 0.7843, 0.6118, 1)
 [sub_resource type="StandardMaterial3D" id="mesh"]
-albedo_color = Color(0.22,0.14,0.15,1)
-[sub_resource type="BoxMesh" id="body"]
-size = Vector3(0.78,0.54,0.28)
-material = SubResource("wood")
-[sub_resource type="BoxMesh" id="face"]
-size = Vector3(0.716,0.455,0.02)
-material = SubResource("ivory")
+albedo_color = Color(0.1569, 0.2196, 0.2353, 1)
 [sub_resource type="CylinderMesh" id="speaker"]
 material = SubResource("mesh")
 top_radius = 0.185
@@ -36,6 +42,18 @@ size = Vector3(0.78,0.54,0.34)
 [sub_resource type="PlaneMesh" id="shade"]
 size = Vector2(0.92,0.46)
 
+[sub_resource type="Shader" id="weave"]
+code = "shader_type spatial;
+varying vec2 point;
+void vertex(){point=VERTEX.xz;}
+void fragment(){
+vec2 holes=fract(point*36.0)-.5;
+ALBEDO=mix(vec3(.057,.083,.091),vec3(.33,.377,.355),smoothstep(.24,.41,length(holes)));
+ROUGHNESS=.87;
+}"
+[sub_resource type="ShaderMaterial" id="grille"]
+shader = SubResource("weave")
+
 [node name="Radio" type="StaticBody3D"]
 collision_layer = 2
 script = ExtResource("script")
@@ -44,13 +62,18 @@ CategoryId = "radio"
 [node name="ItemModel" type="Node3D" parent="."]
 [node name="Cabinet" type="MeshInstance3D" parent="ItemModel"]
 position = Vector3(0,0.27,0)
-mesh = SubResource("body")
+scale = Vector3(0.83,2.455,0.346)
+material_override = SubResource("wood")
+mesh = ExtResource("rounded")
 [node name="Panel" type="MeshInstance3D" parent="ItemModel"]
 position = Vector3(0,0.27,0.15)
-mesh = SubResource("face")
+scale = Vector3(0.762,2.068,0.0247)
+material_override = SubResource("ivory")
+mesh = ExtResource("rounded")
 [node name="Speaker" type="MeshInstance3D" parent="ItemModel"]
 position = Vector3(-0.142,0.27,0.165)
 rotation = Vector3(1.570796,0,0)
+material_override = SubResource("grille")
 mesh = SubResource("speaker")
 [node name="Tuner" type="MeshInstance3D" parent="ItemModel"]
 position = Vector3(0.21,0.35,0.168)
@@ -71,3 +94,28 @@ position = Vector3(0,0.003,0)
 material_override = ExtResource("shade")
 cast_shadow = 0
 mesh = SubResource("shade")
+
+[node name="SpeakerBezel" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(-0.142,0.27,0.18)
+rotation = Vector3(1.5708,0,0)
+scale = Vector3(0.38,0.2,0.38)
+mesh = ExtResource("rim")
+material_override = ExtResource("gilt")
+
+[node name="DialPointer" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0.166,0.35,0.182)
+scale = Vector3(0.018,0.066,0.005)
+mesh = ExtResource("trim")
+material_override = ExtResource("cream")
+
+[node name="Band" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0.21,0.35,0.182)
+scale = Vector3(0.202,0.009,0.005)
+mesh = ExtResource("trim")
+material_override = ExtResource("gilt")
+
+[node name="LeatherStrap" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0,0.539,0)
+scale = Vector3(0.51,0.012,0.073)
+mesh = ExtResource("trim")
+material_override = ExtResource("ink")

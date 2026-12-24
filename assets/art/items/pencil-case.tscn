@@ -3,23 +3,23 @@
 [ext_resource type="Script" path="res://scripts/world/RoomItem.cs" id="item"]
 [ext_resource type="Material" path="res://assets/art/items/table-contact.tres" id="contact"]
 
+[ext_resource type="Material" path="res://assets/art/items/fittings/cream.tres" id="cream"]
+
+[ext_resource type="Material" path="res://assets/art/items/fittings/ink.tres" id="ink"]
+
+[ext_resource type="Mesh" path="res://assets/art/items/fittings/trim.tres" id="trim"]
+
+[ext_resource type="Mesh" path="res://assets/art/items/fittings/rounded.tres" id="rounded"]
+
 [sub_resource type="StandardMaterial3D" id="mint"]
-albedo_color = Color(0.19,0.65,0.64,1)
+albedo_color = Color(0.3333, 0.6471, 0.6196, 1)
 roughness = 0.45
 
 [sub_resource type="StandardMaterial3D" id="deep"]
-albedo_color = Color(0.08,0.34,0.38,1)
+albedo_color = Color(0.1333, 0.3451, 0.3804, 1)
 
 [sub_resource type="StandardMaterial3D" id="label"]
-albedo_color = Color(1,0.9,0.61,1)
-
-[sub_resource type="BoxMesh" id="base"]
-size = Vector3(0.16,0.07,0.46)
-material = SubResource("deep")
-
-[sub_resource type="BoxMesh" id="cap"]
-size = Vector3(0.16,0.03,0.46)
-material = SubResource("mint")
+albedo_color = Color(0.902, 0.7922, 0.5647, 1)
 
 [sub_resource type="BoxMesh" id="tag"]
 size = Vector3(0.095,0.002,0.06)
@@ -44,11 +44,15 @@ CategoryId = "case"
 
 [node name="Tin" type="MeshInstance3D" parent="ItemModel"]
 position = Vector3(0,0.035,0)
-mesh = SubResource("base")
+scale = Vector3(0.1702,0.318,0.568)
+material_override = SubResource("deep")
+mesh = ExtResource("rounded")
 
 [node name="Lid" type="MeshInstance3D" parent="ItemModel"]
 position = Vector3(0,0.085,0)
-mesh = SubResource("cap")
+scale = Vector3(0.1702,0.1364,0.568)
+material_override = SubResource("mint")
+mesh = ExtResource("rounded")
 
 [node name="Nameplate" type="MeshInstance3D" parent="ItemModel"]
 position = Vector3(0,0.101,0.15)
@@ -67,3 +71,16 @@ position = Vector3(0,0.003,0)
 cast_shadow = 0
 mesh = SubResource("shadow")
 material_override = ExtResource("contact")
+
+[node name="Hinge" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0.075,0.07,0)
+scale = Vector3(0.012,0.015,0.336)
+mesh = ExtResource("trim")
+material_override = ExtResource("ink")
+
+[node name="Stripe" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0,0.101,-0.126)
+rotation = Vector3(0,0.25,0)
+scale = Vector3(0.153,0.004,0.039)
+mesh = ExtResource("trim")
+material_override = ExtResource("cream")

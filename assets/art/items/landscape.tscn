@@ -1,14 +1,16 @@
 [gd_scene format=3]
 [ext_resource type="Script" path="res://scripts/world/RoomItem.cs" id="script"]
 [ext_resource type="Material" path="res://assets/art/items/table-contact.tres" id="shade"]
+[ext_resource type="Texture2D" path="res://assets/art/bedroom/riviera.png" id="coast"]
+
 [sub_resource type="StandardMaterial3D" id="walnut"]
-albedo_color = Color(0.38,0.21,0.13,1)
+albedo_color = Color(0.3765, 0.2196, 0.1647, 1)
 [sub_resource type="StandardMaterial3D" id="sky"]
-albedo_color = Color(0.46,0.77,0.84,1)
+albedo_color = Color(0.9333, 0.8745, 0.7647, 1)
 [sub_resource type="StandardMaterial3D" id="fields"]
-albedo_color = Color(0.32,0.51,0.26,1)
+albedo_color = Color(0.2, 0.5608, 0.5294, 1)
 [sub_resource type="StandardMaterial3D" id="sun"]
-albedo_color = Color(1,0.78,0.23,1)
+albedo_color = Color(0.9765, 0.7333, 0.2784, 1)
 [sub_resource type="BoxMesh" id="frame"]
 size = Vector3(0.86,0.545,0.065)
 material = SubResource("walnut")
@@ -33,6 +35,13 @@ size = Vector3(0.89,0.593,0.24)
 [sub_resource type="PlaneMesh" id="shadow"]
 size = Vector2(1.0,0.36)
 
+[sub_resource type="StandardMaterial3D" id="Island"]
+albedo_texture = ExtResource("coast")
+roughness = 0.6
+[sub_resource type="QuadMesh" id="Gouache"]
+material = SubResource("Island")
+size = Vector2(0.707,0.39)
+
 [node name="Landscape" type="StaticBody3D"]
 collision_layer = 2
 script = ExtResource("script")
@@ -47,13 +56,10 @@ mesh = SubResource("foot")
 [node name="Sky" type="MeshInstance3D" parent="ItemModel"]
 position = Vector3(0,0.32,0.037)
 mesh = SubResource("print")
-[node name="Sun" type="MeshInstance3D" parent="ItemModel"]
-position = Vector3(0.17,0.408,0.044)
-rotation = Vector3(1.570796,0,0)
-mesh = SubResource("disc")
-[node name="Field" type="MeshInstance3D" parent="ItemModel"]
-position = Vector3(0,0.1815,0.044)
-mesh = SubResource("hills")
+[node name="Seascape" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0,0.32,0.044)
+mesh = SubResource("Gouache")
+
 [node name="Collision" type="CollisionShape3D" parent="."]
 position = Vector3(0,0.2965,0)
 shape = SubResource("hull")

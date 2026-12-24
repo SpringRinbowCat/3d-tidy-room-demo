@@ -5,9 +5,15 @@
 [ext_resource type="Shape3D" path="res://assets/art/items/pen-collision.res" id="1_ir4df"]
 [ext_resource type="Material" path="res://assets/art/items/table-contact.tres" id="2_0bxtw"]
 
+[ext_resource type="Mesh" path="res://assets/art/items/fittings/dial.tres" id="dial"]
+
+[ext_resource type="Material" path="res://assets/art/items/fittings/gilt.tres" id="gilt"]
+
+[ext_resource type="Material" path="res://assets/art/items/fittings/ink.tres" id="ink"]
+
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_yptj7"]
-albedo_color = Color(0.14, 0.36, 0.25, 1)
-roughness = 0.44
+albedo_color = Color(0.0627, 0.4, 0.3647, 1)
+roughness = 0.23
 
 [sub_resource type="CylinderMesh" id="CylinderMesh_kw5t5"]
 top_radius = 0.038
@@ -16,9 +22,9 @@ height = 0.58
 radial_segments = 20
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_kwcf1"]
-albedo_color = Color(0.96, 0.69, 0.26, 1)
+albedo_color = Color(0.8941, 0.7098, 0.4078, 1)
 metallic = 0.4
-roughness = 0.37
+roughness = 0.25
 
 [sub_resource type="CylinderMesh" id="CylinderMesh_awcey"]
 top_radius = 0.043
@@ -86,3 +92,31 @@ visible = false
 material_override = ExtResource("2_0bxtw")
 cast_shadow = 0
 mesh = SubResource("PlaneMesh_e2vv8")
+
+[node name="ResinCap" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0,0.047,-0.221)
+rotation = Vector3(1.5708,0,0)
+scale = Vector3(0.094,0.231,0.094)
+mesh = ExtResource("dial")
+material_override = ExtResource("ink")
+
+[node name="CapBand" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0,0.047,-0.114)
+rotation = Vector3(1.5708,0,0)
+scale = Vector3(0.097,0.035,0.097)
+mesh = ExtResource("dial")
+material_override = ExtResource("gilt")
+
+[node name="Finial" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0,0.047,-0.34)
+rotation = Vector3(1.5708,0,0)
+scale = Vector3(0.089,0.013,0.089)
+mesh = ExtResource("dial")
+material_override = ExtResource("gilt")
+
+[node name="Grip" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0,0.047,0.205)
+rotation = Vector3(1.5708,0,0)
+scale = Vector3(0.08,0.05,0.08)
+mesh = ExtResource("dial")
+material_override = ExtResource("ink")
