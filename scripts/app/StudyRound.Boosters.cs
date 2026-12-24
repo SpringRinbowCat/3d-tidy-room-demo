@@ -64,13 +64,36 @@ public partial class StudyRound
         RefreshOffers();
     }
 
-    private RoomItem? FindHint()
+    private RoomItem? FindHint() => InLesson ? _room.FindItem("book_8") : SelectHint(_orders, _room);
+
+    internal static RoomItem? SelectHint(OrderBook orders, RoomStage room)
     {
-        if (InLesson) return _room.FindItem("book_8");
-        RoomItem? hidden = null;
-        foreach (var item in _room.Remaining)
+        RoomItem? best = null;
+        OrderProgress? bestOrder = null;
+        for (int slot = 0; slot < OrderBook.MaxSlots; slot++)
         {
-            if (_orders.FindSlot(item.CategoryId) < 0) continue;
+            if (orders.GetOrder(slot) is not { } order ||
+                FindOrderTarget(room, order.CategoryId) is not { } candidate) continue;
+
+            // Visit slots left to right. Equal completion fractions keep the earlier slot.
+            if (best != null && bestOrder != null)
+            {
+                if (candidate.IsConcealed && !best.IsConcealed) continue;
+                if (candidate.IsConcealed == best.IsConcealed &&
+                    (long)order.Collected * bestOrder.Quantity <= (long)bestOrder.Collected * order.Quantity) continue;
+            }
+            best = candidate;
+            bestOrder = order;
+        }
+        return best;
+    }
+
+    private static RoomItem? FindOrderTarget(RoomStage room, string categoryId)
+    {
+        RoomItem? hidden = null;
+        foreach (var item in room.Remaining)
+        {
+            if (item.CategoryId != categoryId) continue;
             if (!item.IsConcealed) return item;
             hidden ??= item;
         }

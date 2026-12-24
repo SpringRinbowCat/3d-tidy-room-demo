@@ -1,3 +1,4 @@
+using DTidyRoom.Orders;
 using Godot;
 using TidyRoom.App;
 using TidyRoom.World;
@@ -523,6 +524,12 @@ public partial class PlayChecks : Node
             Tools = new Stock(2, 0, 0) }.Save();
         await Boot();
         await Click("PlayLevel");
+        var visible = new OrderBook([new("socks", "袜子", 4, 2), new("slippers", "拖鞋", 6, 3),
+            new("pillow", "枕头", 4, 3)]);
+        if (StudyRound.SelectHint(visible, Room) is not { CategoryId: "socks", IsConcealed: false })
+            throw new InvalidOperationException("Lens ignored the leftmost tie or included the locked preview");
+        if (!visible.TryExpand() || StudyRound.SelectHint(visible, Room)?.CategoryId != "pillow")
+            throw new InvalidOperationException("Lens ignored the leading third order after unlock");
         var start = Camera.Position;
         float startFov = Camera.Fov;
         MouseClick(Button("UseLens").GetGlobalRect().GetCenter());
@@ -532,8 +539,8 @@ public partial class PlayChecks : Node
         await Delay(.3);
         var hint = StudyProgress.Load()!.Checkpoint!.Hint!;
         CheckHintFraming(hint);
-        if (Room.FindItem(hint)!.IsConcealed || !Button("UseLens").Disabled)
-            throw new InvalidOperationException("Lens skipped a visible order item");
+        if (Room.FindItem(hint) is not { CategoryId: "slippers", IsConcealed: false } || !Button("UseLens").Disabled)
+            throw new InvalidOperationException("Lens skipped the first visible order at equal progress");
         foreach (string id in new[] { "slippers_3", "slippers_7", "slippers_11", "slippers_15",
                      "notebook_6", "notebook_10", "phone_8_top", "phone_14_top" })
         {
@@ -542,26 +549,36 @@ public partial class PlayChecks : Node
             if (id == hint && (!Mathf.IsEqualApprox(Camera.Fov, startFov) || !Camera.Position.IsEqualApprox(start)))
                 throw new InvalidOperationException("Collecting a highlighted item did not restore the view");
         }
+        var hidden = new OrderBook([new("socks", "袜子", 6, 4), new("sleep_mask", "眼罩", 4, 3),
+            new("pillow", "枕头", 4)]);
+        if (StudyRound.SelectHint(hidden, Room) is not { CategoryId: "sleep_mask", IsConcealed: true })
+            throw new InvalidOperationException("Lens should prefer 3/4 over 4/6 when both orders are concealed");
+        if (!hidden.TryExpand() || StudyRound.SelectHint(hidden, Room) is not { CategoryId: "pillow", IsConcealed: false })
+            throw new InvalidOperationException("Lens preferred a leading concealed order over a visible item");
         await UseTool(Booster.Lens);
         var saved = StudyProgress.Load()!;
         await Boot();
         await Click("PrimaryChoice");
-        if (!Room.FindItem(saved.Checkpoint!.Hint!)!.IsConcealed || saved.Tools.Lens != 0 ||
+        if (Room.FindItem(saved.Checkpoint!.Hint!) is not { CategoryId: "sleep_mask", IsConcealed: true } || saved.Tools.Lens != 0 ||
             !Button("UseLens").Disabled)
-            throw new InvalidOperationException("Concealed hint lost on resume");
+            throw new InvalidOperationException("Leftmost concealed hint lost on replacement or resume");
         CheckHintFraming(saved.Checkpoint!.Hint!);
         NewProfile(5);
         await Boot();
         await Click("PlayLevel");
+        Tap(Target(Room.FindItem("Post/block")!));
+        await Delay(.42);
         await UseTool(Booster.Lens);
         string original = StudyProgress.Load()!.Checkpoint!.Hint!;
+        if (Room.FindItem(original)?.CategoryId != "sticky")
+            throw new InvalidOperationException("Lens ignored progress on the second visible order");
         CheckHintFraming(original);
         GetViewport().PushInput(new InputEventMouseButton
         {
             Position = new Vector2(800, 450), ButtonIndex = MouseButton.WheelDown, Factor = 5, Pressed = true
         }, true);
         var manualFov = Camera.Fov;
-        foreach (string id in new[] { "Post/block", "Sign/memo", "CabinetBack/note", "Notes/notes", "RugPost/note", "Loose/memo" })
+        foreach (string id in new[] { "Sign/memo", "CabinetBack/note", "Notes/notes", "RugPost/note", "Loose/memo" })
         {
             Tap(Target(Room.FindItem(id)!));
             await Delay(.42);
@@ -571,7 +588,7 @@ public partial class PlayChecks : Node
             throw new InvalidOperationException("Lens kept highlighting an item for a completed order");
         if (manualFov < 7 || !Mathf.IsEqualApprox(Camera.Fov, manualFov))
             throw new InvalidOperationException("Lens overrode a manual camera change");
-        GD.Print("Lens zoom, restore, manual override and concealed targets passed");
+        GD.Print("Lens priority, zoom, restore, manual override and concealed targets passed");
     }
 
     private async Task CheckUndo()
