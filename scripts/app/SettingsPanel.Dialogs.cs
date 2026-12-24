@@ -22,7 +22,13 @@ public partial class SettingsPanel
 
     public override void _UnhandledInput(InputEvent @event)
     {
-        if (IsOpen && @event.IsActionPressed("ui_cancel"))
+        if (!IsOpen && _gear.IsVisibleInTree() && !_gear.Disabled &&
+            @event is InputEventKey { Pressed: true, Echo: false, Keycode: Key.Escape })
+        {
+            GetViewport().SetInputAsHandled();
+            OpenSettings();
+        }
+        else if (IsOpen && @event.IsActionPressed("ui_cancel"))
         {
             GetViewport().SetInputAsHandled();
             if (_cancelAction == CancelAction.Secondary) Choose(false);

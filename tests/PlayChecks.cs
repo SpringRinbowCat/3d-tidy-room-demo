@@ -369,6 +369,8 @@ public partial class PlayChecks : Node
         await Delay(.9);
         if (StudyProgress.Load()!.Tools != new Stock(1, 1, 1) || !Button("SettingsButton").Disabled)
             throw new InvalidOperationException("Lesson inventory or settings lock failed");
+        await Escape();
+        if (Button("CloseSettings").IsVisibleInTree()) throw new InvalidOperationException("Escape bypassed guide");
         Tap(Target(Room.FindItem("book_4")!));
         await Delay(.25);
         if (Room.FindItem("book_4") == null || !Button("UseSpace").Disabled)
@@ -471,12 +473,26 @@ public partial class PlayChecks : Node
         GD.Print($"Dense picking: {neighbors}/{samples} neighbors, {misses} empty, {blocked} blocked");
     }
 
+    private async Task Escape()
+    {
+        foreach (bool pressed in new[] { true, false })
+            GetViewport().PushInput(new InputEventKey { Keycode = Key.Escape, Pressed = pressed }, true);
+        await Delay(.35);
+    }
+
     private async Task CheckToolPlate()
     {
         NewProfile(5);
         await Boot();
+        await Escape();
+        if (!Button("CloseSettings").IsVisibleInTree() || Button("ExitLevel").IsVisibleInTree())
+            throw new InvalidOperationException("Escape did not open home settings");
+        await Escape();
+        if (Button("CloseSettings").IsVisibleInTree()) throw new InvalidOperationException("Escape did not close settings");
+        _sounds.Clear();
         await Click("PlayLevel");
-        await Click("SettingsButton");
+        await Escape();
+        if (!Button("ExitLevel").IsVisibleInTree()) throw new InvalidOperationException("Missing level settings");
         if (_sounds is not [StudySound.EnterLevel, StudySound.Dialog])
             throw new InvalidOperationException("Unexpected entry or settings sound");
         if (_game.FindChild("MaximizeWindow", true, false) != null || !Button("FullScreen").IsVisibleInTree())
