@@ -6,6 +6,7 @@ internal sealed partial class UnlockButton : Button
 {
     private Unlock _kind;
     private Panel? _coinOffer;
+    private Panel? _freeOffer;
     private Panel _adOffer = null!;
     private TextureRect? _preview;
 
@@ -40,6 +41,12 @@ internal sealed partial class UnlockButton : Button
             price.SetValue(RoundUnlocks.Price(kind));
             coin.AddChild(price);
             button._coinOffer = coin;
+            var free = button.MakeOffer(order, false);
+            free.Name = "FreeOffer";
+            free.Hide();
+            if (!order) ImageAt(free, 23, 9, 26).Texture = Load("lock");
+            TextAt(free, "免费", 0, order ? 0 : 38, order ? 80 : 72, "326144", 17);
+            button._freeOffer = free;
         }
 
         var ad = button.MakeOffer(order, true);
@@ -69,16 +76,17 @@ internal sealed partial class UnlockButton : Button
         return panel;
     }
 
-    public void Refresh(long coins, bool blocked, Texture2D? preview = null)
+    public void Refresh(long coins, bool blocked, Texture2D? preview = null, bool free = false)
     {
         Disabled = blocked;
         Modulate = new Color(1, 1, 1, blocked ? .48f : 1f);
         FocusMode = blocked ? FocusModeEnum.None : FocusModeEnum.All;
         bool ad = RoundUnlocks.RequiresAd(_kind, coins);
-        _adOffer.Visible = ad;
-        if (_coinOffer != null) _coinOffer.Visible = !ad;
+        _adOffer.Visible = !free && ad;
+        if (_freeOffer != null) _freeOffer.Visible = free;
+        if (_coinOffer != null) _coinOffer.Visible = !free && !ad;
         string target = _kind == Unlock.Order ? "订单栏" : "暂存格";
-        AccessibilityName = ad ? $"观看广告解锁{target}" : $"解锁{target}，{RoundUnlocks.Price(_kind)} 金币";
+        AccessibilityName = free ? $"免费解锁{target}" : ad ? $"观看广告解锁{target}" : $"解锁{target}，{RoundUnlocks.Price(_kind)} 金币";
         if (_preview != null) _preview.Texture = preview;
     }
 

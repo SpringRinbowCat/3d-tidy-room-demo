@@ -174,7 +174,7 @@ public partial class StudyRound : Node
     }
 
     private bool CanControl(InputEvent input) =>
-        _playing && !_waitingForTutorialDelivery && !BoosterBusy && (!InLesson || _guidedItem != null)
+        _playing && !FreeLesson && !_waitingForTutorialDelivery && !BoosterBusy && (!InLesson || _guidedItem != null)
         && !_settings.IsOpen && input.Device != InputEvent.DeviceIdEmulation;
 
     private bool HomePreviewActive => _home is { Visible: true } && _homeZoom is null && !_settings.IsOpen;
@@ -242,6 +242,7 @@ public partial class StudyRound : Node
         UpdateInspection(delta);
         UpdateTutorialOrder();
         UpdateLesson();
+        UpdateFreeUnlocks();
         ApplyRequestedTool();
         if (HomePreviewActive)
         {
@@ -310,6 +311,7 @@ public partial class StudyRound : Node
         _settings.ShowInLevel(CurrentLevel.IsTutorial);
         _playing = true;
         if (CurrentLevel.IsTutorial) _settings.ShowTutorialMessage(true, ShowTutorialStep);
+        BeginFreeUnlocks();
         RefreshOffers();
         if (_tray.IsFull)
         {
@@ -321,6 +323,8 @@ public partial class StudyRound : Node
     private void StopPicking(bool awaitingRevive = false)
     {
         _playing = false;
+        _freeStep = null;
+        _openingFreeSlot = false;
         _lessonPending = false;
         _returning = false;
         _requested = null;
@@ -473,7 +477,7 @@ public partial class StudyRound : Node
     private void RefreshOffers()
     {
         RefreshTools();
-        bool guided = _guidedItem != null || InLesson || BoosterBusy;
+        bool guided = _guidedItem != null || InLesson || BoosterBusy || FreeLesson;
         // A replacement is reserved on pickup but isn't an active card on screen yet.
         // Preserve the queue order even when two slots finish back to back.
         OrderProgress? pending = null;
@@ -482,8 +486,8 @@ public partial class StudyRound : Node
             pending = _feedback.PendingOrder(CurrentLevel.Orders);
         }
         _orderPanel.Preview(CurrentLevel.IsTutorial ? null : pending ?? _orders.Preview,
-            _itemImages, _progress.Coins, guided || pending != null);
-        _trayPanel.ShowOffers(_unlocks, _progress.Coins, CurrentLevel.IsTutorial, guided);
+            _itemImages, _progress.Coins, guided || pending != null, _freeStep == Unlock.Order);
+        _trayPanel.ShowOffers(_unlocks, _progress.Coins, CurrentLevel.IsTutorial, guided, _freeStep == Unlock.CoinTray);
     }
 
     private void RequestOrder() => RequestUnlock(Unlock.Order);
@@ -496,6 +500,11 @@ public partial class StudyRound : Node
         if (next == _unlocks) return;
         _pendingPicks.Clear();
         _cameraControls.CancelGesture();
+        if (FreeLesson)
+        {
+            if (_freeStep == kind) GrantFreeSlot(kind, next);
+            return;
+        }
         var preview = kind == Unlock.Order ? _itemImages.GetImage(_orders.Preview!.CategoryId) : null;
         _settings.ConfirmUnlock(kind, RoundUnlocks.RequiresAd(kind, _progress.Coins), preview, ad =>
         {
@@ -506,27 +515,32 @@ public partial class StudyRound : Node
                 return;
             }
 
-            _unlocks = next;
-            _settings.SetBalance(_progress.Coins);
-            _deliveries.Clear();
-            if (kind == Unlock.Order)
-            {
-                _orders.TryExpand();
-                _feedback.OpenSlot(_orders.GetOrder(OrderBook.DefaultSlots));
-                DrainMatchingTrayItems(animate: true);
-            }
-            else
-            {
-                _tray.Expand();
-            }
-
-            RefreshOffers();
-            foreach (OrderDelivery delivery in _deliveries) _feedback.PresentDelivery(delivery);
-            _feedback.RenderTray(animateMoves: true);
-            if (kind != Unlock.Order)
-                CoinEffects.UnlockSlot(_trayPanel.Slot(_feedback.DisplayedTrayCapacity - 1));
-            _audio.Play(kind == Unlock.Order ? StudySound.OrderUnlocked : StudySound.TrayUnlocked);
+            ApplyUnlock(kind, next);
         });
+    }
+
+    private void ApplyUnlock(Unlock kind, RoundUnlocks next, Action? onTrayOpened = null)
+    {
+        _unlocks = next;
+        _settings.SetBalance(_progress.Coins);
+        _deliveries.Clear();
+        if (kind == Unlock.Order)
+        {
+            _orders.TryExpand();
+            _feedback.OpenSlot(_orders.GetOrder(OrderBook.DefaultSlots));
+            DrainMatchingTrayItems(animate: true);
+        }
+        else
+        {
+            _tray.Expand();
+        }
+
+        RefreshOffers();
+        foreach (OrderDelivery delivery in _deliveries) _feedback.PresentDelivery(delivery);
+        _feedback.RenderTray(animateMoves: true);
+        if (kind != Unlock.Order)
+            CoinEffects.UnlockSlot(_trayPanel.Slot(_feedback.DisplayedTrayCapacity - 1), onTrayOpened);
+        _audio.Play(kind == Unlock.Order ? StudySound.OrderUnlocked : StudySound.TrayUnlocked);
     }
 
     private bool TryCollect(RoomItem target, bool animate)

@@ -27,6 +27,7 @@ public partial class OrderPanel : CanvasLayer
     private CanvasLayer _backdrop = null!;
     private Button _orderTarget = null!;
     internal event Action? OrderInspected;
+    internal Control PreviewButton => _preview;
     private ColorRect _spotlight = null!;
     private ShaderMaterial _spotlightMaterial = null!;
     private CenterContainer _hintRoot = null!;
@@ -35,12 +36,12 @@ public partial class OrderPanel : CanvasLayer
     private UnlockButton _preview = null!;
     internal event Action? UnlockRequested;
 
-    internal void Preview(OrderProgress? next, ItemImageCatalog images, long coins, bool blocked)
+    internal void Preview(OrderProgress? next, ItemImageCatalog images, long coins, bool blocked, bool free = false)
     {
         bool locked = next != null;
         _cards[^1].GetParent<Control>().Visible = !locked && _cards[^1].Visible;
         _preview.Visible = locked;
-        _preview.Refresh(coins, blocked, next == null ? null : images.GetImage(next.CategoryId));
+        _preview.Refresh(coins, blocked && !free, next == null ? null : images.GetImage(next.CategoryId), free);
     }
 
     internal Control ExtraSlot => _cards[^1];

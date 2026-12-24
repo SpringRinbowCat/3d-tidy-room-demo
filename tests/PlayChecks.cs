@@ -191,6 +191,7 @@ public partial class PlayChecks : Node
             route = LevelChecks.FindRoute(practice, Room.Remaining.ToArray(), practice.MinimumTrayPeak, prefix)[prefix.Length..];
         }
         else route = LevelChecks.FindRoute(level, Room.Remaining.ToArray(), level.MinimumTrayPeak, guide);
+        if (number == 2) await PlayFreeUnlocks();
         GD.Print($"Playing {number} with {route.Length} pickups");
         if (level.IsTutorial)
         {
@@ -330,6 +331,32 @@ public partial class PlayChecks : Node
         };
         if (_sounds.Count(s => s == expected) != 1 || _sounds.Any(s => s is StudySound.Stored or StudySound.Delivered))
             throw new InvalidOperationException($"Wrong {kind} feedback: {string.Join(", ", _sounds)}");
+    }
+
+    private async Task PlayFreeUnlocks()
+    {
+        long coins = StudyProgress.Load()!.Coins;
+        foreach (string id in new[] { "UnlockCoinTray", "UnlockOrder" })
+        {
+            var target = Button(id);
+            if (!target.GetGlobalRect().HasPoint(Pointer()) || target.Disabled ||
+                !target.GetNode<Panel>("FreeOffer").IsVisibleInTree() ||
+                !Button("SettingsButton").Disabled || !Button("UseLens").Disabled)
+                throw new InvalidOperationException($"Incorrect free offer {id}");
+            MouseClick(Pointer());
+            await Delay(.85);
+            var profile = StudyProgress.Load()!;
+            if (profile.Coins != coins || profile.Checkpoint?.Unlocks.CoinTray != true ||
+                profile.ExpansionLearned != (id == "UnlockOrder"))
+                throw new InvalidOperationException("Free expansion charged or skipped");
+            await Boot();
+            await Click("PrimaryChoice");
+        }
+        if (Button("SettingsButton").Disabled || Button("UnlockOrder").IsVisibleInTree() ||
+            Button("UnlockCoinTray").IsVisibleInTree() || !Button("UnlockAdTray").IsVisibleInTree() ||
+            StudyProgress.Load()!.Checkpoint!.Unlocks.OrderAt != 0)
+            throw new InvalidOperationException("Free expansion resume failed");
+        GD.Print("Free tray and order lessons with interrupted resume passed");
     }
 
     private async Task PlayLesson(bool legacy = false)
@@ -673,7 +700,7 @@ public partial class PlayChecks : Node
 
     private async Task CheckLens()
     {
-        new StudyProgress { LevelIndex = 2, TutorialCompleted = true, HiddenItemGuideCompleted = true,
+        new StudyProgress { ExpansionLearned = true, LevelIndex = 2, TutorialCompleted = true, HiddenItemGuideCompleted = true,
             Tools = new Stock(2, 0, 0) }.Save();
         await Boot();
         await Click("PlayLevel");
@@ -779,7 +806,7 @@ public partial class PlayChecks : Node
         if (StudyProgress.Decode(legacy)?.Checkpoint?.Hints is not ["slippers_3"])
             throw new InvalidOperationException("Lost the single lens target from a v7 checkpoint");
 
-        new StudyProgress { LevelIndex = 2, TutorialCompleted = true, Tools = new Stock(10, 0, 0) }.Save();
+        new StudyProgress { ExpansionLearned = true, LevelIndex = 2, TutorialCompleted = true, Tools = new Stock(10, 0, 0) }.Save();
         await Boot();
         await Click("PlayLevel");
         await UseTool(Booster.Lens);
@@ -852,7 +879,7 @@ public partial class PlayChecks : Node
         if (!Button("UseUndo").Disabled) throw new InvalidOperationException("Undo accepted an order pickup");
         GD.Print("Dual support undo and direct-order restriction passed");
 
-        new StudyProgress { LevelIndex = 2, TutorialCompleted = true, HiddenItemGuideCompleted = true,
+        new StudyProgress { ExpansionLearned = true, LevelIndex = 2, TutorialCompleted = true, HiddenItemGuideCompleted = true,
             Tools = new Stock(0, 3, 1) }.Save();
         await Boot();
         await Click("PlayLevel");
@@ -966,7 +993,7 @@ public partial class PlayChecks : Node
 
     private async Task CheckExpansion()
     {
-        new StudyProgress { TutorialCompleted = true, HiddenItemGuideCompleted = true, LevelIndex = 2, Coins = 50 }.Save();
+        new StudyProgress { ExpansionLearned = true, TutorialCompleted = true, HiddenItemGuideCompleted = true, LevelIndex = 2, Coins = 50 }.Save();
         await Boot();
         await Click("PlayLevel");
         foreach (var kind in Stock.Kinds)
@@ -1015,7 +1042,7 @@ public partial class PlayChecks : Node
     {
         foreach (int coins in new[] { 500, 200 })
         {
-            new StudyProgress { TutorialCompleted = true, LevelIndex = 2, Coins = coins }.Save();
+            new StudyProgress { ExpansionLearned = true, TutorialCompleted = true, LevelIndex = 2, Coins = coins }.Save();
             await Boot();
             await Click("PlayLevel");
             CheckOffer("UnlockOrder", coins < 500);
@@ -1059,7 +1086,7 @@ public partial class PlayChecks : Node
     private async Task CheckResumeChoices()
     {
         var tools = new Stock(2, 1, 3);
-        new StudyProgress { TutorialCompleted = true, LevelIndex = 2, Coins = 125, Tools = tools,
+        new StudyProgress { ExpansionLearned = true, TutorialCompleted = true, LevelIndex = 2, Coins = 125, Tools = tools,
             Lesson = ToolLesson.Complete, HighestClearedLevel = 1,
             Checkpoint = new RoundCheckpoint(2, ["pillow_2", "slippers_3"], RoomTheme.Bedroom,
                 new RoundUnlocks(0, true, true), [], Expansions: [1]) }.Save();
@@ -1205,7 +1232,7 @@ public partial class PlayChecks : Node
 
     private static void NewProfile(int level)
     {
-        var progress = new StudyProgress { Lesson = ToolLesson.Complete, LevelIndex = level, TutorialCompleted = true, HiddenItemGuideCompleted = true };
+        var progress = new StudyProgress { ExpansionLearned = true, Lesson = ToolLesson.Complete, LevelIndex = level, TutorialCompleted = true, HiddenItemGuideCompleted = true };
         if (!progress.Save()) throw new InvalidOperationException("Cannot initialize test save");
     }
 

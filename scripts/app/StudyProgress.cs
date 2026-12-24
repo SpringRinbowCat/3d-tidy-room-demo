@@ -24,6 +24,7 @@ internal sealed class StudyProgress
     public bool HiddenItemGuideCompleted { get; set; }
     public int LevelIndex { get; set; } = 1;
     public int HighestClearedLevel { get; set; }
+    public bool ExpansionLearned { get; set; }
     public ToolLesson Lesson { get; set; }
     public Stock Tools { get; set; }
     public long Coins { get; set; }
@@ -60,6 +61,8 @@ internal sealed class StudyProgress
             progress.LevelIndex - 1).AsInt32());
         progress.HiddenItemGuideCompleted = config.GetValue(TutorialSection, "hidden_item_completed",
             progress.HighestClearedLevel > 0 || progress.LevelIndex > 1).AsBool();
+        progress.ExpansionLearned = config.GetValue(TutorialSection, "expansion_learned",
+            progress.LevelIndex > 2 || (progress.LevelIndex == 2 && config.HasSection(RoundSection))).AsBool();
         progress.Lesson = (ToolLesson)config.GetValue(TutorialSection, "tool_step",
             progress.LevelIndex > 1 || progress.HighestClearedLevel > 0 ? (int)ToolLesson.Complete : 0).AsInt32();
         if (!Enum.IsDefined(progress.Lesson)) return null;
@@ -157,6 +160,7 @@ internal sealed class StudyProgress
     {
         using var config = new ConfigFile();
         config.SetValue(TutorialSection, "completed", TutorialCompleted);
+        config.SetValue(TutorialSection, "expansion_learned", ExpansionLearned);
         config.SetValue(TutorialSection, "tool_step", (int)Lesson);
         config.SetValue(TutorialSection, "hidden_item_completed", HiddenItemGuideCompleted);
         config.SetValue(PlayerSection, "level_index", LevelIndex);

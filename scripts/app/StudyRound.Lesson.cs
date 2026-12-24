@@ -196,4 +196,58 @@ public partial class StudyRound
         }
         return true;
     }
+
+    private Unlock? _freeStep;
+    private bool _openingFreeSlot;
+    private bool FreeLesson => _freeStep != null || _openingFreeSlot;
+
+    private void BeginFreeUnlocks()
+    {
+        if (_levelIndex != 2 || _progress.ExpansionLearned || _roundPickups.Count != 0) return;
+        _freeStep = !_unlocks.CoinTray ? Unlock.CoinTray : !_orders.Expanded ? Unlock.Order : null;
+        if (_freeStep == null) return;
+        _settings.SetTutorialBlocked(true);
+        _cameraControls.GestureLocked = true;
+        _orderPanel.SetTutorialHint(_freeStep == Unlock.CoinTray
+            ? "点击「免费」，本局就能多用一个暂存格。"
+            : "点击「免费」开启第三个订单栏，本局可以同时收集三种物件。");
+    }
+
+    private void UpdateFreeUnlocks()
+    {
+        if (!FreeLesson || !_playing || _settings.IsOpen) return;
+        if (_openingFreeSlot)
+        {
+            if (!_orders.Expanded || !_feedback.IsSettled) return;
+            _openingFreeSlot = false;
+            ClearTutorial();
+            RefreshOffers();
+            return;
+        }
+        _orderPanel.FocusControl(_freeStep == Unlock.Order ? _orderPanel.PreviewButton : _trayPanel.CoinButton);
+    }
+
+    private void GrantFreeSlot(Unlock kind, RoundUnlocks next)
+    {
+        var previous = _progress.Checkpoint;
+        _progress.Checkpoint = Checkpoint(next);
+        _progress.ExpansionLearned = next.CoinTray && next.OrderAt.HasValue;
+        if (!SaveProgress())
+        {
+            _progress.ExpansionLearned = false;
+            _progress.Checkpoint = previous;
+            _settings.ShowWriteFailure(() => RequestUnlock(kind), ShowHome);
+            return;
+        }
+        _freeStep = null;
+        _openingFreeSlot = true;
+        _orderPanel.ClearTutorialFocus();
+        _orderPanel.SetTutorialHint(null);
+        ApplyUnlock(kind, next, () =>
+        {
+            _openingFreeSlot = false;
+            BeginFreeUnlocks();
+            RefreshOffers();
+        });
+    }
 }

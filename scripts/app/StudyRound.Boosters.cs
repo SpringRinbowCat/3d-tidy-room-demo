@@ -19,7 +19,7 @@ public partial class StudyRound
 
     private bool CanUse(Booster kind)
     {
-        if (!_playing || CurrentLevel.IsTutorial || _guidedItem != null || _expanding || _returning) return false;
+        if (!_playing || FreeLesson || CurrentLevel.IsTutorial || _guidedItem != null || _expanding || _returning) return false;
         if (InLesson && RequiredTool != kind) return false;
         return kind switch
         {
@@ -34,7 +34,7 @@ public partial class StudyRound
     private void RefreshTools()
     {
         _bar.Visible = _playing && !CurrentLevel.IsTutorial;
-        if (_bar.Visible) _bar.Refresh(_progress.Tools, _progress.Coins, CanUse, InLesson || _expanding, _requested);
+        if (_bar.Visible) _bar.Refresh(_progress.Tools, _progress.Coins, CanUse, InLesson || FreeLesson || _expanding, _requested);
     }
 
     private void RequestTool(Booster kind)

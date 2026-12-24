@@ -212,14 +212,15 @@ public partial class TrayPanel : CanvasLayer
     private UnlockButton _coinButton = null!;
     private UnlockButton _adButton = null!;
     internal event Action<Unlock>? UnlockRequested;
+    internal Control CoinButton => _coinButton;
     internal Control Slot(int index) => _slots[index].Panel;
 
-    internal void ShowOffers(RoundUnlocks unlocked, long coins, bool tutorial, bool blocked)
+    internal void ShowOffers(RoundUnlocks unlocked, long coins, bool tutorial, bool blocked, bool free = false)
     {
         // HBox lays out all usable squares first, regardless of purchase order.
         _coinButton.Visible = !tutorial && !unlocked.CoinTray;
         _adButton.Visible = !tutorial && !unlocked.AdTray;
-        _coinButton.Refresh(coins, blocked);
+        _coinButton.Refresh(coins, blocked && !free, free: free);
         _adButton.Refresh(coins, blocked);
     }
 
