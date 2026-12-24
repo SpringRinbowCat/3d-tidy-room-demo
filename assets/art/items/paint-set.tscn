@@ -3,29 +3,57 @@
 [ext_resource type="Script" path="res://scripts/world/RoomItem.cs" id="item"]
 [ext_resource type="Material" path="res://assets/art/items/table-contact.tres" id="contact"]
 
-[ext_resource type="Material" path="res://assets/art/items/fittings/gilt.tres" id="gilt"]
 
-[ext_resource type="Material" path="res://assets/art/items/fittings/ink.tres" id="ink"]
 
 [ext_resource type="Mesh" path="res://assets/art/items/fittings/rounded.tres" id="rounded"]
 
-[sub_resource type="StandardMaterial3D" id="ivory"]
-albedo_color = Color(0.9373, 0.8941, 0.7725, 1)
+[ext_resource type="Shader" path="res://assets/art/items/fittings/finishes.gdshader" id="finish"]
 
-[sub_resource type="StandardMaterial3D" id="navy"]
-albedo_color = Color(0.1451, 0.2275, 0.2745, 1)
+[sub_resource type="ShaderMaterial" id="Umber"]
+shader = ExtResource("finish")
+shader_parameter/finish = 9
+shader_parameter/color = Color(0.311,0.184,0.12,1)
+shader_parameter/cover_half_size = Vector2(0.0535,0.0945)
 
-[sub_resource type="StandardMaterial3D" id="red"]
-albedo_color = Color(0.7765, 0.2667, 0.2118, 1)
+[sub_resource type="ShaderMaterial" id="Ochre"]
+shader = ExtResource("finish")
+shader_parameter/finish = 9
+shader_parameter/color = Color(0.862,0.459,0.084,1)
+shader_parameter/cover_half_size = Vector2(0.0535,0.0945)
 
-[sub_resource type="StandardMaterial3D" id="yellow"]
-albedo_color = Color(0.9647, 0.7176, 0.1451, 1)
+[sub_resource type="ShaderMaterial" id="ivory"]
+shader = ExtResource("finish")
+shader_parameter/finish = 8
+shader_parameter/color = Color(0.9373, 0.8941, 0.7725, 1)
 
-[sub_resource type="StandardMaterial3D" id="green"]
-albedo_color = Color(0.1529, 0.5137, 0.4588, 1)
+[sub_resource type="ShaderMaterial" id="navy"]
+shader = ExtResource("finish")
+shader_parameter/finish = 8
+shader_parameter/color = Color(0.1451, 0.2275, 0.2745, 1)
 
-[sub_resource type="StandardMaterial3D" id="blue"]
-albedo_color = Color(0.2039, 0.4235, 0.6549, 1)
+[sub_resource type="ShaderMaterial" id="red"]
+shader = ExtResource("finish")
+shader_parameter/finish = 9
+shader_parameter/color = Color(0.845,0.303,0.193,1)
+shader_parameter/cover_half_size = Vector2(0.0535,0.0945)
+
+[sub_resource type="ShaderMaterial" id="yellow"]
+shader = ExtResource("finish")
+shader_parameter/finish = 9
+shader_parameter/color = Color(1,0.79,0.284,1)
+shader_parameter/cover_half_size = Vector2(0.0535,0.0945)
+
+[sub_resource type="ShaderMaterial" id="green"]
+shader = ExtResource("finish")
+shader_parameter/finish = 9
+shader_parameter/color = Color(0.154,0.62,0.448,1)
+shader_parameter/cover_half_size = Vector2(0.0535,0.0945)
+
+[sub_resource type="ShaderMaterial" id="blue"]
+shader = ExtResource("finish")
+shader_parameter/finish = 9
+shader_parameter/color = Color(0.129,0.389,0.597,1)
+shader_parameter/cover_half_size = Vector2(0.0535,0.0945)
 
 [sub_resource type="BoxMesh" id="paint"]
 size = Vector3(0.107,0.016,0.189)
@@ -88,9 +116,9 @@ material_override = ExtResource("contact")
 [node name="Umber" type="MeshInstance3D" parent="ItemModel"]
 position = Vector3(-0.315,0.079,0)
 mesh = SubResource("paint")
-material_override = ExtResource("ink")
+material_override = SubResource("Umber")
 
 [node name="Ochre" type="MeshInstance3D" parent="ItemModel"]
 position = Vector3(0.315,0.079,0)
 mesh = SubResource("paint")
-material_override = ExtResource("gilt")
+material_override = SubResource("Ochre")

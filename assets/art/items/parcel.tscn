@@ -7,10 +7,18 @@
 
 [ext_resource type="Mesh" path="res://assets/art/items/fittings/trim.tres" id="trim"]
 
-[sub_resource type="StandardMaterial3D" id="kraft"]
-albedo_color = Color(0.7294, 0.5333, 0.3333, 1)
-[sub_resource type="StandardMaterial3D" id="cord"]
-albedo_color = Color(0.3843, 0.2431, 0.1569, 1)
+[ext_resource type="Shader" path="res://assets/art/items/fittings/finishes.gdshader" id="finish"]
+
+[sub_resource type="ShaderMaterial" id="kraft"]
+shader = ExtResource("finish")
+shader_parameter/finish = 10
+shader_parameter/color = Color(0.723,0.499,0.286,1)
+
+[sub_resource type="ShaderMaterial" id="cord"]
+shader = ExtResource("finish")
+shader_parameter/finish = 11
+shader_parameter/color = Color(0.3843, 0.2431, 0.1569, 1)
+
 [sub_resource type="BoxMesh" id="wrap"]
 material = SubResource("cord")
 size = Vector3(0.044,0.22,0.51)
@@ -65,7 +73,15 @@ mesh = ExtResource("bead")
 material_override = SubResource("cord")
 
 [node name="Address" type="MeshInstance3D" parent="ItemModel"]
-position = Vector3(0.15,0.221,-0.055)
-scale = Vector3(0.166,0.002,0.018)
+position = Vector3(0.15,0.221,-0.076)
+scale = Vector3(0.166,0.002,0.009)
+rotation = Vector3(0,-0.08,0)
+mesh = ExtResource("trim")
+material_override = SubResource("cord")
+
+[node name="AddressLine" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0.132,0.221,-0.041)
+rotation = Vector3(0,-0.08,0)
+scale = Vector3(0.133,0.002,0.009)
 mesh = ExtResource("trim")
 material_override = SubResource("cord")

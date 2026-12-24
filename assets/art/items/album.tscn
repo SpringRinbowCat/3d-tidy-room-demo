@@ -11,12 +11,24 @@
 
 [ext_resource type="Mesh" path="res://assets/art/items/fittings/rounded.tres" id="rounded"]
 
-[sub_resource type="StandardMaterial3D" id="cloth"]
-albedo_color = Color(0.4118, 0.2667, 0.3961, 1)
-[sub_resource type="StandardMaterial3D" id="pages"]
-albedo_color = Color(0.9529, 0.8745, 0.7137, 1)
-[sub_resource type="StandardMaterial3D" id="gold"]
-albedo_color = Color(0.9216, 0.7529, 0.4588, 1)
+[ext_resource type="Shader" path="res://assets/art/items/fittings/finishes.gdshader" id="finish"]
+
+[sub_resource type="ShaderMaterial" id="cloth"]
+shader = ExtResource("finish")
+shader_parameter/finish = 0
+shader_parameter/color = Color(0.406,0.231,0.337,1)
+shader_parameter/cover_half_size = Vector2(0.455,0.267)
+
+[sub_resource type="ShaderMaterial" id="pages"]
+shader = ExtResource("finish")
+shader_parameter/finish = 1
+shader_parameter/color = Color(0.9529, 0.8745, 0.7137, 1)
+
+[sub_resource type="ShaderMaterial" id="gold"]
+shader = ExtResource("finish")
+shader_parameter/finish = 4
+shader_parameter/color = Color(0.9216, 0.7529, 0.4588, 1)
+
 [sub_resource type="BoxMesh" id="spine"]
 material = SubResource("cloth")
 size = Vector3(0.065,0.148,0.534)

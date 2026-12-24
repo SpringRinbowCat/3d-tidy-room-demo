@@ -11,9 +11,12 @@
 
 [ext_resource type="Mesh" path="res://assets/art/items/fittings/trim.tres" id="trim"]
 
-[sub_resource type="StandardMaterial3D" id="blue"]
-albedo_color = Color(0.2235, 0.4667, 0.6039, 1)
-roughness = 0.36
+[ext_resource type="Shader" path="res://assets/art/items/fittings/finishes.gdshader" id="finish"]
+
+[sub_resource type="ShaderMaterial" id="blue"]
+shader = ExtResource("finish")
+shader_parameter/finish = 8
+shader_parameter/color = Color(0.224,0.462,0.613,1)
 
 [sub_resource type="CylinderMesh" id="roll"]
 material = SubResource("blue")
@@ -23,12 +26,28 @@ height = 0.158
 radial_segments = 24
 rings = 1
 
+[sub_resource type="Shader" id="PaperRoll"]
+code = "shader_type spatial;
+varying vec2 pos;
+void vertex() { pos = VERTEX.xz; }
+void fragment() {
+    float r = length(pos);
+    float fiber = cos(r * 640.0);
+    ALBEDO = vec3(.791,.679,.522) * (.91 + .089 * fiber);
+    ROUGHNESS = .82;
+}"
+
+[sub_resource type="ShaderMaterial" id="Spool"]
+shader = SubResource("PaperRoll")
+
 [sub_resource type="CylinderMesh" id="paper"]
-top_radius = 0.114
-bottom_radius = 0.114
+top_radius = 0.133
+bottom_radius = 0.133
 height = 0.002
 radial_segments = 24
 rings = 1
+material = SubResource("Spool")
+
 
 [sub_resource type="StandardMaterial3D" id="inside"]
 albedo_color = Color(0.1373, 0.1529, 0.2078, 1)

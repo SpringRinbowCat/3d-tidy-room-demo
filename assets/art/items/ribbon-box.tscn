@@ -3,7 +3,6 @@
 [ext_resource type="Script" path="res://scripts/world/RoomItem.cs" id="item"]
 [ext_resource type="Material" path="res://assets/art/items/table-contact.tres" id="contact"]
 
-[ext_resource type="Material" path="res://assets/art/items/fittings/cream.tres" id="cream"]
 
 [ext_resource type="Mesh" path="res://assets/art/items/fittings/rim.tres" id="rim"]
 
@@ -11,15 +10,22 @@
 
 [ext_resource type="Mesh" path="res://assets/art/items/fittings/rounded.tres" id="rounded"]
 
-[sub_resource type="StandardMaterial3D" id="berry"]
-albedo_color = Color(0.4627, 0.1647, 0.2784, 1)
+[ext_resource type="Shader" path="res://assets/art/items/fittings/finishes.gdshader" id="finish"]
 
-[sub_resource type="StandardMaterial3D" id="rose"]
-albedo_color = Color(0.7333, 0.2745, 0.3843, 1)
+[sub_resource type="ShaderMaterial" id="berry"]
+shader = ExtResource("finish")
+shader_parameter/finish = 10
+shader_parameter/color = Color(0.4627, 0.1647, 0.2784, 1)
 
-[sub_resource type="StandardMaterial3D" id="silk"]
-albedo_color = Color(0.9098, 0.7137, 0.3765, 1)
-roughness = 0.3
+[sub_resource type="ShaderMaterial" id="rose"]
+shader = ExtResource("finish")
+shader_parameter/finish = 10
+shader_parameter/color = Color(0.738,0.259,0.375,1)
+
+[sub_resource type="ShaderMaterial" id="silk"]
+shader = ExtResource("finish")
+shader_parameter/finish = 11
+shader_parameter/color = Color(0.965,0.708,0.366,1)
 
 [sub_resource type="BoxMesh" id="silkband"]
 size = Vector3(0.162,0.162,0.043)
@@ -72,14 +78,20 @@ material_override = SubResource("silk")
 
 [node name="BowLeft" type="MeshInstance3D" parent="ItemModel"]
 position = Vector3(-0.033,0.166,0.109)
-rotation = Vector3(0,-0.57,0)
-scale = Vector3(0.066,0.095,0.088)
+rotation = Vector3(0.37,-0.57,0.43)
+scale = Vector3(0.065,0.208,0.088)
 mesh = ExtResource("rim")
-material_override = ExtResource("cream")
+material_override = SubResource("silk")
 
 [node name="BowRight" type="MeshInstance3D" parent="ItemModel"]
 position = Vector3(0.033,0.166,0.109)
-rotation = Vector3(0,0.57,0)
-scale = Vector3(0.066,0.095,0.088)
+rotation = Vector3(0.37,0.57,-0.43)
+scale = Vector3(0.065,0.208,0.088)
 mesh = ExtResource("rim")
-material_override = ExtResource("cream")
+material_override = SubResource("silk")
+
+[node name="Knot" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0,0.169,0.127)
+scale = Vector3(0.043,0.092,0.048)
+mesh = ExtResource("rounded")
+material_override = SubResource("silk")

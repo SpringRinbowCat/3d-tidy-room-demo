@@ -5,8 +5,17 @@
 
 [ext_resource type="Texture2D" path="res://assets/art/study-room/sunlit-garden.png" id="grove"]
 
+[ext_resource type="Shader" path="res://assets/art/items/fittings/finishes.gdshader" id="finish"]
+
+[sub_resource type="ShaderMaterial" id="Ivory"]
+shader = ExtResource("finish")
+shader_parameter/finish = 10
+shader_parameter/color = Color(0.997,0.919,0.816,1)
+
 [sub_resource type="BoxMesh" id="paper"]
 size = Vector3(0.49,0.021,0.38)
+material = SubResource("Ivory")
+
 
 [sub_resource type="StandardMaterial3D" id="turquoise"]
 albedo_color = Color(0.1608, 0.3843, 0.3608, 1)
@@ -34,7 +43,10 @@ size = Vector2(0.56,0.44)
 
 [sub_resource type="StandardMaterial3D" id="Film"]
 albedo_texture = ExtResource("grove")
-roughness = 0.31
+roughness = 0.45
+albedo_color = Color(1,0.915,0.851,1)
+
+
 [sub_resource type="PlaneMesh" id="ContactPrint"]
 material = SubResource("Film")
 size = Vector2(0.417,0.248)

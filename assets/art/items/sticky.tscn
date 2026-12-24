@@ -9,14 +9,22 @@
 
 [ext_resource type="Mesh" path="res://assets/art/items/fittings/trim.tres" id="trim"]
 
-[sub_resource type="StandardMaterial3D" id="lemon"]
-albedo_color = Color(1.0, 0.8039, 0.3059, 1)
+[ext_resource type="Shader" path="res://assets/art/items/fittings/finishes.gdshader" id="finish"]
 
-[sub_resource type="StandardMaterial3D" id="pink"]
-albedo_color = Color(0.902, 0.4667, 0.3882, 1)
+[sub_resource type="ShaderMaterial" id="lemon"]
+shader = ExtResource("finish")
+shader_parameter/finish = 10
+shader_parameter/color = Color(0.984,0.802,0.374,1)
 
-[sub_resource type="StandardMaterial3D" id="aqua"]
-albedo_color = Color(0.3294, 0.6235, 0.5686, 1)
+[sub_resource type="ShaderMaterial" id="pink"]
+shader = ExtResource("finish")
+shader_parameter/finish = 1
+shader_parameter/color = Color(0.902, 0.4667, 0.3882, 1)
+
+[sub_resource type="ShaderMaterial" id="aqua"]
+shader = ExtResource("finish")
+shader_parameter/finish = 1
+shader_parameter/color = Color(0.3294, 0.6235, 0.5686, 1)
 
 [sub_resource type="BoxMesh" id="sheet"]
 size = Vector3(0.398,0.045,0.398)
