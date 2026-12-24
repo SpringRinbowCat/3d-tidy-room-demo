@@ -66,7 +66,7 @@ public partial class StudyRound
         RefreshOffers();
     }
 
-    private RoomItem? FindHint() => InLesson ? _room.FindItem("book_8") : SelectHint(_orders, _room, _hints);
+    private RoomItem? FindHint() => InLesson ? _room.FindItem(LessonTarget) : SelectHint(_orders, _room, _hints);
 
     internal static RoomItem? SelectHint(OrderBook orders, RoomStage room, IReadOnlyCollection<RoomItem>? highlighted = null)
     {
@@ -132,8 +132,17 @@ public partial class StudyRound
             return;
         }
         _focusedHint = item;
-        _outline.Track(_camera, _hints);
-        _cameraControls.FocusHint(item.FocusPosition);
+        if (InLesson && item.IsConcealed)
+        {
+            var cover = _room.FindItem(LessonCover)!;
+            _outline.Track(_camera, [cover]);
+            _cameraControls.FocusHint(cover.FocusPosition);
+        }
+        else
+        {
+            _outline.Track(_camera, _hints);
+            _cameraControls.FocusHint(item.FocusPosition);
+        }
         _audio.Play(StudySound.Lens);
     }
 
@@ -171,7 +180,7 @@ public partial class StudyRound
         _expansions.Clear();
         _expansions.AddRange(previous.Expansions!);
         _roundPickups.Clear();
-        _room.ShowItems(CurrentLevel.Orders);
+        _room.ShowItems(CurrentLevel.Orders, inactive: CurrentLevel.InactiveItems);
         _tray = new TrayInventory(_unlocks.Capacity);
         _orders = new OrderBook(CurrentLevel.Orders);
         if (!RestoreRound(previous.Pickups))

@@ -139,6 +139,17 @@ internal sealed class StudyLevel
                 (Pen, 5), (Folder, 5), ("phone", 5), ("clock", 5)])
     ];
 
+    // Only the first tool lesson uses the concealed notebook as a one-item order.
+    // The other three notebooks are independent props, never stack supports.
+    internal static StudyLevel LensPractice { get; } = new(
+        scenePath: Sequence[1].ScenePath, minimumTrayPeak: 4, hiddenItemCount: 2,
+        orders: [(Book, 4), (Notebook, 1), (ArchiveBox, 4), (Mug, 4), (Pen, 4)])
+    {
+        InactiveItems = new HashSet<string>(StringComparer.Ordinal) { "notebook_7", "notebook_12", "notebook_15" }
+    };
+
+    internal IReadOnlySet<string>? InactiveItems { get; private init; }
+
     public bool IsTutorial => TutorialSteps.Count > 0;
 
     public IReadOnlyList<TutorialStep> OpeningGuide(int number, bool hiddenItemCompleted, IReadOnlyList<string> pickups)
@@ -156,7 +167,9 @@ internal sealed class StudyLevel
         Sequence[number == 0 ? 0 : 1 + (number - 1) % (Sequence.Count - 1)];
 
     public static StudyLevel ForCheckpoint(RoundCheckpoint round) =>
-        Resolve(round.Theme, round.ScenePath) ?? throw new InvalidOperationException("Unknown checkpoint scene");
+        round.SingleNotebook && round.LevelIndex == 1 && round.ScenePath == LensPractice.ScenePath
+            ? LensPractice
+            : Resolve(round.Theme, round.ScenePath) ?? throw new InvalidOperationException("Unknown checkpoint scene");
 
     internal static StudyLevel? Resolve(RoomTheme theme, string? path) =>
         Sequence.Concat(Previous).FirstOrDefault(level => !level.IsTutorial && level.Theme == theme &&

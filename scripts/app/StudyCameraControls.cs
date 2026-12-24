@@ -104,6 +104,9 @@ internal sealed class StudyCameraControls
         AnimateView(ClampPosition(target, size), size, .32);
     }
 
+    // Hand placement for subsequent mandatory picks requires the full authored frame.
+    public void FrameLesson() => AnimateView(_defaultPosition, _defaultSize, .26);
+
     public void ReleaseHint()
     {
         if (_sizeBeforeHint is not { } size) return;

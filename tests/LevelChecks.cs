@@ -66,6 +66,7 @@ public partial class LevelChecks : Node
                 if (items.Length != 0) throw new InvalidOperationException("Incomplete route");
             }
 
+            CheckLensPractice(room, camera);
             CheckHiddenItemGuide(room, camera);
             CheckContacts(room, camera, levels);
             CheckBedroomHistory(room);
@@ -211,6 +212,22 @@ public partial class LevelChecks : Node
         Vector2 point = camera.UnprojectPosition(marker?.GlobalPosition ?? item.FocusPosition);
         if (!camera.GetViewport().GetVisibleRect().HasPoint(point) || room.PickItem(camera, point, true) != item)
             throw new InvalidOperationException($"Cannot tap guide {step.ItemId} at {point}");
+    }
+
+    private static void CheckLensPractice(RoomStage room, Camera3D camera)
+    {
+        var level = StudyLevel.LensPractice;
+        room.PrepareLevel(level.ScenePath);
+        room.ShowItems(level.Orders, inactive: level.InactiveItems);
+        var notebook = room.Remaining.Single(item => item.CategoryId == "notebook");
+        var cover = room.FindItem("folder_6")!;
+        if (level.Orders[1].Quantity != 1 || !notebook.IsConcealed || cover.BehindStack != notebook)
+            throw new InvalidOperationException("The one-item order must require revealing the notebook");
+        CheckProjection(room, camera);
+        room.RemoveItem(cover, false);
+        if (notebook.IsConcealed) throw new InvalidOperationException("Notebook stayed covered");
+        CheckProjection(room, camera);
+        GD.Print("Concealed notebook and practice projections passed");
     }
 
     private static void CheckHiddenItemGuide(RoomStage room, Camera3D camera)

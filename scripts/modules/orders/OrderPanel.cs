@@ -25,6 +25,8 @@ public partial class OrderPanel : CanvasLayer
     private readonly Control _flights = new() { Name = "PickupFlights", MouseFilter = Control.MouseFilterEnum.Ignore };
     private TextureRect _hand = null!;
     private CanvasLayer _backdrop = null!;
+    private Button _orderTarget = null!;
+    internal event Action? OrderInspected;
     private ColorRect _spotlight = null!;
     private ShaderMaterial _spotlightMaterial = null!;
     private CenterContainer _hintRoot = null!;
@@ -130,9 +132,26 @@ public partial class OrderPanel : CanvasLayer
         _hand.Show();
     }
 
+    internal void FocusControl(Control target)
+    {
+        Rect2 rect = target.GetGlobalRect();
+        SetSpotlight(rect.GetCenter(), rect.Size.Y * .70f, rect.Size.X / rect.Size.Y, TutorialLayer + 3);
+        PointAt(rect.GetCenter() + Vector2.Right * rect.Size.X * .39f, -95);
+    }
+
+    internal void FocusHiddenOrder()
+    {
+        Rect2 rect = _cards[1].GetGlobalRect();
+        _orderTarget.Position = rect.Position;
+        _orderTarget.Size = rect.Size;
+        _orderTarget.Show();
+        FocusControl(_cards[1]);
+    }
+
     public void ClearTutorialFocus()
     {
         _spotlight.Hide();
+        _orderTarget.Hide();
         _hand.Hide();
     }
 
@@ -140,6 +159,7 @@ public partial class OrderPanel : CanvasLayer
     internal void DimTutorial()
     {
         FocusTutorial(new Vector2(-100, -100), 1);
+        _orderTarget.Hide();
         _hand.Hide();
     }
 
@@ -320,6 +340,12 @@ public partial class OrderPanel : CanvasLayer
         _hintRoot = new CenterContainer { Visible = false, MouseFilter = Control.MouseFilterEnum.Ignore };
         var guide = new CanvasLayer { Name = "TutorialGuide", Layer = TutorialLayer + 4 };
         AddChild(guide);
+        _orderTarget = new Button { Name = "InspectOrder", Flat = true, Visible = false,
+            AccessibilityName = "查看笔记本订单" };
+        foreach (string state in new[] { "normal", "hover", "pressed", "focus" })
+            _orderTarget.AddThemeStyleboxOverride(state, new StyleBoxEmpty());
+        _orderTarget.Pressed += () => OrderInspected?.Invoke();
+        guide.AddChild(_orderTarget);
         guide.AddChild(_hintRoot);
         _hand = DialogStyle.AddTutorialHand(guide, "TutorialHand");
         _hintRoot.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.TopWide);

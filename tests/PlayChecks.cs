@@ -180,7 +180,17 @@ public partial class PlayChecks : Node
             throw new InvalidOperationException($"Missing or duplicate level {number} entry sound");
         var level = StudyLevel.ForNumber(number);
         var guide = level.IsTutorial ? level.TutorialSteps : level.OpeningGuide(number, StudyProgress.Load()!.HiddenItemGuideCompleted, []);
-        string[] route = LevelChecks.FindRoute(level, Room.Remaining.ToArray(), level.MinimumTrayPeak, guide);
+        string[] route;
+        if (number == 1)
+        {
+            // Undo erases the practice pick. The only retained picks are the
+            // cover, the notebook and four non-matching pens.
+            string[] sequence = ["folder_6", "notebook_2", "pen_5", "pen_14", "pen_16", "pen_9"];
+            var prefix = sequence.Select(id => new StudyLevel.TutorialStep(id, "")).ToArray();
+            var practice = StudyLevel.LensPractice;
+            route = LevelChecks.FindRoute(practice, Room.Remaining.ToArray(), practice.MinimumTrayPeak, prefix)[prefix.Length..];
+        }
+        else route = LevelChecks.FindRoute(level, Room.Remaining.ToArray(), level.MinimumTrayPeak, guide);
         GD.Print($"Playing {number} with {route.Length} pickups");
         if (level.IsTutorial)
         {
@@ -200,7 +210,6 @@ public partial class PlayChecks : Node
         _sounds.Clear();
         foreach (string id in route)
         {
-            if (number == 1 && id == "book_8") continue;
             var item = Room.FindItem(id) ?? throw new InvalidOperationException($"Lost {id}");
             // Wait only for a falling model or a final slot, never re-aim after a tap.
             if (!CanAim(item)) await Delay(.36);
@@ -332,38 +341,62 @@ public partial class PlayChecks : Node
         await Delay(.25);
         if (Room.FindItem("book_4") == null || !Button("UseSpace").Disabled)
             throw new InvalidOperationException("Skipped the guided lens");
+        if (!Button("InspectOrder").GetGlobalRect().HasPoint(Pointer()) || !Button("UseLens").Disabled ||
+            LabelText("OrderCount2") != "0 / 1" || Room.FindItem("notebook_2")?.IsConcealed != true ||
+            Room.Remaining.Count(x => x.CategoryId == "notebook") != 1)
+            throw new InvalidOperationException("Hidden notebook setup incorrect");
+        MouseClick(Pointer());
+        await Delay(.15);
         await UseGuidedTool(Booster.Lens);
-        CheckHintFraming("book_8");
-        if (legacy)
+        CheckHintFraming("folder_6");
+        if (!legacy)
         {
             await Boot();
             await Click("PrimaryChoice");
-            CheckResumedHint("book_8");
+            CheckResumedHint("folder_6");
         }
-        var bookView = Camera.Position;
-        Tap(Target(Room.FindItem("book_8")!));
-        await Delay(.7);
-        if (_sounds.Count(s => s == StudySound.Delivered) != 1 || _sounds.Contains(StudySound.Stored))
-            throw new InvalidOperationException("Incorrect delivery sound for the guided book");
-        var pen = Target(Room.FindItem("pen_9")!);
-        if (!Camera.Position.IsEqualApprox(bookView) || !Mathf.IsEqualApprox(Camera.Fov, 8) ||
-            !GetViewport().GetVisibleRect().HasPoint(pen))
-            throw new InvalidOperationException($"Unexpected camera or offscreen guided pen at {pen}");
-        Tap(pen);
+        Tap(CheckPointer("folder_6"));
+        await Delay(.62);
+        Tap(CheckPointer("notebook_2"));
+        await Delay(1.65);
+        if (!_sounds.Contains(StudySound.OrderCompleted) || !Mathf.IsEqualApprox(Camera.Fov, 8))
+            throw new InvalidOperationException("Hidden order or camera reset failed");
+        _sounds.Clear();
+        Tap(CheckPointer("pen_9"));
         await Delay(.08);
         if (_sounds.Contains(StudySound.Stored)) throw new InvalidOperationException("Tray sound preceded landing");
         await Delay(.72);
         if (_sounds.Count(s => s == StudySound.Stored) != 1)
             throw new InvalidOperationException("Expected one tray sound for the guided pen");
-        if (Room.FindItem("pen_9") != null) throw new InvalidOperationException($"Blocked guided pen at {pen}");
         await Boot();
         await Click("PrimaryChoice");
         await UseGuidedTool(Booster.Undo);
+        foreach (string pen in new[] { "pen_5", "pen_14", "pen_16", "pen_9" })
+        {
+            if (!Button("UseSpace").Disabled) throw new InvalidOperationException("Early tray expansion");
+            Tap(CheckPointer(pen));
+            await Delay(.63);
+            if (pen == "pen_14" && !legacy)
+            {
+                await Boot();
+                await Click("PrimaryChoice");
+            }
+        }
+        if (!legacy && StudyProgress.Load()!.Checkpoint!.Pickups.Length != 6)
+            throw new InvalidOperationException("Wrong number of picks before expansion");
         await UseGuidedTool(Booster.Space);
         var saved = StudyProgress.Load()!;
         if (saved.Lesson != ToolLesson.Complete || saved.Tools != default || saved.Coins != 1000 ||
-            (!legacy && Room.FindItem("pen_9") == null) || Button("SettingsButton").Disabled)
+            (!legacy && Room.FindItem("pen_9") != null) || Button("SettingsButton").Disabled)
             throw new InvalidOperationException("Incomplete guided tools or duplicate grant");
+        if (!legacy)
+        {
+            await Boot();
+            await Click("PrimaryChoice");
+            if (Room.Remaining.Count() != 11 || Button("SettingsButton").Disabled ||
+                Button("InspectOrder").IsVisibleInTree() || Room.FindItem("notebook_7") != null)
+                throw new InvalidOperationException("Guided order variant lost after lesson completion");
+        }
         GD.Print("Mandatory tools, resume and grant checks passed");
     }
 
@@ -1071,6 +1104,7 @@ public partial class PlayChecks : Node
         new StudyProgress { TutorialCompleted = true, HiddenItemGuideCompleted = true, LevelIndex = 1 }.Save();
         await Boot();
         await Click("PlayLevel");
+        await Click("InspectOrder");
         var temp = ProjectSettings.GlobalizePath("user://study-progress.cfg.tmp");
         System.IO.Directory.CreateDirectory(temp);
         try

@@ -78,6 +78,7 @@ public partial class StudyRound : Node
         AddChild(_inspection);
         AddChild(_bar);
         _bar.Requested += RequestTool;
+        _orderPanel.OrderInspected += InspectOrder;
         _orderPanel.UnlockRequested += RequestOrder;
         _trayPanel.UnlockRequested += RequestUnlock;
         _home.PlayRequested += StartFromHome;
@@ -98,6 +99,7 @@ public partial class StudyRound : Node
         if (_home is not null)
         {
             GetViewport().SizeChanged -= _cameraControls.ResizeViewport;
+            _orderPanel.OrderInspected -= InspectOrder;
             _orderPanel.UnlockRequested -= RequestOrder;
             _trayPanel.UnlockRequested -= RequestUnlock;
             _home.PlayRequested -= StartFromHome;
@@ -298,7 +300,7 @@ public partial class StudyRound : Node
         _feedback.RestoreTray();
         for (int slot = 0; slot < OrderBook.MaxSlots; slot++)
             _feedback.DisplayOrder(slot, _orders.GetOrder(slot));
-        _activeGuide = CurrentLevel.OpeningGuide(_levelIndex, _progress.HiddenItemGuideCompleted, _roundPickups);
+        _activeGuide = SingleNotebook ? [] : CurrentLevel.OpeningGuide(_levelIndex, _progress.HiddenItemGuideCompleted, _roundPickups);
         if (!CurrentLevel.IsTutorial && _activeGuide.Count > 0) ShowTutorialStep();
         PrepareLesson();
         _feedback.RenderTray(animateMoves: false);
@@ -328,6 +330,8 @@ public partial class StudyRound : Node
         {
             _hints.Clear();
             _outline.Clear();
+            _inspection.Clear();
+            _inspection.Layer = 5;
             _focusedHint = null;
             _cameraControls.ReleaseHint();
         }
@@ -416,7 +420,8 @@ public partial class StudyRound : Node
 
     private RoundCheckpoint Checkpoint(RoundUnlocks unlocks) =>
         new(_levelIndex, _roundPickups.ToArray(), CurrentLevel.Theme, unlocks, _revivals.ToArray(), CurrentLevel.ScenePath,
-            _expansions.ToArray(), _hints.Select(item => item.ItemId).ToArray());
+            _expansions.ToArray(), _hints.Select(item => item.ItemId).ToArray(),
+            SingleNotebook: CurrentLevel == StudyLevel.LensPractice);
 
     private bool CanRevive => !CurrentLevel.IsTutorial && _revivals.Count == 0;
 

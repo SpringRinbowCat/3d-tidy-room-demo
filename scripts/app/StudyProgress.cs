@@ -4,10 +4,11 @@ using TidyRoom.World;
 namespace TidyRoom.App;
 
 internal sealed record RoundCheckpoint(int LevelIndex, string[] Pickups, RoomTheme Theme, RoundUnlocks Unlocks,
-    int[] Revivals, string? ScenePath = null, int[]? Expansions = null, string[]? Hints = null, bool Practice = false);
+    int[] Revivals, string? ScenePath = null, int[]? Expansions = null, string[]? Hints = null, bool Practice = false, bool SingleNotebook = false);
 
-// Persisted separately from the round so abandoning a checkpoint cannot grant tools twice.
-internal enum ToolLesson { NotStarted, Lens, Take, Store, Undo, Space, Complete }
+// Persisted separately so abandoning a checkpoint cannot grant tools twice.
+// Append new steps only. Values 0–6 are also stored in pre-v9 profiles.
+internal enum ToolLesson { NotStarted, Lens, Take, Store, Undo, Space, Complete, Inspect, Reveal, Fill }
 
 internal sealed class StudyProgress
 {
@@ -15,7 +16,7 @@ internal sealed class StudyProgress
     private const string TutorialSection = "tutorial";
     private const string PlayerSection = "player";
     private const string RoundSection = "round";
-    private const int RoundVersion = 8;
+    private const int RoundVersion = 9;
     public const int TutorialReward = 1000;
     public const int LevelReward = 50;
 
@@ -111,7 +112,8 @@ internal sealed class StudyProgress
                 string? scene = version < 6 ? null : config.GetValue(RoundSection, "scene", "").AsString();
                 if (StudyLevel.Resolve((RoomTheme)theme, scene) != null)
                     progress.Checkpoint = new RoundCheckpoint(roundLevel, history, (RoomTheme)theme, unlocks, indices, scene, expansions,
-                        hints, config.GetValue(RoundSection, "practice", false).AsBool());
+                        hints, config.GetValue(RoundSection, "practice", false).AsBool(),
+                        roundLevel == 1 && config.GetValue(RoundSection, "single_notebook", false).AsBool());
             }
         }
 
@@ -170,6 +172,7 @@ internal sealed class StudyProgress
             config.SetValue(RoundSection, "theme", (int)round.Theme);
             config.SetValue(RoundSection, "pickups", round.Pickups);
             config.SetValue(RoundSection, "practice", round.Practice);
+            config.SetValue(RoundSection, "single_notebook", round.SingleNotebook);
             config.SetValue(RoundSection, "hints", round.Hints ?? Array.Empty<string>());
             config.SetValue(RoundSection, "expansions", round.Expansions ?? Array.Empty<int>());
             config.SetValue(RoundSection, "revivals", round.Revivals);

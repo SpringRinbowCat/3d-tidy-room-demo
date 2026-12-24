@@ -132,11 +132,17 @@ public partial class RoomStage : Node3D
         _pickups.Clear();
     }
 
-    internal void ShowItems(IReadOnlyList<OrderProgress> orders, Tween? arrival = null)
+    internal void ShowItems(IReadOnlyList<OrderProgress> orders, Tween? arrival = null, IReadOnlySet<string>? inactive = null)
     {
         _pickups.Clear();
         foreach (RoomItem item in _layout)
         {
+            if (inactive?.Contains(item.ItemId) == true)
+            {
+                item.WarmPicking();
+                item.Retire();
+                continue;
+            }
             if (string.IsNullOrWhiteSpace(item.ItemId) || !_pickups.TryAdd(item.ItemId, item))
             {
                 throw new InvalidOperationException($"Missing or duplicate item ID on '{item.GetPath()}'.");

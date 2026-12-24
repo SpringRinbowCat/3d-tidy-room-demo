@@ -130,12 +130,14 @@ public partial class StudyRound
 
     private void StartChallenge(int index, RoundCheckpoint? checkpoint = null, bool resumeAfterPractice = false)
     {
-        StudyLevel level = checkpoint is null ? StudyLevel.ForNumber(index) : StudyLevel.ForCheckpoint(checkpoint);
+        checkpoint = LessonLayout(index, checkpoint);
+        StudyLevel level = checkpoint != null ? StudyLevel.ForCheckpoint(checkpoint)
+            : index == 1 && _progress.Lesson != ToolLesson.Complete ? StudyLevel.LensPractice
+            : StudyLevel.ForNumber(index);
         PrepareRound(index, level);
-        checkpoint = LessonLayout(checkpoint);
         if (checkpoint is not null)
         {
-            _room.ShowItems(CurrentLevel.Orders);
+            _room.ShowItems(CurrentLevel.Orders, inactive: CurrentLevel.InactiveItems);
             _unlocks = checkpoint.Unlocks;
             _revivals.AddRange(checkpoint.Revivals);
             _expansions.AddRange(checkpoint.Expansions ?? []);
@@ -176,7 +178,7 @@ public partial class StudyRound
         _orderPanel.Hide();
         _trayPanel.Hide();
         var arrival = CreateTween().SetParallel();
-        _room.ShowItems(CurrentLevel.Orders, arrival);
+        _room.ShowItems(CurrentLevel.Orders, arrival, CurrentLevel.InactiveItems);
         arrival.Chain().TweenCallback(Callable.From(BeginPicking));
     }
 
@@ -185,7 +187,7 @@ public partial class StudyRound
         _home.Hide();
         PrepareRound(0, StudyLevel.ForNumber(0));
         _audio.Play(StudySound.EnterLevel);
-        _room.ShowItems(CurrentLevel.Orders);
+        _room.ShowItems(CurrentLevel.Orders, inactive: CurrentLevel.InactiveItems);
         BeginPicking();
     }
 
