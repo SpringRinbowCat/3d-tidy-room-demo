@@ -345,6 +345,9 @@ public partial class PlayChecks : Node
         foreach (string id in new[] { "UnlockCoinTray", "UnlockOrder" })
         {
             var target = Button(id);
+            string slot = id == "UnlockCoinTray" ? "暂存格" : "订单格";
+            if (LabelText("TutorialHint") != $"点击让本局可以额外扩充一个{slot}")
+                throw new InvalidOperationException($"Unexpected free expansion hint for {slot}");
             if (!target.GetGlobalRect().HasPoint(Pointer()) || target.Disabled ||
                 !target.GetNode<Panel>("FreeOffer").IsVisibleInTree() ||
                 !Button("SettingsButton").Disabled || !Button("UseLens").Disabled)
@@ -417,6 +420,8 @@ public partial class PlayChecks : Node
         await UseGuidedTool(Booster.Undo);
         foreach (string pen in new[] { "pen_5", "pen_14", "pen_16", "pen_9" })
         {
+            if (LabelText("TutorialHint").Any(char.IsDigit))
+                throw new InvalidOperationException("Tray practice exposed a numeric progress counter");
             if (!Button("UseSpace").Disabled) throw new InvalidOperationException("Early tray expansion");
             Tap(CheckPointer(pen));
             await Delay(.63);

@@ -130,7 +130,7 @@ public partial class StudyRound
                 ToolLesson.Take => "找到了！点击发光的物件。",
                 ToolLesson.Store => "试着把这支钢笔放进暂存区。",
                 ToolLesson.Undo => "拿错了？点击撤回，把钢笔放回原位。",
-                ToolLesson.Fill => $"继续点击手指指向的钢笔，试着只留一个空格。（{_tray.Count} / {_tray.Capacity}）",
+                ToolLesson.Fill => "继续点击手指指向的钢笔，试着只留一个空格。",
                 ToolLesson.Space => "只剩一个空格了！点击 +3，增加三个临时暂存格。",
                 _ => null
             });
@@ -209,8 +209,8 @@ public partial class StudyRound
         _settings.SetTutorialBlocked(true);
         _cameraControls.GestureLocked = true;
         _orderPanel.SetTutorialHint(_freeStep == Unlock.CoinTray
-            ? "点击「免费」，本局就能多用一个暂存格。"
-            : "点击「免费」开启第三个订单栏，本局可以同时收集三种物件。");
+            ? "点击让本局可以额外扩充一个暂存格"
+            : "点击让本局可以额外扩充一个订单格");
     }
 
     private void UpdateFreeUnlocks()
