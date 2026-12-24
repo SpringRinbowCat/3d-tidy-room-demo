@@ -4,7 +4,7 @@
 [ext_resource type="Shader" path="res://assets/art/study-room/study_surface.gdshader" id="2_7l138"]
 [ext_resource type="Shader" path="res://assets/art/study-room/window_sunlight.gdshader" id="3_6yncy"]
 
-[ext_resource type="Texture2D" path="res://assets/art/study-room/oak.png" id="oak"]
+[ext_resource type="Texture2D" path="res://assets/art/study-room/marquetry.png" id="atelier"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_21i1h"]
 albedo_color = Color(0.9372549, 0.89411765, 0.8156863, 1)
@@ -65,7 +65,7 @@ size = Vector3(0.1, 0.1, 2.45)
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_kuraa"]
 render_priority = 0
 shader = ExtResource("2_7l138")
-shader_parameter/oak = ExtResource("oak")
+shader_parameter/atelier = ExtResource("atelier")
 shader_parameter/tint = Color(0.7294118, 0.53333336, 0.3254902, 1)
 shader_parameter/finish = 1
 

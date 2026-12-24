@@ -5,7 +5,7 @@ background_mode = 1
 background_color = Color(0.928, 0.922, 0.882, 1)
 ambient_light_source = 2
 ambient_light_color = Color(0.965, 0.95, 0.917, 1)
-ambient_light_energy = 0.46
+ambient_light_energy = 0.405
 
 [node name="Lighting" type="Node3D" unique_id=2123235821]
 
@@ -15,15 +15,15 @@ environment = SubResource("Environment_mcq2r")
 [node name="KeyLight" type="DirectionalLight3D" parent="." unique_id=836983637]
 transform = Transform3D(0.42261824, 0.7513632, -0.5068009, 0, 0.5591929, 0.82903755, 0.9063078, -0.35036638, 0.23632511, 0, 0, 0)
 light_color = Color(1, 0.9411765, 0.8352941, 1)
-light_energy = 0.48
+light_energy = 0.43
 shadow_enabled = true
 shadow_normal_bias = 0.39
-shadow_opacity = 0.76
-shadow_blur = 1.52
+shadow_opacity = 0.63
+shadow_blur = 2.1
 directional_shadow_mode = 0
 directional_shadow_max_distance = 108.0
 
 [node name="CoolFill" type="DirectionalLight3D" parent="." unique_id=444999795]
 transform = Transform3D(-0.6691307, -0.32577324, 0.6679341, 0, 0.89879405, 0.43837115, -0.7431448, 0.2933276, -0.6014107, 0, 0, 0)
 light_color = Color(0.76, 0.86, 1, 1)
-light_energy = 0.21
+light_energy = 0.18

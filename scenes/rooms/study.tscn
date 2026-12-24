@@ -3,16 +3,18 @@
 [ext_resource type="PackedScene" path="res://scenes/rooms/lighting.tscn" id="1_d6mv6"]
 [ext_resource type="Shader" path="res://assets/art/study-room/study_surface.gdshader" id="2_0awho"]
 [ext_resource type="PackedScene" path="res://scenes/rooms/window.tscn" id="3_1n8qb"]
-[ext_resource type="Texture2D" path="res://assets/art/study-room/botanical-print.png" id="4_v53c6"]
+[ext_resource type="Texture2D" path="res://assets/art/study-room/kilim.png" id="wool"]
+[ext_resource type="Texture2D" path="res://assets/art/study-room/marquetry.png" id="atelier"]
+[ext_resource type="Texture2D" path="res://assets/art/study-room/sunlit-garden.png" id="sky"]
 
-[ext_resource type="Texture2D" path="res://assets/art/study-room/oak.png" id="oak"]
 
 [ext_resource type="Shader" path="res://assets/art/bedroom/contact.gdshader" id="shade"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_7qhj1"]
 render_priority = 0
 shader = ExtResource("2_0awho")
-shader_parameter/oak = ExtResource("oak")
+shader_parameter/atelier = ExtResource("atelier")
+shader_parameter/garden = ExtResource("sky")
 shader_parameter/tint = Color(0.5843, 0.3686, 0.2627, 1)
 shader_parameter/finish = 1
 
@@ -34,8 +36,9 @@ size = Vector3(12, 0.45, 9)
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_0d4aj"]
 render_priority = 0
 shader = ExtResource("2_0awho")
-shader_parameter/oak = ExtResource("oak")
-shader_parameter/tint = Color(0.7608, 0.5961, 0.4431, 1)
+shader_parameter/atelier = ExtResource("atelier")
+shader_parameter/garden = ExtResource("sky")
+shader_parameter/tint = Color(0.7137, 0.5255, 0.3765, 1)
 shader_parameter/finish = 1
 
 [sub_resource type="ArrayMesh" id="ArrayMesh_g7iob"]
@@ -53,36 +56,41 @@ _surfaces = [{
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_h5te8"]
 render_priority = 0
 shader = ExtResource("2_0awho")
-shader_parameter/oak = ExtResource("oak")
-shader_parameter/tint = Color(0.7804, 0.6196, 0.4627, 1)
+shader_parameter/atelier = ExtResource("atelier")
+shader_parameter/garden = ExtResource("sky")
+shader_parameter/tint = Color(0.6902, 0.5137, 0.3804, 1)
 shader_parameter/finish = 1
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_g01y8"]
 render_priority = 0
 shader = ExtResource("2_0awho")
-shader_parameter/oak = ExtResource("oak")
-shader_parameter/tint = Color(0.8039, 0.6588, 0.502, 1)
+shader_parameter/atelier = ExtResource("atelier")
+shader_parameter/garden = ExtResource("sky")
+shader_parameter/tint = Color(0.7529, 0.549, 0.4, 1)
 shader_parameter/finish = 1
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_n6otg"]
 render_priority = 0
 shader = ExtResource("2_0awho")
-shader_parameter/oak = ExtResource("oak")
-shader_parameter/tint = Color(0.7804, 0.6314, 0.4784, 1)
+shader_parameter/atelier = ExtResource("atelier")
+shader_parameter/garden = ExtResource("sky")
+shader_parameter/tint = Color(0.7137, 0.5216, 0.3765, 1)
 shader_parameter/finish = 1
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_r8u3r"]
 render_priority = 0
 shader = ExtResource("2_0awho")
-shader_parameter/oak = ExtResource("oak")
-shader_parameter/tint = Color(0.7412, 0.5922, 0.4471, 1)
+shader_parameter/atelier = ExtResource("atelier")
+shader_parameter/garden = ExtResource("sky")
+shader_parameter/tint = Color(0.7216, 0.5333, 0.3961, 1)
 shader_parameter/finish = 1
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_xl5ka"]
 render_priority = 0
 shader = ExtResource("2_0awho")
-shader_parameter/oak = ExtResource("oak")
-shader_parameter/tint = Color(0.9294, 0.898, 0.8118, 1)
+shader_parameter/atelier = ExtResource("atelier")
+shader_parameter/garden = ExtResource("sky")
+shader_parameter/tint = Color(0.902, 0.8471, 0.7412, 1)
 shader_parameter/finish = 2
 
 [sub_resource type="ArrayMesh" id="ArrayMesh_bxnih"]
@@ -128,9 +136,10 @@ size = Vector3(0.05, 1.3, 8.82)
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_c18be"]
 render_priority = 0
 shader = ExtResource("2_0awho")
-shader_parameter/oak = ExtResource("oak")
-shader_parameter/tint = Color(0.4745, 0.5804, 0.5216, 1)
-shader_parameter/finish = 2
+shader_parameter/atelier = ExtResource("atelier")
+shader_parameter/garden = ExtResource("sky")
+shader_parameter/tint = Color(0.502, 0.5137, 0.4039, 1)
+shader_parameter/finish = 9
 
 [sub_resource type="ArrayMesh" id="ArrayMesh_7774h"]
 _surfaces = [{
@@ -159,8 +168,9 @@ _surfaces = [{
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_kuraa"]
 render_priority = 0
 shader = ExtResource("2_0awho")
-shader_parameter/oak = ExtResource("oak")
-shader_parameter/tint = Color(0.6745, 0.4667, 0.302, 1)
+shader_parameter/atelier = ExtResource("atelier")
+shader_parameter/garden = ExtResource("sky")
+shader_parameter/tint = Color(0.5686, 0.3412, 0.2196, 1)
 shader_parameter/finish = 1
 
 [sub_resource type="ArrayMesh" id="ArrayMesh_fdl47"]
@@ -190,8 +200,9 @@ _surfaces = [{
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_x8v0m"]
 render_priority = 0
 shader = ExtResource("2_0awho")
-shader_parameter/oak = ExtResource("oak")
-shader_parameter/tint = Color(0.4824, 0.2863, 0.2353, 1)
+shader_parameter/atelier = ExtResource("atelier")
+shader_parameter/garden = ExtResource("sky")
+shader_parameter/tint = Color(0.5529, 0.3294, 0.2235, 1)
 shader_parameter/finish = 2
 
 [sub_resource type="ArrayMesh" id="ArrayMesh_437h7"]
@@ -212,9 +223,11 @@ size = Vector3(8.65, 0.11, 5.9)
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_yntgt"]
 render_priority = 0
 shader = ExtResource("2_0awho")
-shader_parameter/oak = ExtResource("oak")
+shader_parameter/atelier = ExtResource("atelier")
+shader_parameter/garden = ExtResource("sky")
 shader_parameter/tint = Color(0.7098, 0.4667, 0.3765, 1)
 shader_parameter/finish = 4
+shader_parameter/wool = ExtResource("wool")
 
 [sub_resource type="ArrayMesh" id="ArrayMesh_p2w7i"]
 _surfaces = [{
@@ -231,8 +244,9 @@ _surfaces = [{
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_2u4d0"]
 render_priority = 0
 shader = ExtResource("2_0awho")
-shader_parameter/oak = ExtResource("oak")
-shader_parameter/tint = Color(0.4, 0.251, 0.2039, 1)
+shader_parameter/atelier = ExtResource("atelier")
+shader_parameter/garden = ExtResource("sky")
+shader_parameter/tint = Color(0.3451, 0.2078, 0.1333, 1)
 shader_parameter/finish = 1
 
 [sub_resource type="ArrayMesh" id="ArrayMesh_s1s0g"]
@@ -298,9 +312,10 @@ size = Vector3(2.2, 0.105, 0.54)
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_sskih"]
 render_priority = 0
 shader = ExtResource("2_0awho")
-shader_parameter/oak = ExtResource("oak")
+shader_parameter/atelier = ExtResource("atelier")
+shader_parameter/garden = ExtResource("sky")
 shader_parameter/tint = Color(0.2, 0.3059, 0.3255, 1)
-shader_parameter/finish = 2
+shader_parameter/finish = 7
 
 [sub_resource type="ArrayMesh" id="ArrayMesh_c3jjf"]
 _surfaces = [{
@@ -320,9 +335,10 @@ size = Vector3(0.25, 0.4, 0.27)
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_8bh6f"]
 render_priority = 0
 shader = ExtResource("2_0awho")
-shader_parameter/oak = ExtResource("oak")
+shader_parameter/atelier = ExtResource("atelier")
+shader_parameter/garden = ExtResource("sky")
 shader_parameter/tint = Color(0.7059, 0.4706, 0.302, 1)
-shader_parameter/finish = 2
+shader_parameter/finish = 7
 
 [sub_resource type="ArrayMesh" id="ArrayMesh_e5juq"]
 _surfaces = [{
@@ -357,30 +373,34 @@ size = Vector3(0.25, 0.58000004, 0.27)
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_jntsx"]
 render_priority = 0
 shader = ExtResource("2_0awho")
-shader_parameter/oak = ExtResource("oak")
+shader_parameter/atelier = ExtResource("atelier")
+shader_parameter/garden = ExtResource("sky")
 shader_parameter/tint = Color(0.5961, 0.3412, 0.2627, 1)
-shader_parameter/finish = 2
+shader_parameter/finish = 7
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_ibwhg"]
 render_priority = 0
 shader = ExtResource("2_0awho")
-shader_parameter/oak = ExtResource("oak")
+shader_parameter/atelier = ExtResource("atelier")
+shader_parameter/garden = ExtResource("sky")
 shader_parameter/tint = Color(0.5098, 0.6078, 0.5569, 1)
-shader_parameter/finish = 2
+shader_parameter/finish = 7
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_m2igd"]
 render_priority = 0
 shader = ExtResource("2_0awho")
-shader_parameter/oak = ExtResource("oak")
+shader_parameter/atelier = ExtResource("atelier")
+shader_parameter/garden = ExtResource("sky")
 shader_parameter/tint = Color(0.8667, 0.7333, 0.4902, 1)
-shader_parameter/finish = 2
+shader_parameter/finish = 7
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_liay3"]
 render_priority = 0
 shader = ExtResource("2_0awho")
-shader_parameter/oak = ExtResource("oak")
+shader_parameter/atelier = ExtResource("atelier")
+shader_parameter/garden = ExtResource("sky")
 shader_parameter/tint = Color(0.5216, 0.3098, 0.2627, 1)
-shader_parameter/finish = 2
+shader_parameter/finish = 7
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_vlv7i"]
 albedo_color = Color(0.4745098, 0.29411766, 0.1764706, 1)
@@ -461,9 +481,10 @@ radius = 0.237
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_4fwrf"]
 render_priority = 0
 shader = ExtResource("2_0awho")
-shader_parameter/oak = ExtResource("oak")
-shader_parameter/tint = Color(0.7843, 0.6078, 0.4235, 1)
-shader_parameter/finish = 1
+shader_parameter/atelier = ExtResource("atelier")
+shader_parameter/garden = ExtResource("sky")
+shader_parameter/tint = Color(0.7059, 0.4824, 0.3098, 1)
+shader_parameter/finish = 8
 
 [sub_resource type="ArrayMesh" id="ArrayMesh_lil1b"]
 _surfaces = [{
@@ -491,15 +512,17 @@ size = Vector3(3.04, 0.26, 1.733)
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_chair"]
 shader = ExtResource("2_0awho")
-shader_parameter/oak = ExtResource("oak")
-shader_parameter/tint = Color(0.2392, 0.4118, 0.3804, 1)
+shader_parameter/atelier = ExtResource("atelier")
+shader_parameter/garden = ExtResource("sky")
+shader_parameter/tint = Color(0.4431, 0.3137, 0.2235, 1)
 shader_parameter/finish = 6
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_hqxpa"]
 render_priority = 0
 shader = ExtResource("2_0awho")
-shader_parameter/oak = ExtResource("oak")
-shader_parameter/tint = Color(0.2353, 0.3333, 0.302, 1)
+shader_parameter/atelier = ExtResource("atelier")
+shader_parameter/garden = ExtResource("sky")
+shader_parameter/tint = Color(0.4118, 0.4392, 0.3216, 1)
 shader_parameter/finish = 2
 
 [sub_resource type="ArrayMesh" id="ArrayMesh_bjf3p"]
@@ -517,9 +540,10 @@ _surfaces = [{
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_vmkix"]
 render_priority = 0
 shader = ExtResource("2_0awho")
-shader_parameter/oak = ExtResource("oak")
-shader_parameter/tint = Color(0.6863, 0.4863, 0.3216, 1)
-shader_parameter/finish = 1
+shader_parameter/atelier = ExtResource("atelier")
+shader_parameter/garden = ExtResource("sky")
+shader_parameter/tint = Color(0.6353, 0.4118, 0.2588, 1)
+shader_parameter/finish = 8
 
 [sub_resource type="ArrayMesh" id="ArrayMesh_lyknv"]
 _surfaces = [{
@@ -536,9 +560,10 @@ _surfaces = [{
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_m1b7t"]
 render_priority = 0
 shader = ExtResource("2_0awho")
-shader_parameter/oak = ExtResource("oak")
-shader_parameter/tint = Color(0.7373, 0.549, 0.3647, 1)
-shader_parameter/finish = 1
+shader_parameter/atelier = ExtResource("atelier")
+shader_parameter/garden = ExtResource("sky")
+shader_parameter/tint = Color(0.6471, 0.451, 0.2863, 1)
+shader_parameter/finish = 8
 
 [sub_resource type="ArrayMesh" id="ArrayMesh_cd56p"]
 _surfaces = [{
@@ -555,8 +580,9 @@ _surfaces = [{
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_7o8c7"]
 render_priority = 0
 shader = ExtResource("2_0awho")
-shader_parameter/oak = ExtResource("oak")
-shader_parameter/tint = Color(0.4, 0.251, 0.1686, 1)
+shader_parameter/atelier = ExtResource("atelier")
+shader_parameter/garden = ExtResource("sky")
+shader_parameter/tint = Color(0.5333, 0.3294, 0.1843, 1)
 shader_parameter/finish = 1
 
 [sub_resource type="ArrayMesh" id="ArrayMesh_fnebg"]
@@ -588,8 +614,10 @@ _surfaces = [{
 }]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ot36l"]
-shading_mode = 0
-albedo_texture = ExtResource("4_v53c6")
+albedo_texture = ExtResource("atelier")
+uv1_scale = Vector3(0.48,0.48,1)
+uv1_offset = Vector3(0.51,0.01,0)
+roughness = 0.88
 
 [sub_resource type="QuadMesh" id="QuadMesh_2htcc"]
 size = Vector2(1.42, 1.78)
@@ -668,7 +696,7 @@ size = Vector2(1,1)
 material = SubResource("Shadow")
 
 [sub_resource type="BoxMesh" id="Tambour"]
-material = SubResource("ShaderMaterial_chair")
+material = SubResource("ShaderMaterial_2u4d0")
 size = Vector3(1.935,0.612,0.044)
 
 [node name="Study" type="Node3D" unique_id=180801183]
@@ -1107,7 +1135,7 @@ mesh = SubResource("ArrayMesh_pdbau")
 shape = SubResource("BoxShape3D_bjhbn")
 
 [node name="Book1" type="MeshInstance3D" parent="Bookcase/Shelf1" unique_id=480864530]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.7000003, 0.19999999, 0.09000015)
+transform = Transform3D(1.22, 0, 0, 0, 1, 0, 0, 0, 1, -0.7000003, 0.2525, 0.109)
 material_override = SubResource("ShaderMaterial_sskih")
 mesh = SubResource("ArrayMesh_c3jjf")
 
@@ -1117,7 +1145,7 @@ mesh = SubResource("ArrayMesh_c3jjf")
 shape = SubResource("BoxShape3D_mwno6")
 
 [node name="Book2" type="MeshInstance3D" parent="Bookcase/Shelf1" unique_id=1576335429]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.39000034, 0.245, 0.09000015)
+transform = Transform3D(1.22, 0, 0, 0, 1, 0, 0, 0, 1, -0.39000034, 0.2975, 0.109)
 material_override = SubResource("ShaderMaterial_8bh6f")
 mesh = SubResource("ArrayMesh_e5juq")
 
@@ -1127,7 +1155,7 @@ mesh = SubResource("ArrayMesh_e5juq")
 shape = SubResource("BoxShape3D_dgl5m")
 
 [node name="Book3" type="MeshInstance3D" parent="Bookcase/Shelf1" unique_id=1905588872]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.0800004, 0.29000002, 0.09000015)
+transform = Transform3D(1.22, 0, 0, 0, 1, 0, 0, 0, 1, -0.0800004, 0.3425, 0.109)
 material_override = SubResource("ShaderMaterial_sskih")
 mesh = SubResource("ArrayMesh_gy55a")
 
@@ -1137,7 +1165,7 @@ mesh = SubResource("ArrayMesh_gy55a")
 shape = SubResource("BoxShape3D_q7jee")
 
 [node name="Book4" type="MeshInstance3D" parent="Bookcase/Shelf1" unique_id=1388450548]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.22999954, 0.19999999, 0.09000015)
+transform = Transform3D(1.22, 0, 0, 0, 1, 0, 0, 0, 1, 0.22999954, 0.2525, 0.109)
 material_override = SubResource("ShaderMaterial_8bh6f")
 mesh = SubResource("ArrayMesh_c3jjf")
 
@@ -1147,7 +1175,7 @@ mesh = SubResource("ArrayMesh_c3jjf")
 shape = SubResource("BoxShape3D_mwno6")
 
 [node name="Book5" type="MeshInstance3D" parent="Bookcase/Shelf1" unique_id=1179715719]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5399997, 0.245, 0.09000015)
+transform = Transform3D(1.22, 0, 0, 0, 1, 0, 0, 0, 1, 0.5399997, 0.2975, 0.109)
 material_override = SubResource("ShaderMaterial_sskih")
 mesh = SubResource("ArrayMesh_e5juq")
 
@@ -1170,7 +1198,7 @@ mesh = SubResource("ArrayMesh_pdbau")
 shape = SubResource("BoxShape3D_bjhbn")
 
 [node name="Book1" type="MeshInstance3D" parent="Bookcase/Shelf2" unique_id=449175409]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.7000003, 0.24499989, 0.09000015)
+transform = Transform3D(1.22, 0, 0, 0, 1, 0, 0, 0, 1, -0.7000003, 0.2975, 0.109)
 material_override = SubResource("ShaderMaterial_jntsx")
 mesh = SubResource("ArrayMesh_e5juq")
 
@@ -1180,7 +1208,7 @@ mesh = SubResource("ArrayMesh_e5juq")
 shape = SubResource("BoxShape3D_dgl5m")
 
 [node name="Book2" type="MeshInstance3D" parent="Bookcase/Shelf2" unique_id=2128442433]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.39000034, 0.28999984, 0.09000015)
+transform = Transform3D(1.22, 0, 0, 0, 1, 0, 0, 0, 1, -0.39000034, 0.3425, 0.109)
 material_override = SubResource("ShaderMaterial_ibwhg")
 mesh = SubResource("ArrayMesh_gy55a")
 
@@ -1190,7 +1218,7 @@ mesh = SubResource("ArrayMesh_gy55a")
 shape = SubResource("BoxShape3D_q7jee")
 
 [node name="Book3" type="MeshInstance3D" parent="Bookcase/Shelf2" unique_id=1448958321]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.0800004, 0.19999993, 0.09000015)
+transform = Transform3D(1.22, 0, 0, 0, 1, 0, 0, 0, 1, -0.0800004, 0.2525, 0.109)
 material_override = SubResource("ShaderMaterial_jntsx")
 mesh = SubResource("ArrayMesh_c3jjf")
 
@@ -1200,7 +1228,7 @@ mesh = SubResource("ArrayMesh_c3jjf")
 shape = SubResource("BoxShape3D_mwno6")
 
 [node name="Book4" type="MeshInstance3D" parent="Bookcase/Shelf2" unique_id=1827722256]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.22999954, 0.24499989, 0.09000015)
+transform = Transform3D(1.22, 0, 0, 0, 1, 0, 0, 0, 1, 0.22999954, 0.2975, 0.109)
 material_override = SubResource("ShaderMaterial_ibwhg")
 mesh = SubResource("ArrayMesh_e5juq")
 
@@ -1210,7 +1238,7 @@ mesh = SubResource("ArrayMesh_e5juq")
 shape = SubResource("BoxShape3D_dgl5m")
 
 [node name="Book5" type="MeshInstance3D" parent="Bookcase/Shelf2" unique_id=758574187]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5399997, 0.28999984, 0.09000015)
+transform = Transform3D(1.22, 0, 0, 0, 1, 0, 0, 0, 1, 0.5399997, 0.3425, 0.109)
 material_override = SubResource("ShaderMaterial_jntsx")
 mesh = SubResource("ArrayMesh_gy55a")
 
@@ -1233,7 +1261,7 @@ mesh = SubResource("ArrayMesh_pdbau")
 shape = SubResource("BoxShape3D_bjhbn")
 
 [node name="Book1" type="MeshInstance3D" parent="Bookcase/Shelf3" unique_id=293662043]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.7000003, 0.28999996, 0.09000015)
+transform = Transform3D(1.22, 0, 0, 0, 1, 0, 0, 0, 1, -0.7000003, 0.3425, 0.109)
 material_override = SubResource("ShaderMaterial_m2igd")
 mesh = SubResource("ArrayMesh_gy55a")
 
@@ -1243,7 +1271,7 @@ mesh = SubResource("ArrayMesh_gy55a")
 shape = SubResource("BoxShape3D_q7jee")
 
 [node name="Book2" type="MeshInstance3D" parent="Bookcase/Shelf3" unique_id=737034388]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.39000034, 0.20000005, 0.09000015)
+transform = Transform3D(1.22, 0, 0, 0, 1, 0, 0, 0, 1, -0.39000034, 0.2525, 0.109)
 material_override = SubResource("ShaderMaterial_liay3")
 mesh = SubResource("ArrayMesh_c3jjf")
 
@@ -1253,7 +1281,7 @@ mesh = SubResource("ArrayMesh_c3jjf")
 shape = SubResource("BoxShape3D_mwno6")
 
 [node name="Book3" type="MeshInstance3D" parent="Bookcase/Shelf3" unique_id=627268310]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.0800004, 0.24499989, 0.09000015)
+transform = Transform3D(1.22, 0, 0, 0, 1, 0, 0, 0, 1, -0.0800004, 0.2975, 0.109)
 material_override = SubResource("ShaderMaterial_m2igd")
 mesh = SubResource("ArrayMesh_e5juq")
 
@@ -1263,7 +1291,7 @@ mesh = SubResource("ArrayMesh_e5juq")
 shape = SubResource("BoxShape3D_dgl5m")
 
 [node name="Book4" type="MeshInstance3D" parent="Bookcase/Shelf3" unique_id=851816960]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.22999954, 0.28999996, 0.09000015)
+transform = Transform3D(1.22, 0, 0, 0, 1, 0, 0, 0, 1, 0.22999954, 0.3425, 0.109)
 material_override = SubResource("ShaderMaterial_liay3")
 mesh = SubResource("ArrayMesh_gy55a")
 
@@ -1273,7 +1301,7 @@ mesh = SubResource("ArrayMesh_gy55a")
 shape = SubResource("BoxShape3D_q7jee")
 
 [node name="Book5" type="MeshInstance3D" parent="Bookcase/Shelf3" unique_id=1287859745]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5399997, 0.20000005, 0.09000015)
+transform = Transform3D(1.22, 0, 0, 0, 1, 0, 0, 0, 1, 0.5399997, 0.2525, 0.109)
 material_override = SubResource("ShaderMaterial_m2igd")
 mesh = SubResource("ArrayMesh_c3jjf")
 
@@ -1296,7 +1324,7 @@ mesh = SubResource("ArrayMesh_pdbau")
 shape = SubResource("BoxShape3D_bjhbn")
 
 [node name="Book1" type="MeshInstance3D" parent="Bookcase/Shelf4" unique_id=2144826056]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.7000003, 0.20000005, 0.09000015)
+transform = Transform3D(1.22, 0, 0, 0, 1, 0, 0, 0, 1, -0.7000003, 0.2525, 0.109)
 material_override = SubResource("ShaderMaterial_8bh6f")
 mesh = SubResource("ArrayMesh_c3jjf")
 
@@ -1306,7 +1334,7 @@ mesh = SubResource("ArrayMesh_c3jjf")
 shape = SubResource("BoxShape3D_mwno6")
 
 [node name="Book2" type="MeshInstance3D" parent="Bookcase/Shelf4" unique_id=1203039074]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.39000034, 0.24499989, 0.09000015)
+transform = Transform3D(1.22, 0, 0, 0, 1, 0, 0, 0, 1, -0.39000034, 0.2975, 0.109)
 material_override = SubResource("ShaderMaterial_sskih")
 mesh = SubResource("ArrayMesh_e5juq")
 
@@ -1316,7 +1344,7 @@ mesh = SubResource("ArrayMesh_e5juq")
 shape = SubResource("BoxShape3D_dgl5m")
 
 [node name="Book3" type="MeshInstance3D" parent="Bookcase/Shelf4" unique_id=695044902]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.0800004, 0.28999996, 0.09000015)
+transform = Transform3D(1.22, 0, 0, 0, 1, 0, 0, 0, 1, -0.0800004, 0.3425, 0.109)
 material_override = SubResource("ShaderMaterial_8bh6f")
 mesh = SubResource("ArrayMesh_gy55a")
 
@@ -1326,7 +1354,7 @@ mesh = SubResource("ArrayMesh_gy55a")
 shape = SubResource("BoxShape3D_q7jee")
 
 [node name="Book4" type="MeshInstance3D" parent="Bookcase/Shelf4" unique_id=1604552335]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.22999954, 0.20000005, 0.09000015)
+transform = Transform3D(1.22, 0, 0, 0, 1, 0, 0, 0, 1, 0.22999954, 0.2525, 0.109)
 material_override = SubResource("ShaderMaterial_sskih")
 mesh = SubResource("ArrayMesh_c3jjf")
 
@@ -1336,7 +1364,7 @@ mesh = SubResource("ArrayMesh_c3jjf")
 shape = SubResource("BoxShape3D_mwno6")
 
 [node name="Book5" type="MeshInstance3D" parent="Bookcase/Shelf4" unique_id=1975437047]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5399997, 0.24499989, 0.09000015)
+transform = Transform3D(1.22, 0, 0, 0, 1, 0, 0, 0, 1, 0.5399997, 0.2975, 0.109)
 material_override = SubResource("ShaderMaterial_8bh6f")
 mesh = SubResource("ArrayMesh_e5juq")
 
@@ -1403,13 +1431,13 @@ shape = SubResource("CylinderShape3D_c0y45")
 [node name="FloorLampLight" type="OmniLight3D" parent="FloorLamp" unique_id=537280332]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.099999905, 1.45, 0)
 light_color = Color(1, 0.78039217, 0.4862745, 1)
-light_energy = 0.48
+light_energy = 0.32
 light_specular = 0.0
 shadow_enabled = true
 shadow_normal_bias = 0.12
 shadow_opacity = 0.44
 shadow_blur = 1.25
-omni_range = 2.55
+omni_range = 2.88
 omni_attenuation = 1.25
 
 [node name="WritingDesk" type="StaticBody3D" parent="."]
@@ -1538,13 +1566,13 @@ shape = SubResource("BoxShape3D_sideboard")
 position = Vector3(-0.687, 0.63, 0.804)
 scale = Vector3(0.173, 0.792, 0.072)
 mesh = SubResource("ArrayMesh_cd56p")
-material_override = SubResource("ShaderMaterial_chair")
+material_override = SubResource("ShaderMaterial_c18be")
 
 [node name="RightDoor" type="MeshInstance3D" parent="Sideboard"]
 position = Vector3(0.687, 0.63, 0.804)
 scale = Vector3(0.173, 0.792, 0.072)
 mesh = SubResource("ArrayMesh_cd56p")
-material_override = SubResource("ShaderMaterial_chair")
+material_override = SubResource("ShaderMaterial_c18be")
 
 [node name="LeftPull" type="MeshInstance3D" parent="Sideboard"]
 position = Vector3(-0.18, 0.75, 0.892)
@@ -1559,7 +1587,7 @@ mesh = SubResource("ArrayMesh_bjf3p")
 material_override = SubResource("Brass")
 
 [node name="WallArt" type="Node3D" parent="." unique_id=276885856]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.45, 3.36, -4.36)
+transform = Transform3D(1.38, 0, 0, 0, 1.07, 0, 0, 0, 1, 1.37, 3.15, -4.36)
 
 [node name="Frame" type="MeshInstance3D" parent="WallArt" unique_id=749660945]
 material_override = SubResource("ShaderMaterial_7o8c7")
