@@ -11,9 +11,46 @@
 
 [ext_resource type="Mesh" path="res://assets/art/items/fittings/trim.tres" id="trim"]
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_vf3mu"]
-albedo_color = Color(0.1647, 0.3451, 0.2902, 1)
-roughness = 0.9
+[ext_resource type="Texture2D" path="res://assets/art/bedroom/haberdashery.png" id="cloth"]
+
+[sub_resource type="Shader" id="Linen"]
+code = "shader_type spatial;
+uniform sampler2D cloth : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
+uniform float dye = 1.0;
+varying vec3 pos;
+
+void vertex() {
+    pos = VERTEX;
+}
+
+void fragment() {
+    vec2 uv = pos.xz / vec2(.78, .69) + .5;
+    uv.y += pos.y * .34;
+    vec3 flax = texture(cloth, clamp(uv, vec2(.0), vec2(1.0)) * .46 + .02).rgb;
+    float side = abs(pos.x);
+    float fold = .13 * smoothstep(.296,.377,side) + .12 * smoothstep(.207,.327,abs(pos.z));
+    float seam = smoothstep(.0,.021,abs(side - .033));
+    ALBEDO = flax * vec3(.915,1.04,1.17) * (1.08 - fold + .075 * seam) * dye;
+    ROUGHNESS = .86;
+    SPECULAR = .19;
+}"
+
+[sub_resource type="ShaderMaterial" id="Jade"]
+shader = SubResource("Linen")
+shader_parameter/cloth = ExtResource("cloth")
+
+[sub_resource type="ShaderMaterial" id="Facing"]
+shader = SubResource("Linen")
+shader_parameter/cloth = ExtResource("cloth")
+shader_parameter/dye = 0.715
+
+[sub_resource type="StandardMaterial3D" id="Piping"]
+albedo_color = Color(0.979,0.839,0.642,1)
+roughness = 0.79
+
+[sub_resource type="PrismMesh" id="Lapel"]
+size = Vector3(0.177,0.185,0.014)
+left_to_right = 0.52
 
 [sub_resource type="ArrayMesh" id="ArrayMesh_vdtkx"]
 _surfaces = [{
@@ -26,10 +63,6 @@ _surfaces = [{
 "vertex_count": 384,
 "vertex_data": PackedByteArray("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//////9/AID//////38AgAAA/991YrCTAADMzJNXrqEAAP+/VFWpqrXtI8kys8ysqepU1TqxiZ1l5mXmqaqqiv/f//+dWOuE/9///51Y64SZGWXm/0//j1UVVNXXUPGaSRIjyUhSkaT/3//PLbqKrmzbbNviuDiOVNWp6uxE64TMzP//oTx4jczM//+hPHiNqiqp6jc9eZOSJGzbj0KZmf8f/89SSgehVNVU1QAAAID/z//f6CJzkSPJte1mJjKT/7///6oqVJX/v///qipUlds2te3/L/+X/y//39s2bZuqKlTV/z//n6oqVNX/P/+f/y//zxBCKKXbNiPJJEkjqf8//79UVamq/z//v1RVqaokSdq2kWQjqf9P/6+ccyilVVWpqv9//5//L//f2zZtm9s2bNsyM0eh/z9U1eQ1a6jMTMzMXkPJq8xMzMxeQ8mrVVX/v1RVqaptW9q2ZmZlpv9f/6+ccweh2za17f8v/5f/P6nq9CabnsxMZeb/H/+n/1//32InOrH/X//fYic6sWZmzMz/P/+vqmr/v1RVqaq2bdq2kWSRpP+///+qKlSVMrP///IaUJ7/n///2AlOrP9///8AAP+//3///wAA/7//f//fYicSu/9/zMxeQ4ay/3//v1RVqar/v///qipUlTKz///yGlCe/5///9gJTqz/f///AAD/v/9///8AAP+//3//32InErv/f8zMXkOGsv9//79UVamqI8m17WYmMpP/v6nq2Al1ojKzZeZVFVTV/5//32InxM7/n//fYifEzpmZzMz/L//HVJX/v+Q1oLxIktq2JElIsv/P/9/oInORI8ls23EccNz/v1TVEzuc2DKzzMxeQzXUMrPMzF5DNdSpqv+/yELozZGk2rZwPR3F/5//rxBCzblU1VTVAAAAgP/P/88WXRbdI8kjyZlZmNn/v/+/VFVU1f+//79UVVTV2rbatv9P/8//r/+vJEkjyamqqar/P/+/VVVVVQAAAID/T/9PFl0W3SRJJEmZWZjZ/z//P1RVVNX/P/8/VFVU1ds22zb/T//P/y//LyRJI8mqKqoq/z//v/9f/0/oInORbVskSXEccNxVVf8/Ezuc2MxMMjNeQzXUzEwyM15DNdT/P6oqyELozds2kiRwPR3F/y//HxBCzbm2bSRJZiYyk6pq/z/YCXWiZmYyM1UVVNX/X/8fYifEzv9f/x9iJ8TOzEyZGf8v/8f/P1UV5DWgvNs2SRIkSUiy/3//P6oqVJX/fzIz8hpQnv9//x/YCU6s/38AAAAA/7//fwAAAAD/v/+fAABiJxK7MrMAAF5DhrL/vwAAVFWpqv9//z+qKlSV/38yM/IaUJ7/f/8f2AlOrP9/AAAAAP+//38AAAAA/7//nwAAYicSuzKzAABeQ4ay/78AAFRVqapIkiRJ/y//l1SV/z/0JpuemZkyM/8f/6f/n/8fYic6sf+f/x9iJzqxMrOZGf8//6//v1UVVFWpqiPJSRKRZJGk/5//T9s2bZuRpCRJMjNHoamq/z/kNWuoMrMyM15DyasyszIzXkPJq/+/qipUVamqI8mSJGZmZab/z/8fnHMHoamqVVX/P/+f/6//TxBCKKXatiRJJEkjqf+//z9UVamq/7//P1RVqaojyds2kWQjqf/P/y+ccyilVNWqKv9//5+pqlVV/z//n/+v/08QQiil2rYkSSRJI6n/v/8/VFWpqv+//z9UVamqI8nbNpFkI6n/z/8vnHMopVTVqir/f/+f/6//X1JKB6Hatm1bzExlpv+/VVVVVaqqzMzMTA1lyavMzMxMDWXJq1TV/z9CeWuobNvbNjyKZab/3/8vSJKRpNq2tm1IUpGk/7+qalVVqqrMzGZm/1//r//f/18mdjqx/9//XyZ2OrFl5sxM/4//r6nq/z/Sm4Sste3bNv+f/6f/v/9/VFWpqszM/3+TV4ay/9//f3ViErv///9//3//v////3//f/+/////n4mdErv//zKza6iGsv///7+qqqmq/7//f1RVqarMzP9/k1eGsv/f/391YhK7////f/9//7////9//3//v////5+JnRK7//8ys2uohrL///+/qqqpqtq2SJJIUkiy/79UlddQoLzMzJmZ/1//x//f/58mdsTO/9//nyZ2xM5l5jKzVJWpyqnq/786sRK7te0jyTKzzKz/r/+fUkrNudq2kaTMTB3F/7+pqgpZ6M3MzDKzDWU11MzMMrMNZTXUVNX/vyZ2nNhs2yPJcZw4zv/f/88tuoquqaqpqv8//7//r/+vJEkjydq22rb/T//P/7//v1RVVNX/v/+/VFVU1SPJI8mZWZjZ/8//zxZdFt1U1VTVAAAAgKoqqir/P/+//y//LyRJI8nbNts2/0//z/8//z9UVVTV/z//P1RVVNUkSSRJmVmY2f9P/08WXRbdVVVVVQAAAID/H/8vUkrNuZIk2zbMTB3Fqir/PwpZ6M0yM8xMDWU11DIzzEwNZTXU/z9VVSZ2nNgkSW1bcZw4zv9P/18tuoquSRLbNkhSSLJVFf8/11CgvJkZzEz/X//H/x//XyZ2xM7/H/9fJnbEzjIzZmZUlanK/z+qajqxErskSbZtMrPMrAAA/79UVamqAAAys5NXhrIAAP+fdWISuwAA/3//f/+/AAD/f/9//7//H/9/iZ0SuzIz/39rqIay/z//f6qqqaoAAP+/VFWpqgAAMrOTV4ayAAD/n3ViErsAAP9//3//vwAA/3//f/+//x//f4mdErsyM/9/a6iGsv8//3+qqqmqSRIjyUhSkaRVFf+/VVWqqpkZMrP/X/+v/x//nyZ2OrH/H/+fJnY6sTIzmZn/j/+v/z9UldKbhKwkSUiS/5//p/8f/89SSgehkiQjycxMZaaqKv+/VVWqqjIzMrMNZcmrMjMysw1lyav/P6mqQnlrqCRJkaQ8imWm/0//n0iSkaSqKlTV/z//n/8v/88QQiil2zYjySRJI6n/P/+/VFWpqv8//79UVamqJEnatpFkI6n/T/+vnHMopVVVqar/f/+f")
 }]
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_n5j0i"]
-albedo_color = Color(0.3255, 0.5255, 0.4314, 1)
-roughness = 0.95
 
 [sub_resource type="ArrayMesh" id="ArrayMesh_k73fv"]
 _surfaces = [{
@@ -85,27 +118,31 @@ CategoryId = "shirt"
 
 [node name="Fold" type="MeshInstance3D" parent="ItemModel" unique_id=1074950787]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.041, 0)
-material_override = SubResource("StandardMaterial3D_vf3mu")
+material_override = SubResource("Facing")
 mesh = SubResource("ArrayMesh_vdtkx")
 
 [node name="Body" type="MeshInstance3D" parent="ItemModel" unique_id=1571322774]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.115, -0.012)
-material_override = SubResource("StandardMaterial3D_n5j0i")
+material_override = SubResource("Jade")
 mesh = SubResource("ArrayMesh_k73fv")
 
 [node name="LeftSleeve" type="MeshInstance3D" parent="ItemModel" unique_id=1968692158]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.23, 0.155, 0.03)
-material_override = SubResource("StandardMaterial3D_n5j0i")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.263, 0.15, 0.052)
+rotation = Vector3(0, 0.116, 0)
+scale = Vector3(1.18,1,1.126)
+material_override = SubResource("Jade")
 mesh = SubResource("ArrayMesh_4icww")
 
 [node name="RightSleeve" type="MeshInstance3D" parent="ItemModel" unique_id=1409227636]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.23, 0.155, 0.03)
-material_override = SubResource("StandardMaterial3D_n5j0i")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.213, 0.154, 0.009)
+scale = Vector3(1.32,1,0.416)
+material_override = SubResource("Jade")
 mesh = SubResource("ArrayMesh_38mmb")
 
 [node name="Collar" type="MeshInstance3D" parent="ItemModel" unique_id=709740496]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.163, -0.18)
-material_override = SubResource("StandardMaterial3D_vf3mu")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.163, -0.204)
+scale = Vector3(1.17,1,1)
+material_override = SubResource("Facing")
 mesh = SubResource("TorusMesh_14px0")
 
 [node name="Collision" type="CollisionShape3D" parent="." unique_id=389470174]
@@ -119,33 +156,77 @@ cast_shadow = 0
 mesh = SubResource("PlaneMesh_7ptfc")
 
 [node name="Placket" type="MeshInstance3D" parent="ItemModel"]
-position = Vector3(0,0.165,0.09)
-scale = Vector3(0.063,0.007,0.406)
+position = Vector3(0,0.166,0.09)
+scale = Vector3(0.078,0.009,0.42)
 mesh = ExtResource("trim")
-material_override = SubResource("StandardMaterial3D_vf3mu")
+material_override = SubResource("Facing")
 
 [node name="TopButton" type="MeshInstance3D" parent="ItemModel"]
-position = Vector3(0,0.17,-0.045)
-scale = Vector3(0.037,0.006,0.037)
+position = Vector3(0,0.174,-0.041)
+scale = Vector3(0.041,0.007,0.041)
 mesh = ExtResource("dial")
 material_override = ExtResource("cream")
 
 [node name="LowerButton" type="MeshInstance3D" parent="ItemModel"]
-position = Vector3(0,0.17,0.126)
-scale = Vector3(0.037,0.006,0.037)
+position = Vector3(0,0.174,0.095)
+scale = Vector3(0.041,0.007,0.041)
 mesh = ExtResource("dial")
 material_override = ExtResource("cream")
 
+[node name="Neckline" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0,0.165,-0.203)
+scale = Vector3(0.209,0.006,0.172)
+mesh = ExtResource("dial")
+material_override = SubResource("Facing")
+
 [node name="LeftCollar" type="MeshInstance3D" parent="ItemModel"]
-position = Vector3(-0.102,0.17,-0.167)
-rotation = Vector3(0,-0.55,0)
-scale = Vector3(0.139,0.014,0.086)
-mesh = ExtResource("trim")
-material_override = ExtResource("cream")
+position = Vector3(-0.099,0.172,-0.179)
+rotation = Vector3(1.570796,0.22,0)
+mesh = SubResource("Lapel")
+material_override = SubResource("Piping")
 
 [node name="RightCollar" type="MeshInstance3D" parent="ItemModel"]
-position = Vector3(0.102,0.17,-0.167)
-rotation = Vector3(0,0.55,0)
-scale = Vector3(0.139,0.014,0.086)
+position = Vector3(0.099,0.172,-0.179)
+rotation = Vector3(1.570796,-0.22,0)
+scale = Vector3(-1,1,1)
+mesh = SubResource("Lapel")
+material_override = SubResource("Piping")
+
+[node name="LeftFacing" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(-0.099,0.178,-0.179)
+rotation = Vector3(1.570796,0.22,0)
+scale = Vector3(0.77,0.786,0.61)
+mesh = SubResource("Lapel")
+material_override = SubResource("Jade")
+
+[node name="RightFacing" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0.099,0.178,-0.179)
+rotation = Vector3(1.570796,-0.22,0)
+scale = Vector3(-0.77,0.786,0.61)
+mesh = SubResource("Lapel")
+material_override = SubResource("Jade")
+
+[node name="Binding" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(-0.038,0.171,0.09)
+scale = Vector3(0.012,0.007,0.414)
 mesh = ExtResource("trim")
+material_override = SubResource("Piping")
+
+[node name="BreastPocketHem" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0.213,0.171,-0.061)
+scale = Vector3(0.17,0.006,0.014)
+mesh = ExtResource("trim")
+material_override = SubResource("Piping")
+
+[node name="Cuff" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(-0.242,0.167,0.234)
+rotation = Vector3(0,0.116,0)
+scale = Vector3(0.149,0.007,0.016)
+mesh = ExtResource("trim")
+material_override = SubResource("Piping")
+
+[node name="HemButton" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0,0.174,0.228)
+scale = Vector3(0.041,0.007,0.041)
+mesh = ExtResource("dial")
 material_override = ExtResource("cream")
