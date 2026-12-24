@@ -115,6 +115,22 @@ internal sealed class StudyCameraControls
         _viewTween.TweenMethod(Callable.From<float>(SetViewSize), ViewSize, size, duration);
     }
 
+    public Vector2 FrameReturn(Vector3 target)
+    {
+        StopViewTween();
+        Vector2 point = _camera.UnprojectPosition(target);
+        Vector2 viewport = _camera.GetViewport().GetVisibleRect().Size;
+        if (AtDefaultScaleOrWider || new Rect2(60, 130, viewport.X - 120, viewport.Y - 350).HasPoint(point))
+            return point;
+
+        // After a pan the original location can be offscreen. Move the view during
+        // the flight, aiming at the final projection so the icon follows a straight line.
+        var position = ClampPosition(target, ViewSize);
+        Vector2 landing = _camera.UnprojectPosition(target + _camera.GlobalPosition - position);
+        AnimateView(position, ViewSize, .22);
+        return landing;
+    }
+
     public void FrameCleanRoom(Tween tween)
     {
         StopViewTween();

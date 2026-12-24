@@ -115,6 +115,9 @@ public partial class OrderPanel : CanvasLayer
 
     public void ClearTutorialFocus() => _spotlight.Hide();
 
+    // Keep the room dimmed between tool steps without lighting up the old button.
+    internal void DimTutorial() => FocusTutorial(new Vector2(-100, -100), 1);
+
     public TextureRect HoldPickup(Texture2D texture, Vector2 from)
     {
         // Leave the exposed lower item clear while the previous card is celebrating.
@@ -164,6 +167,27 @@ public partial class OrderPanel : CanvasLayer
         tween.Parallel().TweenProperty(icon, "modulate:a", 0.0f, 0.06).SetDelay(0.19);
         tween.TweenCallback(Callable.From(() =>
         {
+            icon.QueueFree();
+            landed();
+        }));
+    }
+
+    internal void ReturnItem(TextureRect source, Vector2 destination, Action landed)
+    {
+        // Match the actual slot, including a temporary slot or a just-landed pulse.
+        Rect2 rect = source.GetGlobalRect();
+        var icon = CreatePickupIcon(source.Texture, rect.GetCenter());
+        icon.Name = "UndoFlight";
+        icon.Scale = rect.Size / icon.Size;
+        source.Hide();
+
+        const double duration = .28;
+        var tween = icon.CreateTween().SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
+        tween.TweenProperty(icon, "position", destination - icon.PivotOffset, duration);
+        tween.Parallel().TweenProperty(icon, "scale", Vector2.One * .75f, duration);
+        tween.TweenCallback(Callable.From(() =>
+        {
+            icon.Hide();
             icon.QueueFree();
             landed();
         }));

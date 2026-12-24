@@ -66,7 +66,7 @@ public partial class StudyRound
     private void UpdateLesson()
     {
         if (!_playing || !InLesson || _settings.IsOpen) return;
-        if (_lessonPending && _feedback.IsSettled)
+        if (_lessonPending && !_returning && _feedback.IsSettled)
         {
             _lessonPending = false;
             _guidedItem = _progress.Lesson switch

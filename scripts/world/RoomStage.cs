@@ -169,6 +169,9 @@ public partial class RoomStage : Node3D
         _items.Show();
     }
 
+    // Retired models remain hidden in the authored layout at their last world pose.
+    internal Vector3 ReturnPosition(string itemId) => _layout.First(item => item.ItemId == itemId).FocusPosition;
+
     internal RoomItem? FindItem(string itemId) => _pickups.GetValueOrDefault(itemId);
 
     internal RoomItem? PickItem(Camera3D camera, Vector2 point, bool isTouch)

@@ -160,6 +160,8 @@ public partial class TrayPanel : CanvasLayer
 
     public bool IsShifting => _slots.Any(slot => slot.Shift?.IsRunning() == true);
 
+    internal TextureRect StoredIcon(string itemId) => _slots.First(slot => slot.ItemId == itemId).Image;
+
     public Vector2 GetItemCenter(string itemId, int fallbackSlot)
     {
         int slot = _slots.FindIndex(view => view.ItemId == itemId);

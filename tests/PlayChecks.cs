@@ -533,7 +533,7 @@ public partial class PlayChecks : Node
         var support = bridge.SecondarySupport!;
         Tap(Target(support));
         await Delay(.48);
-        await UseTool(Booster.Undo);
+        await CheckReturnFlight(support);
         if (!bridge.Transform.IsEqualApprox(original) || bridge.SecondarySupport != support ||
             Room.FindItem(support.ItemId) == null || StudyProgress.Load()!.Tools.Undo != 0 ||
             !Button("UseUndo").Disabled)
@@ -543,6 +543,70 @@ public partial class PlayChecks : Node
         await Delay(.48);
         if (!Button("UseUndo").Disabled) throw new InvalidOperationException("Undo accepted an order pickup");
         GD.Print("Dual support undo and direct-order restriction passed");
+
+        new StudyProgress { LevelIndex = 2, TutorialCompleted = true, HiddenItemGuideCompleted = true,
+            Tools = new Stock(0, 3, 1) }.Save();
+        await Boot();
+        await Click("PlayLevel");
+        await UseTool(Booster.Space);
+        var pillow = Room.FindItem("pillow_2")!;
+        Tap(Target(pillow));
+        await Delay(.65);
+        await CheckReturnFlight(pillow);
+        Tap(Target(pillow));
+        await Delay(.65);
+        // Pan so the original shelf is outside the viewport before undo.
+        for (int i = 0; i < 7; i++) Wheel(new Vector2(800, 450));
+        var from = new Vector2(800, 450);
+        var pan = Camera.UnprojectPosition(pillow.FocusPosition).Y > 450 ? 1000 : -1000;
+        var to = from + Vector2.Down * pan;
+        Touch(from, true);
+        GetViewport().PushInput(new InputEventScreenDrag { Position = to, Index = 0 }, true);
+        Touch(to, false);
+        await Delay(.15);
+        if (GetViewport().GetVisibleRect().HasPoint(Camera.UnprojectPosition(pillow.FocusPosition)))
+            throw new InvalidOperationException("Expected off-screen undo destination");
+        await UseTool(Booster.Undo);
+        if (!pillow.IsVisibleInTree() ||
+            !new Rect2(120, 150, 1360, 535).HasPoint(Camera.UnprojectPosition(pillow.FocusPosition)))
+            throw new InvalidOperationException("Could not see the returned item after panning away");
+        Tap(Target(pillow));
+        await Delay(.65);
+        MouseClick(Button("UseUndo").GetGlobalRect().GetCenter());
+        await Delay(.1);
+        if (_game.FindChild("UndoFlight", true, false) == null) throw new InvalidOperationException("No undo in flight");
+        await Boot();
+        await Click("PrimaryChoice");
+        if (Room.FindItem("pillow_2") == null || StudyProgress.Load()!.Tools.Undo != 0 ||
+            _game.FindChild("UndoFlight", true, false) != null)
+            throw new InvalidOperationException("Interrupted undo did not commit exactly once");
+        GD.Print("Temporary tray return and interrupted undo passed");
+    }
+
+    private async Task CheckReturnFlight(RoomItem item)
+    {
+        var tray = _game.GetChildren().OfType<DTidyRoom.Presentation.TrayPanel>().Single();
+        var source = tray.StoredIcon(item.ItemId);
+        var start = source.GetGlobalRect().GetCenter();
+        var end = Camera.UnprojectPosition(item.FocusPosition);
+        MouseClick(Button("UseUndo").GetGlobalRect().GetCenter());
+        float last = 0;
+        foreach (double delay in new[] { .07, .065, .065 })
+        {
+            await Delay(delay);
+            var icon = (TextureRect?)_game.FindChild("UndoFlight", true, false);
+            if (icon == null || source.Visible || item.IsVisibleInTree() || !Button("UseUndo").Disabled)
+                throw new InvalidOperationException("Undo duplicated, skipped or unlocked a moving pickup");
+            Vector2 center = icon.GetGlobalRect().GetCenter();
+            float progress = (center - start).Dot(end - start) / start.DistanceSquaredTo(end);
+            if (progress <= last || progress >= 1 || start.Lerp(end, progress).DistanceTo(center) > 1.5f)
+                throw new InvalidOperationException($"Undo deviated from a direct return at {progress}");
+            last = progress;
+        }
+        await Delay(.25);
+        if (_game.FindChild("UndoFlight", true, false) != null || !item.IsVisibleInTree() ||
+            end.DistanceTo(Camera.UnprojectPosition(item.FocusPosition)) > 1)
+            throw new InvalidOperationException("Undo did not land on the original model");
     }
 
     private async Task CheckLegacyLesson()

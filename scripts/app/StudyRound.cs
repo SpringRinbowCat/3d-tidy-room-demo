@@ -291,6 +291,7 @@ public partial class StudyRound : Node
     {
         _playing = false;
         _lessonPending = false;
+        _returning = false;
         _requested = null;
         _bar.Hide();
         EndInspection();

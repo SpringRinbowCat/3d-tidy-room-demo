@@ -12,11 +12,12 @@ public partial class StudyRound
     private RoomItem? _hint;
     private Booster? _requested;
     private bool _expanding;
-    private bool BoosterBusy => _expanding || _requested.HasValue;
+    private bool _returning;
+    private bool BoosterBusy => _expanding || _returning || _requested.HasValue;
 
     private bool CanUse(Booster kind)
     {
-        if (!_playing || CurrentLevel.IsTutorial || _guidedItem != null || _expanding) return false;
+        if (!_playing || CurrentLevel.IsTutorial || _guidedItem != null || _expanding || _returning) return false;
         if (InLesson && RequiredTool != kind) return false;
         return kind switch
         {
@@ -111,12 +112,27 @@ public partial class StudyRound
         bool empty = previous.Pickups.Length == 0 && unlocks == default && _expansions.Count == 0 && _hint == null;
         if (!Spend(Booster.Undo, empty ? null : previous)) return;
         string returned = _roundPickups[^1];
-        _unlocks = unlocks;
+        _returning = true;
+        if (InLesson) _orderPanel.DimTutorial();
+        Vector2 destination = _cameraControls.FrameReturn(_room.ReturnPosition(returned));
+        _orderPanel.ReturnItem(_trayPanel.StoredIcon(returned), destination, () =>
+        {
+            // The save is already committed. Keep the existing stack in place until landing.
+            RestoreAfterUndo(previous);
+            _returning = false;
+            _audio.Play(StudySound.Stored);
+            RefreshOffers();
+        });
+    }
+
+    private void RestoreAfterUndo(RoundCheckpoint previous)
+    {
+        _unlocks = previous.Unlocks;
         _expansions.Clear();
         _expansions.AddRange(previous.Expansions!);
         _roundPickups.Clear();
         _room.ShowItems(CurrentLevel.Orders);
-        _tray = new TrayInventory(unlocks.Capacity);
+        _tray = new TrayInventory(_unlocks.Capacity);
         _orders = new OrderBook(CurrentLevel.Orders);
         if (!RestoreRound(previous.Pickups))
             throw new InvalidOperationException("Could not restore the previous pickup");
@@ -124,8 +140,6 @@ public partial class StudyRound
             _trayPanel.RestoreTemporary(_tray.TemporaryCount);
         _feedback.RestoreTray();
         _feedback.RenderTray(animateMoves: true);
-        _room.FindItem(returned)!.Highlight();
-        _audio.Play(StudySound.Stored);
     }
 
     private void ExpandTray()
