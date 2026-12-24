@@ -7,12 +7,31 @@
 
 [ext_resource type="Mesh" path="res://assets/art/items/fittings/trim.tres" id="trim"]
 
-[sub_resource type="StandardMaterial3D" id="Satin"]
-albedo_color = Color(0.4039, 0.3137, 0.5333, 1)
-roughness = 0.45
+[sub_resource type="Shader" id="PlumSilk"]
+code = "shader_type spatial;
+varying vec3 pos;
+
+void vertex() {
+    pos = VERTEX;
+}
+
+void fragment() {
+    vec2 uv = pos.xz * vec2(5.78,6.2);
+    float r = length(uv);
+    float gathers = sin(atan(uv.y,uv.x) * 25.0 + r * 4.0);
+    float sheen = sin(uv.x * 4.2 + uv.y * 2.5 + .55 * sin(uv.y * 3.0));
+    float piping = smoothstep(.83,.884,r) * (1.0 - smoothstep(.913,.964,r));
+    vec3 silk = vec3(.442,.226,.437) * (1.07 + .166 * sheen + .106 * gathers * smoothstep(.42,.93,r));
+    ALBEDO = mix(silk, vec3(.863,.554,.485), piping * .58 * smoothstep(-.35,.2,uv.y));
+    ROUGHNESS = .52;
+    SPECULAR = .31;
+}"
+
+[sub_resource type="ShaderMaterial" id="Satin"]
+shader = SubResource("PlumSilk")
 
 [sub_resource type="StandardMaterial3D" id="Piping"]
-albedo_color = Color(0.2549, 0.1765, 0.3255, 1)
+albedo_color = Color(0.273,0.103,0.245,1)
 roughness = 0.78
 
 [sub_resource type="StandardMaterial3D" id="Thread"]
@@ -68,8 +87,8 @@ CategoryId = "sleep_mask"
 [node name="ItemModel" type="Node3D" parent="."]
 
 [node name="Elastic" type="MeshInstance3D" parent="ItemModel"]
-position = Vector3(0, 0.019, -0.022)
-scale = Vector3(1.26, 0.92, 0.45)
+position = Vector3(0, 0.019, -0.032)
+scale = Vector3(1.29, 0.93, 0.603)
 mesh = SubResource("Band")
 material_override = SubResource("Piping")
 
@@ -86,8 +105,8 @@ mesh = SubResource("Pad")
 material_override = SubResource("Piping")
 
 [node name="Bridge" type="MeshInstance3D" parent="ItemModel"]
-position = Vector3(0, 0.047, -0.047)
-scale = Vector3(1.20, 0.86, 0.61)
+position = Vector3(0, 0.048, -0.041)
+scale = Vector3(1.14, 0.89, 0.66)
 mesh = SubResource("Pad")
 material_override = SubResource("Satin")
 
@@ -138,15 +157,29 @@ cast_shadow = 0
 mesh = SubResource("Shadow")
 
 [node name="LeftLash" type="MeshInstance3D" parent="ItemModel"]
-position = Vector3(-0.167,0.099,0.064)
+position = Vector3(-0.167,0.096,0.057)
 rotation = Vector3(0,0.38,0)
 scale = Vector3(0.014,0.008,0.047)
 mesh = ExtResource("trim")
 material_override = ExtResource("cream")
 
 [node name="RightLash" type="MeshInstance3D" parent="ItemModel"]
-position = Vector3(0.167,0.099,0.064)
+position = Vector3(0.167,0.096,0.057)
 rotation = Vector3(0,-0.38,0)
 scale = Vector3(0.014,0.008,0.047)
 mesh = ExtResource("trim")
 material_override = ExtResource("cream")
+
+[node name="LeftBinding" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(-0.315,0.035,-0.03)
+rotation = Vector3(0,0.062,0)
+scale = Vector3(0.032,0.035,0.064)
+mesh = ExtResource("trim")
+material_override = SubResource("Piping")
+
+[node name="RightBinding" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0.315,0.035,-0.03)
+rotation = Vector3(0,-0.062,0)
+scale = Vector3(0.032,0.035,0.064)
+mesh = ExtResource("trim")
+material_override = SubResource("Piping")
