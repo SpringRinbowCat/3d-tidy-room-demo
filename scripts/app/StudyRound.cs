@@ -222,7 +222,6 @@ public partial class StudyRound : Node
 
     private void UpdateInspection(double delta)
     {
-        // A hold is only a preview. Dragging, even after the preview appears, still pans.
         if (!_playing || _settings.IsOpen || !_cameraControls.CanStillTap || _pressedId == null ||
             _guidedItem != null || _room.FindItem(_pressedId) is not { IsConcealed: false } item)
         {
@@ -232,6 +231,7 @@ public partial class StudyRound : Node
         _holdSeconds += delta;
         if (_holdSeconds < .14 || _inspected != null) return;
         _inspected = item;
+        _cameraControls.BeginItemHold();
         _outline.Track(_camera, item, inspecting: true);
     }
 

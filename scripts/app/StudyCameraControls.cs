@@ -27,6 +27,7 @@ internal sealed class StudyCameraControls
     private Vector2 _mousePosition;
     private bool _mouseDown;
     private bool _mouseDragged;
+    private bool _holdingItem;
     private Tween? _viewTween;
     private (Vector3 Position, float Size)? _beforeHint;
 
@@ -45,6 +46,10 @@ internal sealed class StudyCameraControls
     public bool CanStillTap => (_mouseDown && !_mouseDragged) || (_touches.Count == 1 && !_touchGesture);
     public bool GestureLocked { get; set; }
     public bool PracticingZoom { get; set; }
+
+    // Once the outline appears, this press can only collect or cancel.
+    // Keep that decision after dragging removes the outline, until release or pinch.
+    public void BeginItemHold() => _holdingItem = true;
 
     public void PracticeZoom()
     {
@@ -154,6 +159,7 @@ internal sealed class StudyCameraControls
         _touches.Clear();
         _touchGesture = false;
         _mouseDown = false;
+        _holdingItem = false;
     }
 
     public bool Begin(InputEvent input)
@@ -194,6 +200,7 @@ internal sealed class StudyCameraControls
                 {
                     if (_touches.TryAdd(touch.Index, touch.Position))
                     {
+                        _holdingItem = false;
                         _touchGesture = true;
                     }
 
@@ -208,7 +215,7 @@ internal sealed class StudyCameraControls
                 if (_touches.Count == 0)
                 {
                     tapped = !_touchGesture && !touch.Canceled && IsTap(_touchStart, touch.Position);
-
+                    ClearPointers();
                     ReturnToCenter();
                 }
 
@@ -221,9 +228,8 @@ internal sealed class StudyCameraControls
                 _mousePosition = motion.Position;
                 return true;
             case InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: false } mouse when _mouseDown:
-                _mouseDown = false;
                 tapped = !_mouseDragged && !mouse.Canceled && IsTap(_mouseStart, mouse.Position);
-
+                ClearPointers();
                 ReturnToCenter();
                 return true;
             default:
@@ -266,7 +272,7 @@ internal sealed class StudyCameraControls
             previous = start;
         }
 
-        MoveView(previous, current);
+        if (!_holdingItem) MoveView(previous, current);
     }
 
     private void MoveView(Vector2 previous, Vector2 current, float? sizeScale = null)

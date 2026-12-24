@@ -343,32 +343,84 @@ public partial class PlayChecks : Node
         await Click("PlayLevel");
         var item = Room.FindItem("stick")!;
         var outline = (BoosterOutline)_game.FindChild("TargetOutline", true, false);
-        Wheel(Target(item));
-        await Delay(.1);
-        if (Camera.Fov >= 8) throw new InvalidOperationException("Wheel did not zoom");
-        foreach (var delay in new[] { .03, .24 })
+        async Task CheckDrag(bool mouse, bool hold)
         {
             var start = Camera.Position;
             var point = Target(item);
-            Touch(point, true);
-            await Delay(delay);
-            if (DisplayServer.GetName() != "headless" && outline.Visible != (delay > .14))
+            void Press(Vector2 position, bool down)
+            {
+                if (mouse) GetViewport().PushInput(new InputEventMouseButton
+                {
+                    Position = position, ButtonIndex = MouseButton.Left, Pressed = down
+                }, true);
+                else Touch(position, down);
+            }
+            void Move(Vector2 position)
+            {
+                if (mouse) GetViewport().PushInput(new InputEventMouseMotion { Position = position }, true);
+                else GetViewport().PushInput(new InputEventScreenDrag { Position = position, Index = 0 }, true);
+            }
+            Press(point, true);
+            await Delay(hold ? .24 : .03);
+            if (DisplayServer.GetName() != "headless" && outline.Visible != hold)
                 throw new InvalidOperationException("Unexpected hold preview");
             var end = point + new Vector2(50, 32);
-            GetViewport().PushInput(new InputEventScreenDrag { Position = end, Index = 0 }, true);
-            Touch(end, false);
-            await Delay(.32);
-            if (start.IsEqualApprox(Camera.Position) || Room.FindItem("stick") == null || outline.Visible)
-                throw new InvalidOperationException("Dragging a target picked it or failed to pan");
+            Move(end);
+            if (outline.Visible || start.IsEqualApprox(Camera.Position) != hold)
+                throw new InvalidOperationException($"Incorrect drag start: mouse={mouse}, held={hold}");
+            var further = end + new Vector2(35, 20);
+            Move(further);
+            if (hold && !start.IsEqualApprox(Camera.Position))
+                throw new InvalidOperationException("Cancelled selection switched to pan mid-drag");
+            if (hold) Move(point);
+            Press(hold ? point : further, false);
+            await Delay(.3);
+            if (start.IsEqualApprox(Camera.Position) != hold || Room.FindItem("stick") == null)
+                throw new InvalidOperationException("Unexpected pickup or camera movement on release");
         }
+
+        await CheckDrag(mouse: false, hold: true);
+        Wheel(Target(item));
+        await Delay(.1);
+        if (Camera.Fov >= 8) throw new InvalidOperationException("Wheel did not zoom");
+        foreach (bool mouse in new[] { false, true })
+        {
+            await CheckDrag(mouse, hold: true);
+            await CheckDrag(mouse, hold: false);
+        }
+
+        var empty = new Vector2(140, 390);
+        if (Room.PickItem(Camera, empty, true) != null) throw new InvalidOperationException("Expected empty drag origin");
+        var beforePan = Camera.Position;
+        Touch(empty, true);
+        await Delay(.24);
+        var moved = empty + Vector2.Left * 60;
+        GetViewport().PushInput(new InputEventScreenDrag { Position = moved, Index = 0 }, true);
+        Touch(moved, false);
+        if (beforePan.IsEqualApprox(Camera.Position)) throw new InvalidOperationException("Holding empty space blocked pan");
+
+        var first = Target(item);
+        Touch(first, true);
+        await Delay(.24);
+        float fov = Camera.Fov;
+        GetViewport().PushInput(new InputEventScreenTouch { Index = 1, Position = first + Vector2.Left * 200, Pressed = true }, true);
+        GetViewport().PushInput(new InputEventScreenDrag { Index = 1, Position = first + Vector2.Left * 260 }, true);
+        GetViewport().PushInput(new InputEventScreenTouch { Index = 1, Position = first + Vector2.Left * 260, Pressed = false }, true);
+        Touch(first, false);
+        await Delay(.1);
+        if (Camera.Fov >= fov || outline.Visible || Room.FindItem("stick") == null)
+            throw new InvalidOperationException("Pinch after hold should zoom without collecting");
+
         var held = Target(item);
         Touch(held, true);
         await Delay(.24);
-        Touch(held, false);
+        var slightSlip = held + Vector2.Right * 3;
+        GetViewport().PushInput(new InputEventScreenDrag { Position = slightSlip, Index = 0 }, true);
+        Touch(slightSlip, false);
         await Delay(.3);
         if (Room.FindItem("stick") != null || outline.Visible)
             throw new InvalidOperationException("Hold and release did not collect the previewed target");
-        GD.Print("Hold, release, immediate and delayed zoomed pan passed");
+        GD.Print("Hold cancellation, quick pan, pinch and release passed");
     }
 
     private async Task InterruptBridge()
