@@ -188,8 +188,7 @@ public partial class SettingsPanel
                 void Credit(int amount, bool first)
                 {
                     _balance.SetValue(displayed += amount);
-                    if (!first) return;
-                    _pendingCoinSounds--;
+                    if (first) _pendingCoinSounds--;
                     SoundRequested?.Invoke(StudySound.Coins);
                 }
                 MoveChild(_wallet, -1);

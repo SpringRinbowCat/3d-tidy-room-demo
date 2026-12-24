@@ -70,7 +70,7 @@ internal static class CoinEffects
     public static void FlyReward(Control layer, CoinLabel badge, CoinLabel wallet, int reward,
         Action<int, bool> onArrival, double delay = .82)
     {
-        int count = reward == StudyProgress.TutorialReward ? 12 : 8;
+        const int count = 8;
         var panel = wallet.GetParent<Control>();
         for (int i = 0; i < count; i++)
         {

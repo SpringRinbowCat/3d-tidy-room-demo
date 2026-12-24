@@ -50,9 +50,12 @@ public partial class PlayChecks : Node
                 throw new InvalidOperationException("Missing, reused or misrouted effect");
             await CheckZoomAlternatives();
             await Play(0);
+            await Delay(2);
+            if (_sounds.Count(s => s == StudySound.Coins) != 8)
+                throw new InvalidOperationException("Expected eight tutorial coin arrivals");
             await Click("PrimaryChoice");
-            if (_sounds.Count(s => s == StudySound.Coins) != 1)
-                throw new InvalidOperationException("Closing the tutorial reward early did not credit coins once");
+            if (_sounds.Count(s => s == StudySound.Coins) != 8)
+                throw new InvalidOperationException("Closing a completed flight replayed coins");
             await Click("PlayLevel");
             for (int number = 1; number < StudyLevel.Sequence.Count; number++)
             {
@@ -71,7 +74,12 @@ public partial class PlayChecks : Node
                     previous = now;
                 }
                 GD.Print($"Transition {number} home={home} dispatch={dispatch / 1000.0:F2}ms longest={longest / 1000.0:F2}ms");
-                if (home) await Click("PlayLevel");
+                if (home)
+                {
+                    if (_sounds.Count(s => s == StudySound.Coins) != 1)
+                        throw new InvalidOperationException("Early close should combine both pending reward cues");
+                    await Click("PlayLevel");
+                }
             }
             if (Room.GetNode("Level").SceneFilePath != StudyLevel.ForNumber(1).ScenePath)
                 throw new InvalidOperationException("Round six did not cycle back to the study");
@@ -212,9 +220,21 @@ public partial class PlayChecks : Node
         else
         {
             var before = saved.Tools;
-            await Click("DoubleReward");
-            if (_sounds.Count(s => s == StudySound.Coins) != 2)
-                throw new InvalidOperationException("Expected one coin sound per base and bonus batch");
+            if (number == 1)
+            {
+                await Delay(2);
+                if (_sounds.Count(s => s == StudySound.Coins) != 8)
+                    throw new InvalidOperationException("Expected eight base coin arrivals");
+            }
+            if (number == 3) // Return home before either batch lands.
+                Button("DoubleReward").EmitSignal(BaseButton.SignalName.Pressed);
+            else
+            {
+                await Click("DoubleReward");
+                await Delay(.4);
+                if (_sounds.Count(s => s == StudySound.Coins) != 16)
+                    throw new InvalidOperationException("Expected eight coin arrivals per base and bonus batch");
+            }
             var doubled = StudyProgress.Load()!;
             var bonus = doubled.Tools - before;
             if (doubled.Coins != saved.Coins + 50 || !Button("DoubleReward").Disabled ||

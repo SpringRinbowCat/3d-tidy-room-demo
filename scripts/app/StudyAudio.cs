@@ -31,7 +31,7 @@ public partial class StudyAudio : Node
     {
         AddEffect(StudySound.EnterLevel, "enter-level.wav", -10f);
         AddEffect(StudySound.Dialog, "dialog.wav", -10f);
-        AddEffect(StudySound.Coins, "coins.wav", -3f, .76f);
+        AddEffect(StudySound.Coins, "coins.wav", -10f);
         AddEffect(StudySound.Delivered, "deliver.wav", -14f, .9f);
         AddEffect(StudySound.Stored, "store.wav", -14f);
         AddEffect(StudySound.OrderUnlocked, "unlock.wav", -10f);
@@ -88,7 +88,8 @@ public partial class StudyAudio : Node
             Stream = stream,
             VolumeDb = volume,
             PitchScale = pitch,
-            MaxPolyphony = 2
+            // Two overlapping ticks per flight, with base and bonus flights allowed together.
+            MaxPolyphony = sound == StudySound.Coins ? 4 : 2
         };
         _effects.Add(sound, player);
         AddChild(player);
