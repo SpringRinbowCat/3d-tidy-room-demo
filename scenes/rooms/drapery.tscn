@@ -1,0 +1,131 @@
+[gd_scene format=3]
+
+[ext_resource type="Shader" path="res://assets/art/study-room/linen.gdshader" id="linen"]
+
+[sub_resource type="ShaderMaterial" id="Cloth"]
+shader = ExtResource("linen")
+
+[sub_resource type="StandardMaterial3D" id="Bronze"]
+albedo_color = Color(0.61, 0.39, 0.18, 1)
+metallic = 0.42
+roughness = 0.31
+
+[sub_resource type="CylinderMesh" id="Rod"]
+material = SubResource("Bronze")
+top_radius = 0.028
+bottom_radius = 0.028
+height = 3.66
+radial_segments = 16
+
+[sub_resource type="SphereMesh" id="Finial"]
+material = SubResource("Bronze")
+radius = 0.078
+height = 0.156
+radial_segments = 16
+rings = 8
+
+[sub_resource type="TorusMesh" id="Hanger"]
+material = SubResource("Bronze")
+inner_radius = 0.042
+outer_radius = 0.062
+rings = 16
+ring_segments = 8
+
+[sub_resource type="CylinderMesh" id="Band"]
+material = SubResource("Bronze")
+top_radius = 0.178
+bottom_radius = 0.178
+height = 0.098
+
+[node name="Drapery" type="Node3D"]
+
+[node name="BrassRod" type="MeshInstance3D" parent="."]
+position = Vector3(0,4.45,0)
+rotation = Vector3(1.570796,0,0)
+mesh = SubResource("Rod")
+
+[node name="NearEnd" type="MeshInstance3D" parent="."]
+position = Vector3(0,4.45,1.83)
+mesh = SubResource("Finial")
+
+[node name="FarEnd" type="MeshInstance3D" parent="."]
+position = Vector3(0,4.45,-1.83)
+mesh = SubResource("Finial")
+
+[node name="Heading" type="MeshInstance3D" parent="."]
+position = Vector3(0,4.427,1.04)
+rotation = Vector3(1.570796,0,0)
+mesh = SubResource("Hanger")
+
+[node name="Pleat" type="MeshInstance3D" parent="."]
+position = Vector3(0,4.427,1.29)
+rotation = Vector3(1.570796,0,0)
+mesh = SubResource("Hanger")
+
+[node name="Return" type="MeshInstance3D" parent="."]
+position = Vector3(0,4.427,1.54)
+rotation = Vector3(1.570796,0,0)
+mesh = SubResource("Hanger")
+
+[node name="OuterRing" type="MeshInstance3D" parent="."]
+position = Vector3(0,4.427,1.74)
+rotation = Vector3(1.570796,0,0)
+mesh = SubResource("Hanger")
+
+[node name="Gather" type="CSGPolygon3D" parent="."]
+position = Vector3(0,1.62,1.585)
+rotation = Vector3(1.570796,0,0)
+polygon = PackedVector2Array(-0.041,-0.18, 0.049,-0.15, 0.053,-0.119, -0.046,-0.091, -0.061,-0.068, 0.058,-0.032, 0.067,0.002, -0.051,0.031, -0.062,0.057, 0.046,0.087, 0.052,0.111, -0.055,0.141, -0.061,0.158, -0.09,0.158, -0.09,-0.18)
+depth = 2.79
+material = SubResource("Cloth")
+cast_shadow = 0
+
+[node name="InsideFold" type="CSGPolygon3D" parent="."]
+position = Vector3(0,1.62,1.44)
+rotation = Vector3(1.428,0,0)
+polygon = PackedVector2Array(-0.085,-0.11, 0.041,-0.102, 0.065,-0.073, 0.06,-0.038, -0.043,0, -0.03,0.029, 0.064,0.061, 0.069,0.083, 0.035,0.116, -0.088,0.133)
+depth = 2.8
+material = SubResource("Cloth")
+cast_shadow = 0
+
+[node name="MiddleFold" type="CSGPolygon3D" parent="."]
+position = Vector3(0.012,1.62,1.50)
+rotation = Vector3(1.495,0,0)
+polygon = PackedVector2Array(-0.075,-0.137, 0.065,-0.104, 0.053,-0.061, -0.015,-0.021, 0.051,0.022, 0.077,0.058, 0.049,0.096, -0.064,0.15)
+depth = 2.795
+material = SubResource("Cloth")
+cast_shadow = 0
+
+[node name="Skirt" type="CSGPolygon3D" parent="."]
+position = Vector3(0,0.006,1.55)
+rotation = Vector3(1.570796,0,0)
+polygon = PackedVector2Array(-0.081,-0.23, 0.062,-0.225, 0.086,-0.168, -0.036,-0.133, -0.042,-0.098, 0.068,-0.044, 0.081,-0.01, -0.058,0.03, -0.053,0.055, 0.076,0.09, 0.072,0.13, -0.059,0.18, -0.09,0.18)
+depth = 1.63
+material = SubResource("Cloth")
+cast_shadow = 0
+
+[node name="Hem" type="CSGPolygon3D" parent="."]
+position = Vector3(0,0.015,1.227)
+rotation = Vector3(1.699,0,0)
+polygon = PackedVector2Array(-0.078,-0.122, 0.043,-0.1, 0.056,-0.056, -0.04,-0.008, 0.06,0.029, 0.089,0.063, 0.061,0.107, -0.083,0.159)
+depth = 1.646
+material = SubResource("Cloth")
+cast_shadow = 0
+
+[node name="Tie" type="MeshInstance3D" parent="."]
+position = Vector3(0,1.622,1.53)
+scale = Vector3(0.72,1,1.28)
+mesh = SubResource("Band")
+
+[node name="FarReturn" type="CSGPolygon3D" parent="."]
+position = Vector3(0,0,-1.235)
+rotation = Vector3(1.570796,0,0)
+polygon = PackedVector2Array(-0.05,-0.11, 0.028,-0.10, 0.06,-0.065, -0.012,0, -0.03,0.038, 0.068,0.083, 0.059,0.117, -0.079,0.16, -0.09,-0.11)
+depth = 4.405
+material = SubResource("Cloth")
+cast_shadow = 0
+
+[node name="FarRing" type="MeshInstance3D" parent="."]
+position = Vector3(0,4.427,-1.245)
+rotation = Vector3(1.570796,0,0)
+mesh = SubResource("Hanger")

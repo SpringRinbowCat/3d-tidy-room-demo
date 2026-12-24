@@ -10,6 +10,9 @@
 
 [ext_resource type="Shader" path="res://assets/art/bedroom/contact.gdshader" id="shade"]
 
+[ext_resource type="PackedScene" path="res://scenes/rooms/drapery.tscn" id="drapes"]
+[ext_resource type="Shader" path="res://assets/art/study-room/linen.gdshader" id="pleat"]
+
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_7qhj1"]
 render_priority = 0
 shader = ExtResource("2_0awho")
@@ -430,13 +433,9 @@ radial_segments = 36
 height = 0.035
 radius = 0.33
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_37bgj"]
-albedo_color = Color(0.6784314, 0.47058824, 0.2509804, 1)
-roughness = 0.75
-
 [sub_resource type="CylinderMesh" id="CylinderMesh_e3bvy"]
-top_radius = 0.052
-bottom_radius = 0.052
+top_radius = 0.034
+bottom_radius = 0.037
 height = 1.78
 radial_segments = 36
 
@@ -444,12 +443,9 @@ radial_segments = 36
 height = 1.78
 radius = 0.052
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_aq4yy"]
-albedo_color = Color(0.90588236, 0.7764706, 0.58431375, 1)
-roughness = 0.75
-emission_enabled = true
-emission = Color(1, 0.8117647, 0.5058824, 1)
-emission_energy_multiplier = 0.5
+[sub_resource type="ShaderMaterial" id="LampSilk"]
+shader = ExtResource("pleat")
+shader_parameter/lampshade = true
 
 [sub_resource type="CylinderMesh" id="CylinderMesh_v3mas"]
 top_radius = 0.23
@@ -698,6 +694,27 @@ material = SubResource("Shadow")
 [sub_resource type="BoxMesh" id="Tambour"]
 material = SubResource("ShaderMaterial_2u4d0")
 size = Vector3(1.935,0.612,0.044)
+
+[sub_resource type="TorusMesh" id="ShadeTrim"]
+material = SubResource("Brass")
+inner_radius = 0.42
+outer_radius = 0.444
+rings = 48
+ring_segments = 8
+
+[sub_resource type="SphereMesh" id="Ball"]
+material = SubResource("Brass")
+radius = 0.093
+height = 0.186
+radial_segments = 16
+rings = 8
+
+[sub_resource type="CylinderMesh" id="Bell"]
+material = SubResource("Brass")
+top_radius = 0.07
+bottom_radius = 0.167
+height = 0.134
+radial_segments = 20
 
 [node name="Study" type="Node3D" unique_id=180801183]
 
@@ -1376,7 +1393,7 @@ shape = SubResource("BoxShape3D_dgl5m")
 [node name="Window" type="Node3D" parent="." unique_id=2015670301 instance=ExtResource("3_1n8qb")]
 
 [node name="FloorLamp" type="Node3D" parent="." unique_id=1937297768]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.92, -0.039, -1.25)
+transform = Transform3D(1, 0, 0, 0, 1.18, 0, 0, 0, 1, -4.86, -0.039, -1.25)
 
 [node name="Foot" type="MeshInstance3D" parent="FloorLamp" unique_id=676830338]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.065, 0)
@@ -1400,7 +1417,7 @@ shape = SubResource("CylinderShape3D_cilry")
 
 [node name="Stem" type="MeshInstance3D" parent="FloorLamp" unique_id=2140649629]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.98, 0)
-material_override = SubResource("StandardMaterial3D_37bgj")
+material_override = SubResource("Brass")
 mesh = SubResource("CylinderMesh_e3bvy")
 
 [node name="Body" type="StaticBody3D" parent="FloorLamp/Stem" unique_id=511035484]
@@ -1410,7 +1427,7 @@ shape = SubResource("CylinderShape3D_pryeg")
 
 [node name="FloorLampShade" type="MeshInstance3D" parent="FloorLamp" unique_id=1111835399]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.89, 0)
-material_override = SubResource("StandardMaterial3D_aq4yy")
+material_override = SubResource("LampSilk")
 mesh = SubResource("CylinderMesh_v3mas")
 
 [node name="Body" type="StaticBody3D" parent="FloorLamp/FloorLampShade" unique_id=1124054072]
@@ -1731,3 +1748,28 @@ mesh = SubResource("Tambour")
 [node name="Latch" type="MeshInstance3D" parent="Bookcase"]
 position = Vector3(0,1.084,0.414)
 mesh = SubResource("Handle")
+
+[node name="Linen" parent="." instance=ExtResource("drapes")]
+position = Vector3(-5.475,-0.032,-1.84)
+
+[node name="Piping" type="MeshInstance3D" parent="FloorLamp"]
+position = Vector3(0,1.64,0)
+mesh = SubResource("ShadeTrim")
+
+[node name="Neck" type="MeshInstance3D" parent="FloorLamp"]
+position = Vector3(0,1.50,0)
+mesh = SubResource("Ball")
+
+[node name="Bell" type="MeshInstance3D" parent="FloorLamp"]
+position = Vector3(0,0.218,0)
+mesh = SubResource("Bell")
+
+[node name="Bead" type="MeshInstance3D" parent="FloorLamp"]
+position = Vector3(0,0.34,0)
+mesh = SubResource("Ball")
+scale = Vector3(1,1.43,1)
+
+[node name="Finial" type="MeshInstance3D" parent="FloorLamp"]
+position = Vector3(0,2.205,0)
+mesh = SubResource("Ball")
+scale = Vector3(0.55,0.78,0.55)
