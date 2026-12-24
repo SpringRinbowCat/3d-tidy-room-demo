@@ -1,7 +1,9 @@
 shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
 
-uniform int finish : hint_enum("Bookcloth", "Page edges", "Glaze", "Resin", "Brass", "Linen box", "Leather");
+uniform int finish : hint_enum("Bookcloth", "Page edges", "Glaze", "Resin", "Brass", "Linen box", "Leather", "Walnut", "Enamel", "Watercolor", "Paper", "Satin");
+uniform bool stitched_flap = false;
+uniform sampler2D veneer : source_color, filter_linear_mipmap, repeat_disable;
 uniform vec4 color : source_color;
 uniform vec2 cover_half_size = vec2(0.3, 0.395);
 
@@ -35,11 +37,44 @@ void fragment() {
         float pages = sin(point.y * 585.0) + 0.6 * cos(point.y * 294.0);
         base *= 0.90 + detail * (0.076 * pages + 0.052 * noise);
         rough = 0.93;
+    } else if (finish == 7) {
+        vec2 uv = clamp(surface + .5, vec2(.0), vec2(1.0));
+        vec3 grain = texture(veneer, vec2(.01,.51) + uv * .48).rgb;
+        base *= .51 + 1.31 * dot(grain, vec3(.25,.61,.14));
+        rough = .49;
+    } else if (finish == 8) {
+        float roll = dot(NORMAL, VIEW);
+        base *= .89 + .14 * smoothstep(-.26,.25,surface.x - surface.y * .83);
+        base += vec3(.135,.122,.096) * pow(clamp(1.0 - roll,0.0,1.0), 2.0);
+        rough = .32;
+        METALLIC = .13;
+    } else if (finish == 9) {
+        vec2 rim = surface / cover_half_size;
+        float pool = smoothstep(.41,.85,length(rim));
+        float d = max(abs(rim.x),abs(rim.y));
+        base *= .77 + .20 * pool + .23 * detail * (noise - .5);
+        base = mix(base, vec3(.21,.156,.106), .56 * smoothstep(.74,.97,d));
+        rough = .91;
+    } else if (finish == 10) {
+        float flecks = .175 * (noise - .5) * detail;
+        float sheets = .083 * sin(point.y * 996.0) * detail;
+        base *= .96 + flecks + sheets * (1.0 - abs(face.y));
+        rough = .94;
+    } else if (finish == 11) {
+        base *= .92 + .125 * cos(surface.x * 16.0 - surface.y * 7.0);
+        base += vec3(.12,.093,.068) * (1.0 - abs(dot(NORMAL,VIEW)));
+        rough = .41;
     } else if (finish == 0 || finish == 5 || finish == 6) {
         float grain = cos(surface.x * 385.0) * cos(surface.y * 353.0);
         base *= 0.96 + detail * (0.046 * grain + 0.10 * (noise - 0.5));
         rough = 0.69 - 0.09 * grain * detail;
-        if (face.y > 0.9) {
+        if (stitched_flap && point.z > .342) {
+            // Saddle stitching on the flap, kept inside the rolled edge.
+            float line = stripe(point.y + .061, .0055);
+            float stitch = smoothstep(.25,.53,fract(point.x * 31.0));
+            base = mix(base, vec3(.94,.654,.401), line * (.46 + .46 * detail * stitch));
+            base *= .79 + .22 * smoothstep(-.11,-.054,point.y);
+        } else if (face.y > 0.9) {
             vec2 inset = cover_half_size - abs(point.xz);
             float d = min(inset.x, inset.y);
             if (finish == 0) {
