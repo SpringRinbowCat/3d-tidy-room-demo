@@ -75,7 +75,7 @@ public partial class PlayChecks : Node
             CheckBoosterPayment();
             await CheckExpansion();
             await CheckUnlockOffers();
-            await CheckRestart();
+            await CheckResumeChoices();
             await CheckWriteFailure();
             await CheckStorage();
             _game.QueueFree();
@@ -890,7 +890,7 @@ public partial class PlayChecks : Node
         GD.Print("Unlock price thresholds, ad confirmation, cancellation and resume passed");
     }
 
-    private async Task CheckRestart()
+    private async Task CheckResumeChoices()
     {
         var tools = new Stock(2, 1, 3);
         new StudyProgress { TutorialCompleted = true, LevelIndex = 2, Coins = 125, Tools = tools,
@@ -898,8 +898,25 @@ public partial class PlayChecks : Node
             Checkpoint = new RoundCheckpoint(2, ["pillow_2", "slippers_3"], RoomTheme.Bedroom,
                 new RoundUnlocks(0, true, true), [], Expansions: [1]) }.Save();
         await Boot();
+        if (Button("SecondaryChoice").Text != "暂不继续" || Button("PrimaryChoice").Text != "继续游戏")
+            throw new InvalidOperationException("Unexpected startup resume choices");
+        await Click("SecondaryChoice");
+        if (!Button("PlayLevel").IsVisibleInTree() || Button("PrimaryChoice").IsVisibleInTree() ||
+            StudyProgress.Load()!.Checkpoint is not { Pickups: ["pillow_2", "slippers_3"], Unlocks.Capacity: 7, Expansions: [1] })
+            throw new InvalidOperationException("Deferring resume did not preserve the round on the home screen");
+        await Click("PlayLevel");
         if (Button("SecondaryChoice").Text != "重新开始" || Button("PrimaryChoice").Text != "继续游戏")
-            throw new InvalidOperationException("Unexpected resume choices");
+            throw new InvalidOperationException("Unexpected level button resume choices");
+        await Click("PrimaryChoice");
+        if (Room.Remaining.Count() != 18 || Room.FindItem("pillow_2") != null || Room.FindItem("slippers_3") != null ||
+            Button("UnlockOrder").IsVisibleInTree() || !Button("UseSpace").Disabled)
+            throw new InvalidOperationException("Deferred round was not restored from the level button");
+        await Click("SettingsButton");
+        await Click("ExitLevel");
+        await Click("SecondaryChoice");
+        await Click("PlayLevel");
+        if (Button("SecondaryChoice").Text != "重新开始")
+            throw new InvalidOperationException("Returning home changed the level button action");
         await Click("SecondaryChoice");
         var saved = StudyProgress.Load()!;
         if (saved is not { Checkpoint: null, LevelIndex: 2, HighestClearedLevel: 1, Coins: 125, Lesson: ToolLesson.Complete } ||
@@ -911,6 +928,7 @@ public partial class PlayChecks : Node
         await Delay(.5);
         if (StudyProgress.Load()!.Checkpoint?.Pickups is not ["slippers_3"])
             throw new InvalidOperationException("Restart did not enter a fresh playable level");
+        GD.Print("Startup deferral, manual resume and level restart passed");
     }
 
     private async Task CheckWriteFailure()
@@ -932,6 +950,8 @@ public partial class PlayChecks : Node
         await Click("PlayLevel");
         await UseTool(Booster.Lens);
         await Boot();
+        await Click("SecondaryChoice");
+        await Click("PlayLevel");
         System.IO.Directory.CreateDirectory(temp);
         try
         {

@@ -57,10 +57,15 @@ public partial class SettingsPanel
             again => { if (again) retry(); else cancel(); }, true, CancelAction.Secondary);
     }
 
-    public void ShowResumePrompt(int levelNumber, Action<bool> onChoice)
+    public void ShowResumePrompt(int levelNumber, Action onResume, Action? onRestart)
     {
-        ShowChoice("继续游戏", $"第 {levelNumber} 关尚未完成。重新开始将清空本局进度。",
-            "继续游戏", "重新开始", onChoice, hideFocus: true);
+        string message = onRestart == null ? "要继续上次的进度吗？" : "重新开始将清空本局进度。";
+        ShowChoice("继续游戏", $"第 {levelNumber} 关尚未完成。{message}",
+            "继续游戏", onRestart == null ? "暂不继续" : "重新开始", resume =>
+            {
+                if (resume) onResume();
+                else onRestart?.Invoke();
+            }, hideFocus: true);
     }
 
     private void BuildChoiceContent()

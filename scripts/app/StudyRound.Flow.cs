@@ -24,7 +24,7 @@ public partial class StudyRound
             ShowHome(animate: false);
             if (_progress.Checkpoint is { } checkpoint)
             {
-                OfferResume(checkpoint);
+                OfferResume(checkpoint, allowRestart: false);
             }
         }
         else
@@ -67,20 +67,17 @@ public partial class StudyRound
 
         if (_progress.TutorialCompleted && _progress.Checkpoint is { } checkpoint)
         {
-            OfferResume(checkpoint);
+            OfferResume(checkpoint, allowRestart: true);
             return;
         }
 
         EnterFromHome(_progress.LevelIndex);
     }
 
-    private void OfferResume(RoundCheckpoint checkpoint)
+    private void OfferResume(RoundCheckpoint checkpoint, bool allowRestart)
     {
-        _settings.ShowResumePrompt(checkpoint.LevelIndex, resume =>
-        {
-            if (resume) EnterFromHome(checkpoint.LevelIndex, checkpoint);
-            else RestartFromHome(checkpoint);
-        });
+        _settings.ShowResumePrompt(checkpoint.LevelIndex, () => EnterFromHome(checkpoint.LevelIndex, checkpoint),
+            allowRestart ? () => RestartFromHome(checkpoint) : null);
     }
 
     private void RestartFromHome(RoundCheckpoint checkpoint)
@@ -92,7 +89,7 @@ public partial class StudyRound
             return;
         }
         _progress.Checkpoint = checkpoint;
-        _settings.ShowWriteFailure(() => RestartFromHome(checkpoint), () => OfferResume(checkpoint), "取消");
+        _settings.ShowWriteFailure(() => RestartFromHome(checkpoint), () => OfferResume(checkpoint, allowRestart: true), "取消");
     }
 
     private void EnterFromHome(int index, RoundCheckpoint? checkpoint = null)
