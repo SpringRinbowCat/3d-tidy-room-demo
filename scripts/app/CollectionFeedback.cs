@@ -248,6 +248,7 @@ internal sealed class CollectionFeedback(
 
     private void LandInTray(TrayItem item)
     {
+        audio.Play(StudySound.Stored);
         _incoming.Remove(item.ItemId, out Action? onward);
         onward?.Invoke();
         RenderTray(animateMoves: true);

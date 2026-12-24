@@ -26,8 +26,8 @@ public partial class StudyAudio : Node
 
     public override void _Ready()
     {
-        AddEffect(StudySound.Delivered, "deliver.wav", -12.0f);
-        AddEffect(StudySound.Stored, "store.wav", -12.0f);
+        AddEffect(StudySound.Delivered, "deliver.wav", -14f, .9f);
+        AddEffect(StudySound.Stored, "store.wav", -14f);
         AddEffect(StudySound.OrderUnlocked, "unlock-order.wav", -20f, 1.08f);
         AddEffect(StudySound.TrayUnlocked, "unlock-tray.wav", -8f, .92f);
         AddEffect(StudySound.Revived, "revive.wav", -18f);

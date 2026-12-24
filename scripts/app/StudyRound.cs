@@ -522,14 +522,7 @@ public partial class StudyRound : Node
         if (animate)
         {
             _feedback.Store(item, from);
-            if (_tray.IsFull)
-            {
-                _trayPanel.PlayFullFeedback();
-            }
-            else
-            {
-                _audio.Play(StudySound.Stored);
-            }
+            if (_tray.IsFull) _trayPanel.PlayFullFeedback();
         }
 
         return true;

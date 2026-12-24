@@ -274,12 +274,18 @@ public partial class PlayChecks : Node
         var bookView = Camera.Position;
         Tap(Target(Room.FindItem("book_8")!));
         await Delay(.7);
+        if (_sounds.Count(s => s == StudySound.Delivered) != 1 || _sounds.Contains(StudySound.Stored))
+            throw new InvalidOperationException("Incorrect delivery sound for the guided book");
         var pen = Target(Room.FindItem("pen_9")!);
         if (!Camera.Position.IsEqualApprox(bookView) || !Mathf.IsEqualApprox(Camera.Fov, 8) ||
             !GetViewport().GetVisibleRect().HasPoint(pen))
             throw new InvalidOperationException($"Unexpected camera or offscreen guided pen at {pen}");
         Tap(pen);
-        await Delay(.8);
+        await Delay(.08);
+        if (_sounds.Contains(StudySound.Stored)) throw new InvalidOperationException("Tray sound preceded landing");
+        await Delay(.72);
+        if (_sounds.Count(s => s == StudySound.Stored) != 1)
+            throw new InvalidOperationException("Expected one tray sound for the guided pen");
         if (Room.FindItem("pen_9") != null) throw new InvalidOperationException($"Blocked guided pen at {pen}");
         await Boot();
         await Click("PrimaryChoice");
@@ -517,6 +523,8 @@ public partial class PlayChecks : Node
             await Delay(.16);
         }
         await Delay(1.6);
+        if (_sounds.Count(s => s == StudySound.Stored) != 5)
+            throw new InvalidOperationException("Missing tray landing sound during rapid pickups or on the final slot");
         await Click("PrimaryChoice");
         if (_sounds.Count(s => s == StudySound.Revived) != 1)
             throw new InvalidOperationException("Missing revive sound");
