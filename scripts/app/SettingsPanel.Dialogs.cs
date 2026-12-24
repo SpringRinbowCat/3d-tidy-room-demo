@@ -18,6 +18,7 @@ public partial class SettingsPanel
     private CancelAction _cancelAction;
 
     private Tween? _dialogAnimation;
+    private TextureRect? _tutorialHand;
 
     public override void _UnhandledInput(InputEvent @event)
     {
@@ -27,6 +28,23 @@ public partial class SettingsPanel
             if (_cancelAction == CancelAction.Secondary) Choose(false);
             else if (_cancelAction == CancelAction.Dismiss) CloseDialog();
         }
+    }
+
+    internal void ShowTutorialMessage(bool opening, Action proceed)
+    {
+        SetTutorialBlocked(true);
+        ShowChoice(opening ? "一起整理房间吧！" : "轮到你来整理了！",
+            opening ? "看看上方的订单，点击房间里对应的物件。暂时用不上的物件会放进下方的暂存格。"
+                    : "课本订单已完成，已解锁档案盒订单！暂存的物件会自动入箱。收齐所有订单就能过关，记得给暂存区留出空位。",
+            opening ? "开始整理" : "继续整理", null, _ => proceed(), true, CancelAction.Block);
+        _tutorialHand ??= AddTutorialHand(_primaryChoice, "DialogHand");
+        _tutorialHand.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.CenterRight);
+        _tutorialHand.OffsetLeft = -106;
+        _tutorialHand.OffsetRight = -44;
+        _tutorialHand.OffsetTop = -5;
+        _tutorialHand.OffsetBottom = 66;
+        _tutorialHand.RotationDegrees = -32;
+        _tutorialHand.Show();
     }
 
     internal void ShowRecovery(Action retry)
@@ -207,6 +225,7 @@ public partial class SettingsPanel
         _dialogAnimation?.Kill();
         _dialogAnimation = null;
         _fireworks.Stop();
+        _tutorialHand?.Hide();
         if (_coins != null)
         {
             // Closing early credits the remaining coins immediately.

@@ -23,6 +23,8 @@ public partial class OrderPanel : CanvasLayer
     private readonly Label[] _names = new Label[OrderBook.MaxSlots];
     private readonly Label[] _counts = new Label[OrderBook.MaxSlots];
     private readonly Control _flights = new() { Name = "PickupFlights", MouseFilter = Control.MouseFilterEnum.Ignore };
+    private TextureRect _hand = null!;
+    private CanvasLayer _backdrop = null!;
     private ColorRect _spotlight = null!;
     private ShaderMaterial _spotlightMaterial = null!;
     private CenterContainer _hintRoot = null!;
@@ -106,6 +108,13 @@ public partial class OrderPanel : CanvasLayer
 
     public void FocusTutorial(Vector2 center, float radius, float horizontalScale = 1f)
     {
+        SetSpotlight(center, radius, horizontalScale, TutorialLayer);
+        PointAt(center, center.Y > 680 ? -110 : -32);
+    }
+
+    private void SetSpotlight(Vector2 center, float radius, float horizontalScale, int layer)
+    {
+        _backdrop.Layer = layer;
         _spotlightMaterial.SetShaderParameter("viewport_size", _spotlight.Size);
         _spotlightMaterial.SetShaderParameter("focus_point", center);
         _spotlightMaterial.SetShaderParameter("focus_radius", radius);
@@ -113,10 +122,26 @@ public partial class OrderPanel : CanvasLayer
         _spotlight.Show();
     }
 
-    public void ClearTutorialFocus() => _spotlight.Hide();
+    private void PointAt(Vector2 point, float angle)
+    {
+        // The artwork pivots at the fingertip. Turn it sideways beside the HUD.
+        _hand.RotationDegrees = angle;
+        _hand.Position = point - _hand.PivotOffset;
+        _hand.Show();
+    }
+
+    public void ClearTutorialFocus()
+    {
+        _spotlight.Hide();
+        _hand.Hide();
+    }
 
     // Keep the room dimmed between tool steps without lighting up the old button.
-    internal void DimTutorial() => FocusTutorial(new Vector2(-100, -100), 1);
+    internal void DimTutorial()
+    {
+        FocusTutorial(new Vector2(-100, -100), 1);
+        _hand.Hide();
+    }
 
     public TextureRect HoldPickup(Texture2D texture, Vector2 from)
     {
@@ -284,16 +309,19 @@ public partial class OrderPanel : CanvasLayer
             MouseFilter = Control.MouseFilterEnum.Ignore
         };
         // Keep the tray and order counters visible while the room is dimmed.
-        var backdrop = new CanvasLayer { Name = "TutorialBackdrop", Layer = TutorialLayer };
-        AddChild(backdrop);
-        backdrop.AddChild(_spotlight);
+        _backdrop = new CanvasLayer { Name = "TutorialBackdrop", Layer = TutorialLayer };
+        AddChild(_backdrop);
+        _backdrop.AddChild(_spotlight);
         _spotlight.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
     }
 
     private void BuildTutorialHint()
     {
         _hintRoot = new CenterContainer { Visible = false, MouseFilter = Control.MouseFilterEnum.Ignore };
-        AddChild(_hintRoot);
+        var guide = new CanvasLayer { Name = "TutorialGuide", Layer = TutorialLayer + 4 };
+        AddChild(guide);
+        guide.AddChild(_hintRoot);
+        _hand = DialogStyle.AddTutorialHand(guide, "TutorialHand");
         _hintRoot.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.TopWide);
         _hintRoot.OffsetTop = TopMargin + CardHeight + 10.0f;
         _hintRoot.OffsetBottom = _hintRoot.OffsetTop + 36.0f;
@@ -302,7 +330,7 @@ public partial class OrderPanel : CanvasLayer
         panel.AddThemeStyleboxOverride("panel", CreatePaperStyle(8.0f));
         _hintRoot.AddChild(panel);
 
-        _hint = CreateLabel(string.Empty, 16, Ink);
+        _hint = CreateLabel(string.Empty, 19, Ink);
         _hint.Name = "TutorialHint";
         panel.AddChild(_hint);
     }

@@ -52,7 +52,6 @@ public partial class StudyRound : Node
     private Marker3D? _tutorialFocus;
     private bool _waitingForTutorialDelivery;
     private bool _zoomLesson;
-    private double _unlockHintSeconds;
     private bool _playing;
 
     private StudyLevel CurrentLevel { get; set; } = null!;
@@ -239,7 +238,7 @@ public partial class StudyRound : Node
     public override void _Process(double delta)
     {
         UpdateInspection(delta);
-        UpdateTutorialOrder(delta);
+        UpdateTutorialOrder();
         UpdateLesson();
         ApplyRequestedTool();
         if (HomePreviewActive)
@@ -259,10 +258,38 @@ public partial class StudyRound : Node
         {
             // Frame the wide lid and then the narrow visible strip of the book.
             Vector2 focus = _tutorialFocus == null ? center : _camera.UnprojectPosition(_tutorialFocus.GlobalPosition);
-            _orderPanel.FocusTutorial(focus, radius * 0.46f, horizontalScale: 2.1f);
+            _orderPanel.FocusTutorial(GuidedPoint(target, focus, radius), radius * 0.46f, horizontalScale: 2.1f);
             return;
         }
-        _orderPanel.FocusTutorial(center, radius + SpotlightPadding);
+        _orderPanel.FocusTutorial(GuidedPoint(target, center, radius), radius + SpotlightPadding);
+    }
+
+    private RoomItem? _aimItem;
+    private Vector2 _aimOrigin;
+    private Vector2 _aimPoint;
+    private float _aimRadius;
+
+    // A visible strip behind a stack may be off the authored marker. Point at
+    // frontmost geometry, never at an overlapping neighbor or a padded hit.
+    private Vector2 GuidedPoint(RoomItem target, Vector2 origin, float radius)
+    {
+        if (target == _aimItem && origin == _aimOrigin && _aimRadius == radius) return _aimPoint;
+        _aimItem = target;
+        _aimOrigin = origin;
+        _aimRadius = radius;
+        Vector3 start = _camera.ProjectRayOrigin(origin);
+        for (float distance = 0; distance <= radius; distance += 3)
+        {
+            int count = distance == 0 ? 1 : 16;
+            for (int i = 0; i < count; i++)
+            {
+                Vector2 p = origin + Vector2.FromAngle(i * Mathf.Tau / count) * distance;
+                Vector3 end = start + _camera.ProjectRayNormal(p) * _camera.Far;
+                if (float.IsFinite(target.HitDistanceSquared(start, end)) && _room.PickItem(_camera, p, false) == target)
+                    return _aimPoint = p;
+            }
+        }
+        return _aimPoint = origin;
     }
 
     private void BeginPicking()
@@ -272,7 +299,7 @@ public partial class StudyRound : Node
         for (int slot = 0; slot < OrderBook.MaxSlots; slot++)
             _feedback.DisplayOrder(slot, _orders.GetOrder(slot));
         _activeGuide = CurrentLevel.OpeningGuide(_levelIndex, _progress.HiddenItemGuideCompleted, _roundPickups);
-        if (_activeGuide.Count > 0) ShowTutorialStep();
+        if (!CurrentLevel.IsTutorial && _activeGuide.Count > 0) ShowTutorialStep();
         PrepareLesson();
         _feedback.RenderTray(animateMoves: false);
         _orderPanel.Show();
@@ -280,6 +307,7 @@ public partial class StudyRound : Node
         _settings.SetBalance(_progress.Coins);
         _settings.ShowInLevel(CurrentLevel.IsTutorial);
         _playing = true;
+        if (CurrentLevel.IsTutorial) _settings.ShowTutorialMessage(true, ShowTutorialStep);
         RefreshOffers();
         if (_tray.IsFull)
         {
@@ -311,8 +339,8 @@ public partial class StudyRound : Node
 
     private void ClearTutorial()
     {
+        _aimItem = null;
         _waitingForTutorialDelivery = false;
-        _unlockHintSeconds = 0;
         _zoomLesson = _cameraControls.PracticingZoom = false;
         _cameraControls.GestureLocked = false;
         _guidedItem = null;
@@ -553,7 +581,7 @@ public partial class StudyRound : Node
         }
     }
 
-    private void UpdateTutorialOrder(double delta)
+    private void UpdateTutorialOrder()
     {
         if (_zoomLesson && !_cameraControls.PracticingZoom)
         {
@@ -570,15 +598,9 @@ public partial class StudyRound : Node
                 ShowTutorialStep();
                 return;
             }
-            // The replacement card is visible and the stored box is flying to it.
-            ClearTutorial();
-            _orderPanel.SetTutorialHint("课本订单完成！已解锁档案盒订单，暂存的档案盒会自动入箱。");
-            _unlockHintSeconds = 3.5;
-        }
-        else if (_unlockHintSeconds > 0 && !_settings.IsOpen)
-        {
-            _unlockHintSeconds -= delta;
-            if (_unlockHintSeconds <= 0) _orderPanel.SetTutorialHint(null);
+            if (!_feedback.IsSettled) return;
+            _waitingForTutorialDelivery = false;
+            _settings.ShowTutorialMessage(false, ClearTutorial);
         }
     }
 

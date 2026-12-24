@@ -4,6 +4,30 @@ namespace TidyRoom.App;
 
 internal static class DialogStyle
 {
+    // The finger tip stays fixed on the target while the palm pulses.
+    internal static TextureRect AddTutorialHand(Node parent, string name)
+    {
+        var hand = new TextureRect
+        {
+            Name = name, Visible = false, MouseFilter = Control.MouseFilterEnum.Ignore,
+            Texture = DTidyRoom.Art.ArtTexture.Load("res://assets/art/ui/tutorial-hand.svg", 164),
+            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, Size = new Vector2(62, 71),
+            PivotOffset = new Vector2(25, 1), TextureFilter = Control.TextureFilterEnum.LinearWithMipmaps
+        };
+        parent.AddChild(hand);
+        var tap = hand.CreateTween().SetLoops().SetTrans(Tween.TransitionType.Sine);
+        tap.Pause();
+        tap.TweenProperty(hand, "scale", Vector2.One * .82f, .24);
+        tap.TweenProperty(hand, "scale", Vector2.One, .32);
+        tap.TweenInterval(.22);
+        hand.VisibilityChanged += () =>
+        {
+            if (hand.IsVisibleInTree()) tap.Play();
+            else tap.Pause();
+        };
+        return hand;
+    }
+
     internal static PanelContainer CreateCard()
     {
         var paper = RoundedStyle(new Color("fff9ec"), new Color("e3d3b5"), 24);

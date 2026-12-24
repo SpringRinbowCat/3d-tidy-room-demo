@@ -113,10 +113,42 @@ public partial class PlayChecks : Node
         }
     }
 
+    private async Task StartLesson()
+    {
+        if (Button("PrimaryChoice").Text != "开始整理" || !Button("SettingsButton").Disabled)
+            throw new InvalidOperationException("Missing tutorial intro");
+        var hand = (TextureRect)_game.FindChild("DialogHand", true, false);
+        Vector2 tip = hand.GetGlobalTransform() * hand.PivotOffset;
+        if (!Button("PrimaryChoice").GetGlobalRect().HasPoint(tip))
+            throw new InvalidOperationException("Intro finger misses start button");
+        MouseClick(tip);
+        await Delay(.3);
+        CheckPointer("book_1");
+    }
+
+    private Vector2 Pointer()
+    {
+        var hand = (TextureRect)_game.FindChild("TutorialHand", true, false);
+        var tip = hand.GetGlobalTransform() * hand.PivotOffset;
+        if (!hand.IsVisibleInTree() || !GetViewport().GetVisibleRect().HasPoint(tip))
+            throw new InvalidOperationException($"Missing pointer at {tip}, {LabelText("TutorialHint")}");
+        return tip;
+    }
+
+    private Vector2 CheckPointer(string expected)
+    {
+        var point = Pointer();
+        foreach (bool touch in new[] { false, true })
+            if (Room.PickItem(Camera, point, touch)?.ItemId != expected)
+                throw new InvalidOperationException($"Pointer {point} misses {expected} for touch={touch}, got {Room.PickItem(Camera, point, touch)?.ItemId}");
+        return point;
+    }
+
     private async Task CheckZoomAlternatives()
     {
         foreach (bool pinch in new[] { false, true })
         {
+            await StartLesson();
             var steps = StudyLevel.ForNumber(0).TutorialSteps;
             foreach (var step in steps.Take(3))
             {
@@ -152,6 +184,7 @@ public partial class PlayChecks : Node
         GD.Print($"Playing {number} with {route.Length} pickups");
         if (level.IsTutorial)
         {
+            await StartLesson();
             var cover = Room.FindItem(guide[3].ItemId)!;
             Tap(Target(cover));
             await Delay(.1);
@@ -171,7 +204,8 @@ public partial class PlayChecks : Node
             var item = Room.FindItem(id) ?? throw new InvalidOperationException($"Lost {id}");
             // Wait only for a falling model or a final slot, never re-aim after a tap.
             if (!CanAim(item)) await Delay(.36);
-            Vector2 point = Target(item);
+            if (level.IsTutorial) await Frame();
+            Vector2 point = level.IsTutorial && guide.Any(step => step.ItemId == id) ? CheckPointer(id) : Target(item);
             if (id is "Late/case" or "Late/phone")
             {
                 var before = StudyProgress.Load()!;
@@ -255,10 +289,12 @@ public partial class PlayChecks : Node
                 throw new InvalidOperationException("Unlock announced before card replacement");
             await Frame();
         }
-        await Delay(.65);
+        await Delay(.85);
         if (LabelText("OrderName1") != "档案盒" || LabelText("OrderCount1") != "1 / 4" ||
-            !LabelText("TutorialHint").Contains("已解锁", StringComparison.Ordinal))
-            throw new InvalidOperationException("Missing tutorial unlock notice or tray delivery");
+            Button("PrimaryChoice").Text != "继续整理" || !Button("PrimaryChoice").IsVisibleInTree())
+            throw new InvalidOperationException("Missing tutorial conclusion or tray delivery");
+        await Click("PrimaryChoice");
+        _sounds.Clear();
     }
 
     private async Task UseGuidedTool(Booster kind)
@@ -275,7 +311,7 @@ public partial class PlayChecks : Node
             center.DistanceTo(badge.GetCenter()) + badge.Size.X / 2 > radius || button.Disabled)
             throw new InvalidOperationException($"Clipped or obscured tutorial spotlight for {kind}");
         _sounds.Clear();
-        MouseClick(button.GetGlobalRect().GetCenter());
+        MouseClick(Pointer());
         await Delay(1.65);
         StudySound expected = kind switch
         {

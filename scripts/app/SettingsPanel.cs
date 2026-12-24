@@ -8,7 +8,7 @@ public partial class SettingsPanel : CanvasLayer
 {
     private const string SavePath = "user://settings.cfg";
     private const string AudioSection = "audio";
-    private const int DialogLayer = 11;
+    private const int DialogLayer = 12;
     private const float ButtonSize = 56.0f;
     private static readonly Color Ink = new("2c4536");
     private static readonly Color MutedInk = new("526451");
