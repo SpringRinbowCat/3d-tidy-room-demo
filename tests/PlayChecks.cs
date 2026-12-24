@@ -248,9 +248,10 @@ public partial class PlayChecks : Node
         if (Room.FindItem("book_4") == null || !Button("UseSpace").Disabled)
             throw new InvalidOperationException("Skipped the guided lens");
         await UseGuidedTool(Booster.Lens);
+        CheckHintFraming("book_8");
         await Boot();
         await Click("PrimaryChoice");
-        CheckHintFraming("book_8");
+        CheckResumedHint("book_8");
         Tap(Target(Room.FindItem("book_8")!));
         await Delay(.7);
         Tap(Target(Room.FindItem("pen_9")!));
@@ -523,6 +524,13 @@ public partial class PlayChecks : Node
             throw new InvalidOperationException($"Hint {id} not zoomed into view at {target} FOV {Camera.Fov}");
     }
 
+    private void CheckResumedHint(string id)
+    {
+        if (!Mathf.IsEqualApprox(Camera.Fov, 8) || Room.FindItem(id) == null ||
+            (DisplayServer.GetName() != "headless" && !((BoosterOutline)_game.FindChild("TargetOutline", true, false)).Visible))
+            throw new InvalidOperationException($"Resumed hint {id} was hidden or changed the default zoom");
+    }
+
     private async Task CheckLens()
     {
         new StudyProgress { LevelIndex = 2, TutorialCompleted = true, HiddenItemGuideCompleted = true,
@@ -567,7 +575,9 @@ public partial class PlayChecks : Node
         if (Room.FindItem(saved.Checkpoint!.Hint!) is not { CategoryId: "sleep_mask", IsConcealed: true } || saved.Tools.Lens != 0 ||
             !Button("UseLens").Disabled)
             throw new InvalidOperationException("Leftmost concealed hint lost on replacement or resume");
-        CheckHintFraming(saved.Checkpoint!.Hint!);
+        CheckResumedHint(saved.Checkpoint!.Hint!);
+        if (!Camera.Position.IsEqualApprox(start))
+            throw new InvalidOperationException("Resuming a concealed hint panned the camera");
         NewProfile(5);
         await Boot();
         await Click("PlayLevel");
