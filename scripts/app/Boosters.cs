@@ -40,7 +40,7 @@ internal readonly record struct Stock(int Lens, int Undo, int Space)
 
     internal static string Description(Booster kind) => kind switch
     {
-        Booster.Lens => "高亮一个当前订单需要的物件，帮你找到它。",
+        Booster.Lens => "每次高亮一个新的订单物件，可连续使用。",
         Booster.Undo => "将刚刚放入暂存区的物件放回原位。",
         Booster.Space => "将临时暂存格补充至 3 格，仅本局有效。",
         _ => throw new ArgumentOutOfRangeException(nameof(kind))

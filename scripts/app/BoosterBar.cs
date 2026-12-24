@@ -114,7 +114,7 @@ internal sealed partial class BoosterBar : CanvasLayer
             {
                 Booster.Undo => "当前没有可撤回的物件",
                 Booster.Space => "临时暂存格已达上限",
-                _ => "已有高亮提示"
+                _ => "当前订单没有可新增的高亮目标"
             };
             cell.Button.FocusMode = cell.Button.Disabled ? Control.FocusModeEnum.None : Control.FocusModeEnum.All;
             cell.Button.Modulate = cell.Button.Disabled ? new Color(.77f, .77f, .77f, .76f) : Colors.White;
