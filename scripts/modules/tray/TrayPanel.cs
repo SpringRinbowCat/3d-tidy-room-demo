@@ -156,6 +156,8 @@ public partial class TrayPanel : CanvasLayer
             .SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
     }
 
+    internal bool ContainsPoint(Vector2 point) => _panel is { Visible: true } && _panel.GetGlobalRect().HasPoint(point);
+
     public Vector2 GetSlotCenter(int slotIndex) => _slots[slotIndex].Panel.GetGlobalRect().GetCenter();
 
     public bool IsShifting => _slots.Any(slot => slot.Shift?.IsRunning() == true);

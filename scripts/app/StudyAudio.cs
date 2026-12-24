@@ -18,7 +18,8 @@ internal enum StudySound
     Blocked,
     OrderCompleted,
     RoundCleared,
-    RoundEnded
+    RoundEnded,
+    EmptyTap
 }
 
 public partial class StudyAudio : Node
@@ -40,6 +41,8 @@ public partial class StudyAudio : Node
         AddEffect(StudySound.Lens, "lens.wav", -22f, .4f);
         AddEffect(StudySound.Undo, "undo.wav", -20f, 1.24f);
         AddEffect(StudySound.Expand, "expand.wav", -20f, 1.1f);
+        // Kenney Interface Sounds, drop_003.ogg (CC0).
+        AddEffect(StudySound.EmptyTap, "empty-tap.wav", -21f, .78f);
         AddEffect(StudySound.Blocked, "blocked.wav", -16.0f);
         AddEffect(StudySound.OrderCompleted, "order-complete.wav", -11.0f);
         AddEffect(StudySound.RoundCleared, "round-cleared.wav", -10.0f);

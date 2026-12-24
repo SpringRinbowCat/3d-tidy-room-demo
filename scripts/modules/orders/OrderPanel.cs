@@ -44,6 +44,10 @@ public partial class OrderPanel : CanvasLayer
         _preview.Refresh(coins, blocked && !free, next == null ? null : images.GetImage(next.CategoryId), free);
     }
 
+    internal bool ContainsPoint(Vector2 point) =>
+        _cards.Any(card => card.IsVisibleInTree() && card.GetGlobalRect().HasPoint(point)) ||
+        _preview.IsVisibleInTree() && _preview.GetGlobalRect().HasPoint(point);
+
     internal Control ExtraSlot => _cards[^1];
 
     public override void _Ready()

@@ -481,6 +481,27 @@ public partial class PlayChecks : Node
         await Delay(.35);
     }
 
+    private async Task CheckEmptyTap()
+    {
+        var point = new Vector2(80, 420);
+        if (Room.PickItem(Camera, point, true) != null) throw new InvalidOperationException("Expected clear space");
+        MouseClick(point);
+        Tap(point);
+        await Delay(.05);
+        if (_sounds.Count(s => s == StudySound.EmptyTap) != 2 ||
+            _game.FindChild("EmptyTapRing", true, false) is not Control ring || ring.GlobalPosition != point)
+            throw new InvalidOperationException("Missing mouse or touch ripple");
+        var to = point + Vector2.Right * 140;
+        Touch(point, true);
+        GetViewport().PushInput(new InputEventScreenDrag { Position = to, Index = 0 }, true);
+        Touch(to, false);
+        await Delay(.45);
+        if (_game.FindChild("EmptyTapRing", true, false) != null || StudyProgress.Load()!.Checkpoint != null ||
+            _sounds.Count(s => s == StudySound.EmptyTap) != 2)
+            throw new InvalidOperationException("Ripple persisted, changed progress or fired on drag");
+        GD.Print("Empty touch and mouse tap feedback passed");
+    }
+
     private async Task CheckToolPlate()
     {
         NewProfile(5);
@@ -499,6 +520,7 @@ public partial class PlayChecks : Node
         if (_game.FindChild("MaximizeWindow", true, false) != null || !Button("FullScreen").IsVisibleInTree())
             throw new InvalidOperationException("Unexpected display options in level settings");
         await Click("CloseSettings");
+        await CheckEmptyTap();
         var panel = (Panel)_game.FindChild("ToolPlate", true, false);
         var center = panel.GetGlobalRect().GetCenter();
         if (!Mathf.IsEqualApprox(center.X, GetViewport().GetVisibleRect().Size.X / 2))
@@ -524,6 +546,8 @@ public partial class PlayChecks : Node
             if (Room.FindItem("stick") == null || Button("UseSpace").Disabled != (dest != gap))
                 throw new InvalidOperationException("Tool plate passed input through or intercepted the tool button");
         }
+        if (_sounds.Count(s => s == StudySound.EmptyTap) != 2)
+            throw new InvalidOperationException("HUD actions triggered empty tap feedback");
         GD.Print("Centered tool plate intercepted taps and allowed direct tool use");
     }
 
