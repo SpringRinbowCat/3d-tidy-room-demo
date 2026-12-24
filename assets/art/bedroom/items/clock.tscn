@@ -15,19 +15,45 @@
 
 [ext_resource type="Mesh" path="res://assets/art/items/fittings/trim.tres" id="trim"]
 
+[sub_resource type="Shader" id="Dial"]
+code = "shader_type spatial;
+varying vec2 dial;
+
+void vertex() {
+    dial = VERTEX.xz / .211;
+}
+
+void fragment() {
+    float dist = length(dial);
+    float turn = atan(dial.x,dial.y) / TAU;
+    float tick = 1.0 - smoothstep(.04, .102, abs(fract(turn * 60.0 + .5) - .5));
+    float hour = 1.0 - smoothstep(.022, .056, abs(fract(turn * 12.0 + .5) - .5));
+    float marks = max(hour * smoothstep(.68,.711,dist), tick * smoothstep(.798,.825,dist));
+    marks *= 1.0 - smoothstep(.87,.888,dist);
+    vec3 dial_color = vec3(.997,.884,.717) * (1.0 - .23 * smoothstep(.76,.94,dist));
+    ALBEDO = mix(dial_color,vec3(.205,.113,.065),marks);
+    ROUGHNESS = .68;
+}"
+
+[sub_resource type="ShaderMaterial" id="Porcelain"]
+shader = SubResource("Dial")
+
+[sub_resource type="StandardMaterial3D" id="Copper"]
+albedo_color = Color(0.802,0.466,0.189,1)
+metallic = 0.42
+roughness = 0.27
+
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_2c2kt"]
-albedo_color = Color(0.7725, 0.3412, 0.2196, 1)
-roughness = 0.3
+albedo_color = Color(0.69,0.242,0.126,1)
+roughness = 0.32
+metallic = 0.14
+
 
 [sub_resource type="CylinderMesh" id="CylinderMesh_ntl5v"]
 top_radius = 0.245
 bottom_radius = 0.245
 height = 0.17
 radial_segments = 32
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_gbxqu"]
-albedo_color = Color(1.0, 0.9451, 0.7882, 1)
-roughness = 0.75
 
 [sub_resource type="CylinderMesh" id="CylinderMesh_6xr52"]
 top_radius = 0.211
@@ -116,7 +142,7 @@ mesh = SubResource("CylinderMesh_ntl5v")
 
 [node name="Face" type="MeshInstance3D" parent="ItemModel" unique_id=2147269568]
 transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0.29, 0.089)
-material_override = SubResource("StandardMaterial3D_gbxqu")
+material_override = SubResource("Porcelain")
 mesh = SubResource("CylinderMesh_6xr52")
 
 [node name="MinuteHand" type="MeshInstance3D" parent="ItemModel" unique_id=136481255]
@@ -132,21 +158,25 @@ mesh = SubResource("ArrayMesh_hv8pw")
 [node name="LeftBell" type="MeshInstance3D" parent="ItemModel" unique_id=1101091374]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.17, 0.536, -0.017)
 material_override = SubResource("StandardMaterial3D_2c2kt")
+rotation = Vector3(0,0,0.47)
 mesh = SubResource("SphereMesh_k48a0")
 
 [node name="LeftFoot" type="MeshInstance3D" parent="ItemModel" unique_id=85455543]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.136, 0.048, 0.024)
-material_override = SubResource("StandardMaterial3D_2c2kt")
+material_override = SubResource("Copper")
+rotation = Vector3(0,0,-0.28)
 mesh = SubResource("ArrayMesh_jkoeg")
 
 [node name="RightBell" type="MeshInstance3D" parent="ItemModel" unique_id=75613196]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.17, 0.536, -0.017)
 material_override = SubResource("StandardMaterial3D_2c2kt")
+rotation = Vector3(0,0,-0.47)
 mesh = SubResource("SphereMesh_ha2o6")
 
 [node name="RightFoot" type="MeshInstance3D" parent="ItemModel" unique_id=1559414720]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.136, 0.048, 0.024)
-material_override = SubResource("StandardMaterial3D_2c2kt")
+material_override = SubResource("Copper")
+rotation = Vector3(0,0,0.28)
 mesh = SubResource("ArrayMesh_33k87")
 
 [node name="Collision" type="CollisionShape3D" parent="." unique_id=571105517]
@@ -202,3 +232,40 @@ position = Vector3(0.165,0.29,0.103)
 scale = Vector3(0.038,0.021,0.008)
 mesh = ExtResource("trim")
 material_override = ExtResource("ink")
+
+[node name="LeftBellLip" type="MeshInstance3D" parent="ItemModel/LeftBell"]
+position = Vector3(0,-0.024,0)
+scale = Vector3(0.219,0.163,0.219)
+material_override = SubResource("Copper")
+mesh = ExtResource("rim")
+
+[node name="RightBellLip" type="MeshInstance3D" parent="ItemModel/RightBell"]
+position = Vector3(0,-0.024,0)
+scale = Vector3(0.219,0.163,0.219)
+material_override = SubResource("Copper")
+mesh = ExtResource("rim")
+
+[node name="LeftBolt" type="MeshInstance3D" parent="ItemModel/LeftBell"]
+position = Vector3(0,0.074,0)
+scale = Vector3(0.045,0.025,0.045)
+mesh = ExtResource("dial")
+material_override = SubResource("Copper")
+
+[node name="RightBolt" type="MeshInstance3D" parent="ItemModel/RightBell"]
+position = Vector3(0,0.074,0)
+scale = Vector3(0.045,0.025,0.045)
+mesh = ExtResource("dial")
+material_override = SubResource("Copper")
+
+[node name="HammerPin" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0,0.536,0)
+scale = Vector3(0.021,0.065,0.021)
+mesh = ExtResource("dial")
+material_override = SubResource("Copper")
+
+[node name="Sweep" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0.041,0.258,0.119)
+rotation = Vector3(0,0,0.907)
+scale = Vector3(0.008,0.19,0.004)
+mesh = ExtResource("trim")
+material_override = SubResource("StandardMaterial3D_2c2kt")
