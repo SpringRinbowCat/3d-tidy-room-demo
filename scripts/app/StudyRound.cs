@@ -77,6 +77,7 @@ public partial class StudyRound : Node
         AddChild(_outline);
         AddChild(_inspection);
         AddChild(_bar);
+        SetupTapFeedback();
         _bar.Requested += RequestTool;
         _orderPanel.OrderInspected += InspectOrder;
         _orderPanel.UnlockRequested += RequestOrder;
@@ -109,6 +110,7 @@ public partial class StudyRound : Node
 
     public override void _Input(InputEvent @event)
     {
+        ObserveTap(@event);
         if (_zoomLesson && !_settings.IsOpen &&
             @event is InputEventMouseButton { Pressed: true, Canceled: false, ButtonIndex: MouseButton.WheelUp })
         {
@@ -132,38 +134,10 @@ public partial class StudyRound : Node
             {
                 if (_pressedId != null) _pendingPicks.Enqueue(_pressedId);
                 else if (_guidedItem != null) _guidedItem.Highlight();
-                else if (@event is InputEventScreenTouch touch) ShowEmptyTap(touch.Position);
-                else if (@event is InputEventMouseButton mouse) ShowEmptyTap(mouse.Position);
             }
 
             GetViewport().SetInputAsHandled();
         }
-    }
-
-    private void ShowEmptyTap(Vector2 point)
-    {
-        if (BlocksRoom(point)) return;
-        _audio.Play(StudySound.EmptyTap);
-        var ripple = new Control
-        {
-            Name = "EmptyTapRing", Position = point, Scale = Vector2.One * .3f,
-            MouseFilter = Control.MouseFilterEnum.Ignore
-        };
-        ripple.Draw += () =>
-        {
-            ripple.DrawCircle(Vector2.Zero, 22f, new Color("cb883e"), false, 4f, true);
-            ripple.DrawCircle(Vector2.Zero, 22f, new Color("fff5d6"), false, 2.5f, true);
-            for (int i = 0; i < 3; i++)
-            {
-                var offset = Vector2.Up.Rotated(.4f + i * Mathf.Tau / 3) * 29;
-                ripple.DrawCircle(offset, 2.8f, new Color("efac48"), true, -1, true);
-            }
-        };
-        AddChild(ripple);
-        var tween = ripple.CreateTween().SetParallel();
-        tween.TweenProperty(ripple, "scale", Vector2.One * 1.2f, .3).SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.Out);
-        tween.TweenProperty(ripple, "modulate:a", 0f, .24).SetDelay(.06);
-        tween.Chain().TweenCallback(Callable.From(ripple.QueueFree));
     }
 
     private bool BlocksRoom(Vector2 point) =>
@@ -192,6 +166,8 @@ public partial class StudyRound : Node
                     _room.PickItem(_camera, mouse.Position, false)?.ItemId,
                 _ => null
             };
+            if (_pressedId != null && (_guidedItem == null || _guidedItem.ItemId == _pressedId))
+                CancelEmptyTap();
             GetViewport().SetInputAsHandled();
         }
     }
@@ -201,6 +177,8 @@ public partial class StudyRound : Node
         if (what == NotificationApplicationFocusOut || what == NotificationApplicationPaused)
         {
             ProgressStorage.FlushBackup();
+            _tapTouches.Clear();
+            CancelEmptyTap();
             EndInspection();
             _pressedId = null;
             if (_requested != null)

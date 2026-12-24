@@ -333,7 +333,7 @@ internal sealed class StudyCameraControls
         _viewTween = null;
     }
 
-    private static bool IsTap(Vector2 start, Vector2 end) =>
+    internal static bool IsTap(Vector2 start, Vector2 end) =>
         start.DistanceSquaredTo(end) < DragThreshold * DragThreshold;
 
     private static float AspectRatio(Vector2 size) => size.X / Mathf.Max(1.0f, size.Y);

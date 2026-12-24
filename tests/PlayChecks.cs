@@ -175,6 +175,7 @@ public partial class PlayChecks : Node
             float before = motion.Position.Y;
             if (!mouse.IsVisibleInTree() || ((Control)_game.FindChild("TutorialHand", true, false)).IsVisibleInTree())
                 throw new InvalidOperationException("Expected a mouse wheel guide instead of a finger");
+            int taps = _sounds.Count(s => s == StudySound.EmptyTap);
             if (pinch)
             {
                 Touch(new Vector2(600, 420), true);
@@ -194,6 +195,8 @@ public partial class PlayChecks : Node
                 }, true);
             }
             await Delay(.2);
+            if (_sounds.Count(s => s == StudySound.EmptyTap) != taps + (pinch ? 0 : 3))
+                throw new InvalidOperationException("Tutorial overlay tap feedback or pinch exclusion failed");
             if (!mouse.IsVisibleInTree() || motion.Position.Y >= before || !Mathf.IsEqualApprox(Camera.Fov, 8) ||
                 Room.FindItem(cover.ItemId) == null || !LabelText("TutorialHint").Contains("滚轮"))
                 throw new InvalidOperationException($"Skipped the required upward scroll or missing motion, pinch={pinch}");
@@ -368,7 +371,7 @@ public partial class PlayChecks : Node
             Booster.Undo => StudySound.Undo,
             _ => StudySound.Expand
         };
-        if (_sounds.Count(s => s == expected) != 1 || _sounds.Any(s => s is StudySound.Stored or StudySound.Delivered))
+        if (_sounds.Count(s => s == expected) != 1 || _sounds.Any(s => s is StudySound.Stored or StudySound.Delivered or StudySound.EmptyTap))
             throw new InvalidOperationException($"Wrong {kind} feedback: {string.Join(", ", _sounds)}");
     }
 
@@ -553,6 +556,21 @@ public partial class PlayChecks : Node
     {
         NewProfile(5);
         await Boot();
+        var edge = new Vector2(6, 890);
+        MouseClick(edge);
+        Tap(GetViewport().GetVisibleRect().GetCenter());
+        MouseClick(Button("SettingsButton").GetGlobalRect().GetCenter());
+        await Delay(.4);
+        if (_sounds.Count(s => s == StudySound.EmptyTap) != 2)
+            throw new InvalidOperationException("Home taps or gear feedback incorrect");
+        Tap(edge);
+        MouseClick(((Control)_game.FindChild("SettingsDialog", true, false)).GetGlobalRect().Position + Vector2.One * 16);
+        await Frame();
+        var ripple = (Control)_game.FindChild("EmptyTapRing", true, false);
+        if (_sounds.Count(s => s == StudySound.EmptyTap) != 4 ||
+            ripple.GetCanvasLayerNode().Layer <= Button("CloseSettings").GetCanvasLayerNode().Layer)
+            throw new InvalidOperationException("Missing tap above settings dialog or overlay");
+        await Escape();
         await Escape();
         if (!Button("CloseSettings").IsVisibleInTree() || Button("ExitLevel").IsVisibleInTree())
             throw new InvalidOperationException("Escape did not open home settings");
@@ -598,8 +616,8 @@ public partial class PlayChecks : Node
             if (Room.FindItem("stick") == null || Button("UseSpace").Disabled != (dest == expand))
                 throw new InvalidOperationException("HUD passed input through or intercepted the tool button");
         }
-        if (_sounds.Count(s => s == StudySound.EmptyTap) != 2)
-            throw new InvalidOperationException("HUD actions triggered empty tap feedback");
+        if (_sounds.Count(s => s == StudySound.EmptyTap) != 2 + protectedPoints.Length * 2)
+            throw new InvalidOperationException($"Wrong empty tap count over HUD: {string.Join(", ", _sounds)}");
         GD.Print("Orders, tray and tool plate intercepted taps and allowed direct tool use");
     }
 
