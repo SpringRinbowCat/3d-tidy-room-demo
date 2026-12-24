@@ -134,9 +134,11 @@ public partial class SettingsPanel
     }
 
     private HBoxContainer _rewards = null!;
+    private const int CountHeight = 26;
 
-    private void ShowTools(Stock stock, int multiplier)
+    private List<(Control Strip, int Amount)> ShowTools(Stock stock)
     {
+        List<(Control, int)> counters = [];
         foreach (var node in _rewards.GetChildren().Where(n => n != _reward))
         {
             _rewards.RemoveChild(node);
@@ -153,9 +155,51 @@ public partial class SettingsPanel
                 ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
                 StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered
             });
-            var count = CreateLabel($"×{stock[kind] * multiplier}", 17, Ink);
-            count.HorizontalAlignment = HorizontalAlignment.Center;
-            column.AddChild(count);
+            var window = new Control { ClipContents = true, CustomMinimumSize = new Vector2(51, CountHeight) };
+            column.AddChild(window);
+            var strip = new Control { Name = $"{kind}RewardCount", Size = window.CustomMinimumSize };
+            window.AddChild(strip);
+            AddCount(strip, stock[kind], 0);
+            counters.Add((strip, stock[kind]));
+        }
+        return counters;
+    }
+
+    private static void AddCount(Control strip, int amount, int row)
+    {
+        var count = CreateLabel($"×{amount}", 17, Ink);
+        count.HorizontalAlignment = HorizontalAlignment.Center;
+        count.VerticalAlignment = VerticalAlignment.Center;
+        count.Size = new Vector2(51, CountHeight);
+        count.Position = Vector2.Down * (row * CountHeight);
+        strip.AddChild(count);
+    }
+
+    private void AnimateDoubleReward(Control flights, int reward, List<(Control Strip, int Amount)> counters)
+    {
+        // Keep the count-up on the same lifetime as the coin flights when leaving early.
+        const double duration = 0.85;
+        int shown = reward;
+        flights.CreateTween().TweenMethod(Callable.From<float>(value =>
+        {
+            int next = Mathf.FloorToInt(value);
+            if (next == shown) return;
+            shown = next;
+            _reward.SetValue(next);
+        }), (float)reward, 2f * reward, duration);
+
+        foreach (var (strip, amount) in counters)
+        {
+            var roll = flights.CreateTween().SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
+            double step = duration / amount;
+            double motion = Math.Min(.32, step * .75);
+            for (int i = 1; i <= amount; i++)
+            {
+                AddCount(strip, amount + i, i);
+                roll.TweenInterval((step - motion) / 2);
+                roll.TweenProperty(strip, "position:y", -i * CountHeight, motion);
+                roll.TweenInterval((step - motion) / 2);
+            }
         }
     }
 
@@ -180,7 +224,7 @@ public partial class SettingsPanel
             _fireworks.Play();
             if (reward > 0)
             {
-                ShowTools(tools, 1);
+                var counters = ShowTools(tools);
                 _reward.SetValue(reward);
                 _rewardPill.Show();
                 long displayed = _total - reward;
@@ -202,8 +246,7 @@ public partial class SettingsPanel
                     {
                         if (!claimDouble()) return false;
                         _total += reward;
-                        ShowTools(tools, 2);
-                        _reward.SetValue(2 * reward);
+                        AnimateDoubleReward(_coins, reward, counters);
                         _pendingCoinSounds++;
                         CoinEffects.FlyReward(_coins, _reward, _balance, reward, Credit, delay: .08);
                         return true;

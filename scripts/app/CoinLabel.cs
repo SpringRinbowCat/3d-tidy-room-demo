@@ -11,6 +11,7 @@ internal sealed partial class CoinLabel : Control
     private string _text = "";
     private float _height;
     private float _icon;
+    private float _contentWidth;
     private Color _ink;
     private bool _reward;
     private Vector2 _center;
@@ -34,14 +35,18 @@ internal sealed partial class CoinLabel : Control
     {
         _text = (_reward ? "+" : "") + value.ToString(_reward ? "0" : "N0", CultureInfo.InvariantCulture);
         AccessibilityName = $"{_text} 金币";
-        float width = _icon + _height * (0.35f + _text.Sum(Advance) / 28f);
+        _contentWidth = WidthOf(_text);
+        // Keep the tool columns still as the reward gains a third digit.
+        float width = _reward ? Math.Max(_contentWidth, WidthOf("+100")) : _contentWidth;
         CustomMinimumSize = new Vector2(width, Math.Max(_height * 1.15f, _icon));
         QueueRedraw();
     }
 
+    private float WidthOf(string text) => _icon + _height * (0.35f + text.Sum(Advance) / 28f);
+
     public override void _Draw()
     {
-        float x = (Size.X - CustomMinimumSize.X) / 2;
+        float x = (Size.X - _contentWidth) / 2;
         _center = new Vector2(x + _icon / 2, Size.Y / 2);
         DrawTextureRect(_coin, new Rect2(_center - Vector2.One * (_icon / 2), Vector2.One * _icon), false);
         x += _icon + _height * 0.35f;

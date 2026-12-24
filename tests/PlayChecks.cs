@@ -311,8 +311,7 @@ public partial class PlayChecks : Node
                 Button("DoubleReward").EmitSignal(BaseButton.SignalName.Pressed);
             else
             {
-                await Click("DoubleReward");
-                await Delay(.4);
+                await CheckDoubleRewardAnimation(number == 1);
                 if (_sounds.Count(s => s == StudySound.Coins) != 16)
                     throw new InvalidOperationException("Expected eight coin arrivals per base and bonus batch");
             }
@@ -324,6 +323,47 @@ public partial class PlayChecks : Node
                 throw new InvalidOperationException("Incorrect doubled rewards");
         }
         GD.Print($"Cleared {number}: coins={saved.Coins}");
+    }
+
+    private async Task CheckDoubleRewardAnimation(bool first)
+    {
+        var pill = (Control)_game.FindChild("Reward", true, false);
+        var row = pill.GetChild<HBoxContainer>(0);
+        var coins = row.GetChild<CoinLabel>(0);
+        var strips = Stock.Kinds.Select(kind => pill.FindChild($"{kind}RewardCount", true, false))
+            .OfType<Control>().ToArray();
+        float width = pill.Size.X;
+        void CheckCounts(int expected)
+        {
+            foreach (var strip in strips)
+            {
+                var center = strip.GetParent<Control>().GetGlobalRect().GetCenter();
+                if (!strip.GetChildren().OfType<Label>().Any(label =>
+                    label.Text == $"×{expected}" && label.GetGlobalRect().HasPoint(center)))
+                    throw new InvalidOperationException($"Missing visible ×{expected} on {strip.Name}");
+            }
+        }
+
+        Button("DoubleReward").EmitSignal(BaseButton.SignalName.Pressed);
+        Button("DoubleReward").EmitSignal(BaseButton.SignalName.Pressed);
+        if (coins.AccessibilityName != "+50 金币" || strips.Length != (first ? 3 : 1))
+            throw new InvalidOperationException("Reward skipped the initial amounts");
+        CheckCounts(first ? 3 : 1);
+        await Delay(.28);
+        string middle = coins.AccessibilityName;
+        if (middle is "+50 金币" or "+100 金币") throw new InvalidOperationException("No coin count-up");
+        if (first) CheckCounts(4);
+        await Delay(.14);
+        if (!strips.All(strip => strip.Position.Y < 0 && strip.Position.Y > -strip.Size.Y * (first ? 3 : 1)))
+            throw new InvalidOperationException("Tool rewards did not roll up");
+        await Delay(.15);
+        if (first) CheckCounts(5);
+        if (coins.AccessibilityName == middle) throw new InvalidOperationException("Coin count stalled");
+        await Delay(.43);
+        if (coins.AccessibilityName != "+100 金币" || !Mathf.IsEqualApprox(pill.Size.X, width))
+            throw new InvalidOperationException("Wrong final coin amount or reward panel shifted");
+        CheckCounts(first ? 6 : 2);
+        await Delay(1.05);
     }
 
     private string LabelText(string name) => ((Label)_game.FindChild(name, true, false)).Text;

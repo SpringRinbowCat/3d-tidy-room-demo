@@ -87,11 +87,12 @@ internal static class CoinEffects
             flight.TweenMethod(Callable.From<float>(t =>
             {
                 coin.Visible = spark.Visible = true;
-                Vector2 start = badge.GetGlobalRect().GetCenter() + Vector2.Right * (badge.Size.X / 2 - 7);
+                // Lift off the coin icon before crossing the animated reward counts.
+                Vector2 start = badge.CoinCenter;
                 Vector2 end = wallet.CoinCenter;
                 float arc = 4 * t * (1 - t);
                 Vector2 center = start.Lerp(end, t * t * (1.6f - .6f * t))
-                    + new Vector2(12 + .46f * curve, 27 + curve * .75f) * arc;
+                    + new Vector2(-42 + .46f * curve, -94 + curve * .55f) * arc;
                 coin.GlobalPosition = center - coin.PivotOffset;
                 coin.Rotation = .48f * Mathf.Sin(index * 1.9f + t * 5);
                 coin.Scale = new Vector2(.64f + .36f * Mathf.Cos(t * 12 + index * 2.8f), 1)
