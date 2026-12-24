@@ -11,9 +11,12 @@
 
 [ext_resource type="Material" path="res://assets/art/items/fittings/ink.tres" id="ink"]
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_yptj7"]
-albedo_color = Color(0.0627, 0.4, 0.3647, 1)
-roughness = 0.23
+[ext_resource type="Shader" path="res://assets/art/items/fittings/finishes.gdshader" id="finish"]
+
+[sub_resource type="ShaderMaterial" id="MarbledResin"]
+shader = ExtResource("finish")
+shader_parameter/finish = 3
+shader_parameter/color = Color(0.033,0.42,0.359,1)
 
 [sub_resource type="CylinderMesh" id="CylinderMesh_kw5t5"]
 top_radius = 0.038
@@ -21,10 +24,10 @@ bottom_radius = 0.047
 height = 0.58
 radial_segments = 20
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_kwcf1"]
-albedo_color = Color(0.8941, 0.7098, 0.4078, 1)
-metallic = 0.4
-roughness = 0.25
+[sub_resource type="ShaderMaterial" id="Nib"]
+shader = ExtResource("finish")
+shader_parameter/finish = 4
+shader_parameter/color = Color(0.98,0.73,0.32,1)
 
 [sub_resource type="CylinderMesh" id="CylinderMesh_awcey"]
 top_radius = 0.043
@@ -64,22 +67,22 @@ scale = Vector3(1.24, 1.24, 1)
 
 [node name="Barrel" type="MeshInstance3D" parent="ItemModel" unique_id=1252369188]
 transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0.047, -0.052)
-material_override = SubResource("StandardMaterial3D_yptj7")
+material_override = SubResource("MarbledResin")
 mesh = SubResource("CylinderMesh_kw5t5")
 
 [node name="Ring" type="MeshInstance3D" parent="ItemModel" unique_id=280548205]
 transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0.047, 0.175)
-material_override = SubResource("StandardMaterial3D_kwcf1")
+material_override = SubResource("Nib")
 mesh = SubResource("CylinderMesh_awcey")
 
 [node name="Tip" type="MeshInstance3D" parent="ItemModel" unique_id=601339503]
 transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0.047, 0.299)
-material_override = SubResource("StandardMaterial3D_kwcf1")
+material_override = SubResource("Nib")
 mesh = SubResource("CylinderMesh_cem6i")
 
 [node name="Clip" type="MeshInstance3D" parent="ItemModel" unique_id=505075173]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.008, 0.093, -0.227)
-material_override = SubResource("StandardMaterial3D_kwcf1")
+material_override = SubResource("Nib")
 mesh = SubResource("ArrayMesh_ukwsy")
 
 [node name="Collision" type="CollisionShape3D" parent="." unique_id=482009327]
