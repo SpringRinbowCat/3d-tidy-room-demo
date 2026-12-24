@@ -99,7 +99,7 @@ internal sealed class StudyCameraControls
 
     public void FocusHint(Vector3 target)
     {
-        _beforeHint = (_camera.GlobalPosition, ViewSize);
+        _beforeHint ??= (_camera.GlobalPosition, ViewSize);
         float size = Mathf.Min(ViewSize, _defaultSize / 1.7f);
         AnimateView(ClampPosition(target, size), size, .32);
     }

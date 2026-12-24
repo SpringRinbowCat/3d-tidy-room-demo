@@ -69,6 +69,7 @@ public partial class PlayChecks : Node
             await InterruptBridge();
             await CheckRevive();
             await CheckLens();
+            await CheckMultipleHints();
             await CheckUndo();
             await CheckLegacyLesson();
             CheckBoosterPayment();
@@ -349,7 +350,7 @@ public partial class PlayChecks : Node
         await Boot();
         await Click("PlayLevel");
         var item = Room.FindItem("stick")!;
-        var outline = (BoosterOutline)_game.FindChild("TargetOutline", true, false);
+        var outline = (BoosterOutline)_game.FindChild("HoldOutline", true, false);
         async Task CheckDrag(bool mouse, bool hold)
         {
             var start = Camera.Position;
@@ -526,8 +527,9 @@ public partial class PlayChecks : Node
 
     private void CheckResumedHint(string id)
     {
-        if (!Mathf.IsEqualApprox(Camera.Fov, 8) || Room.FindItem(id) == null ||
-            (DisplayServer.GetName() != "headless" && !((BoosterOutline)_game.FindChild("TargetOutline", true, false)).Visible))
+        if (!Mathf.IsEqualApprox(Camera.Fov, 8) || Room.FindItem(id) is not { } item ||
+            (DisplayServer.GetName() != "headless" && !item.FindChildren("*", "MeshInstance3D", true, false)
+                .OfType<MeshInstance3D>().Any(mesh => mesh.GetLayerMaskValue(20))))
             throw new InvalidOperationException($"Resumed hint {id} was hidden or changed the default zoom");
     }
 
@@ -550,9 +552,9 @@ public partial class PlayChecks : Node
         if (Camera.Fov >= startFov || Camera.Fov <= startFov / 1.6f)
             throw new InvalidOperationException("Lens skipped camera easing");
         await Delay(.3);
-        var hint = StudyProgress.Load()!.Checkpoint!.Hint!;
+        var hint = StudyProgress.Load()!.Checkpoint!.Hints!.Single();
         CheckHintFraming(hint);
-        if (Room.FindItem(hint) is not { CategoryId: "slippers", IsConcealed: false } || !Button("UseLens").Disabled)
+        if (Room.FindItem(hint) is not { CategoryId: "slippers", IsConcealed: false } || Button("UseLens").Disabled)
             throw new InvalidOperationException("Lens skipped the first visible order at equal progress");
         foreach (string id in new[] { "slippers_3", "slippers_7", "slippers_11", "slippers_15",
                      "notebook_6", "notebook_10", "phone_8_top", "phone_14_top" })
@@ -572,10 +574,11 @@ public partial class PlayChecks : Node
         var saved = StudyProgress.Load()!;
         await Boot();
         await Click("PrimaryChoice");
-        if (Room.FindItem(saved.Checkpoint!.Hint!) is not { CategoryId: "sleep_mask", IsConcealed: true } || saved.Tools.Lens != 0 ||
-            !Button("UseLens").Disabled)
+        string concealed = saved.Checkpoint!.Hints!.Single();
+        if (Room.FindItem(concealed) is not { CategoryId: "sleep_mask", IsConcealed: true } || saved.Tools.Lens != 0 ||
+            Button("UseLens").Disabled)
             throw new InvalidOperationException("Leftmost concealed hint lost on replacement or resume");
-        CheckResumedHint(saved.Checkpoint!.Hint!);
+        CheckResumedHint(concealed);
         if (!Camera.Position.IsEqualApprox(start))
             throw new InvalidOperationException("Resuming a concealed hint panned the camera");
         NewProfile(5);
@@ -584,7 +587,7 @@ public partial class PlayChecks : Node
         Tap(Target(Room.FindItem("Post/block")!));
         await Delay(.42);
         await UseTool(Booster.Lens);
-        string original = StudyProgress.Load()!.Checkpoint!.Hint!;
+        string original = StudyProgress.Load()!.Checkpoint!.Hints!.Single();
         if (Room.FindItem(original)?.CategoryId != "sticky")
             throw new InvalidOperationException("Lens ignored progress on the second visible order");
         CheckHintFraming(original);
@@ -599,11 +602,72 @@ public partial class PlayChecks : Node
             await Delay(.42);
         }
         await Delay(1);
-        if (Room.FindItem(original) == null || StudyProgress.Load()!.Checkpoint!.Hint != null || Button("UseLens").Disabled)
+        if (Room.FindItem(original) == null || StudyProgress.Load()!.Checkpoint!.Hints is not [] || Button("UseLens").Disabled)
             throw new InvalidOperationException("Lens kept highlighting an item for a completed order");
         if (manualFov < 7 || !Mathf.IsEqualApprox(Camera.Fov, manualFov))
             throw new InvalidOperationException("Lens overrode a manual camera change");
         GD.Print("Lens priority, zoom, restore, manual override and concealed targets passed");
+    }
+
+    private async Task CheckMultipleHints()
+    {
+        using var legacy = new ConfigFile();
+        legacy.SetValue("tutorial", "completed", true);
+        legacy.SetValue("player", "level_index", 2);
+        legacy.SetValue("round", "level_index", 2);
+        legacy.SetValue("round", "version", 7);
+        legacy.SetValue("round", "theme", (int)RoomTheme.Bedroom);
+        legacy.SetValue("round", "scene", StudyLevel.ForNumber(2).ScenePath);
+        legacy.SetValue("round", "hint", "slippers_3");
+        if (StudyProgress.Decode(legacy)?.Checkpoint?.Hints is not ["slippers_3"])
+            throw new InvalidOperationException("Lost the single lens target from a v7 checkpoint");
+
+        new StudyProgress { LevelIndex = 2, TutorialCompleted = true, Tools = new Stock(10, 0, 0) }.Save();
+        await Boot();
+        await Click("PlayLevel");
+        var start = Camera.Position;
+        await UseTool(Booster.Lens);
+        await UseTool(Booster.Lens);
+        var pair = StudyProgress.Load()!.Checkpoint!.Hints!;
+        if (pair.Length != 2 || pair[0] == pair[1])
+            throw new InvalidOperationException("Repeated lens use lost or duplicated a target");
+        CheckHintFraming(pair[1]);
+        Tap(Target(Room.FindItem(pair[1])!));
+        await Delay(.6);
+        if (!Camera.Position.IsEqualApprox(start) || !StudyProgress.Load()!.Checkpoint!.Hints!.SequenceEqual(pair.Take(1)))
+            throw new InvalidOperationException("Collecting the latest hint lost the original view or the earlier hint");
+        CheckResumedHint(pair[0]);
+        for (int i = 0; i < 6; i++) await UseTool(Booster.Lens);
+        var all = StudyProgress.Load()!.Checkpoint!.Hints!;
+        if (all.Distinct().Count() != 7 || all.Take(5).Any(id => Room.FindItem(id)!.IsConcealed) ||
+            !Button("UseLens").Disabled)
+            throw new InvalidOperationException("Lens did not exhaust visible then concealed order items");
+        MouseClick(Button("UseLens").GetGlobalRect().GetCenter());
+        await Delay(.4);
+        if (StudyProgress.Load()!.Tools.Lens != 2) throw new InvalidOperationException("Spent a lens without a target");
+        await Boot();
+        await Click("PrimaryChoice");
+        foreach (string id in all) CheckResumedHint(id);
+        var point = Target(Room.FindItem("pillow_2")!);
+        Touch(point, true);
+        await Delay(.25);
+        foreach (string id in all) CheckResumedHint(id);
+        var away = point + Vector2.Right * 60;
+        GetViewport().PushInput(new InputEventScreenDrag { Position = away, Index = 0 }, true);
+        Touch(away, false);
+        await Delay(.3);
+        if (Room.FindItem("pillow_2") == null) throw new InvalidOperationException("Hold picked up a non-order item");
+        foreach (string id in all.Where(id => Room.FindItem(id)!.CategoryId == "slippers"))
+        {
+            Tap(Target(Room.FindItem(id)!));
+            await Delay(.5);
+        }
+        await Delay(1);
+        var left = StudyProgress.Load()!.Checkpoint!.Hints!;
+        if (left.Length != 4 || Button("UseLens").Disabled)
+            throw new InvalidOperationException("Replacement did not preserve other hints or re-enable the lens");
+        foreach (string id in left) CheckResumedHint(id);
+        GD.Print("Lens multiple targets, migration, exhaustion and replacement passed");
     }
 
     private async Task CheckUndo()
@@ -772,8 +836,8 @@ public partial class PlayChecks : Node
             StudyProgress.Load()!.Coins != 0 || !((TextureRect)panel.Slot(3).FindChild("SlotImage1", true, false)).IsVisibleInTree())
             throw new InvalidOperationException("Resuming tool expansion moved existing tray items");
         await UseTool(Booster.Lens);
-        if (StudyProgress.Load() is not { Coins: 0, Checkpoint.Hint: not null, Tools.Lens: 0 } ||
-            !Button("UseLens").Disabled)
+        if (StudyProgress.Load() is not { Coins: 0, Checkpoint.Hints.Length: 1, Tools.Lens: 0 } ||
+            Button("UseLens").Disabled)
             throw new InvalidOperationException("Ad did not activate the lens exactly once");
         GD.Print("Single-tap expansion, restore and ad tools passed");
     }

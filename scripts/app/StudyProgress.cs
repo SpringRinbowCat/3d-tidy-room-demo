@@ -3,7 +3,8 @@ using TidyRoom.World;
 
 namespace TidyRoom.App;
 
-internal sealed record RoundCheckpoint(int LevelIndex, string[] Pickups, RoomTheme Theme, RoundUnlocks Unlocks, int[] Revivals, string? ScenePath = null, int[]? Expansions = null, string? Hint = null, bool Practice = false);
+internal sealed record RoundCheckpoint(int LevelIndex, string[] Pickups, RoomTheme Theme, RoundUnlocks Unlocks,
+    int[] Revivals, string? ScenePath = null, int[]? Expansions = null, string[]? Hints = null, bool Practice = false);
 
 // Persisted separately from the round so abandoning a checkpoint cannot grant tools twice.
 internal enum ToolLesson { NotStarted, Lens, Take, Store, Undo, Space, Complete }
@@ -14,7 +15,7 @@ internal sealed class StudyProgress
     private const string TutorialSection = "tutorial";
     private const string PlayerSection = "player";
     private const string RoundSection = "round";
-    private const int RoundVersion = 7;
+    private const int RoundVersion = 8;
     public const int TutorialReward = 1000;
     public const int LevelReward = 50;
 
@@ -94,8 +95,15 @@ internal sealed class StudyProgress
             }
             var expansionData = config.GetValue(RoundSection, "expansions", Variant.From(Array.Empty<int>()));
             int[] expansions = expansionData.VariantType == Variant.Type.PackedInt32Array ? expansionData.AsInt32Array() : [];
-            string hint = config.GetValue(RoundSection, "hint", "").AsString();
-            if (history.Length > 0 || unlocks != default || expansions.Length > 0 || hint.Length > 0)
+            string[] hints = [];
+            if (version >= 8)
+            {
+                var ids = config.GetValue(RoundSection, "hints", Variant.From(Array.Empty<string>()));
+                if (ids.VariantType == Variant.Type.PackedStringArray) hints = ids.AsStringArray();
+            }
+            else if (config.GetValue(RoundSection, "hint", "").AsString() is { Length: > 0 } hint)
+                hints = [hint];
+            if (history.Length > 0 || unlocks != default || expansions.Length > 0 || hints.Length > 0)
             {
                 var revivals = config.GetValue(RoundSection, "revivals", Variant.From(Array.Empty<int>()));
                 int[] indices = revivals.VariantType == Variant.Type.PackedInt32Array ? revivals.AsInt32Array() : [];
@@ -103,7 +111,7 @@ internal sealed class StudyProgress
                 string? scene = version < 6 ? null : config.GetValue(RoundSection, "scene", "").AsString();
                 if (StudyLevel.Resolve((RoomTheme)theme, scene) != null)
                     progress.Checkpoint = new RoundCheckpoint(roundLevel, history, (RoomTheme)theme, unlocks, indices, scene, expansions,
-                        hint.Length > 0 ? hint : null, config.GetValue(RoundSection, "practice", false).AsBool());
+                        hints, config.GetValue(RoundSection, "practice", false).AsBool());
             }
         }
 
@@ -162,7 +170,7 @@ internal sealed class StudyProgress
             config.SetValue(RoundSection, "theme", (int)round.Theme);
             config.SetValue(RoundSection, "pickups", round.Pickups);
             config.SetValue(RoundSection, "practice", round.Practice);
-            config.SetValue(RoundSection, "hint", round.Hint ?? "");
+            config.SetValue(RoundSection, "hints", round.Hints ?? Array.Empty<string>());
             config.SetValue(RoundSection, "expansions", round.Expansions ?? Array.Empty<int>());
             config.SetValue(RoundSection, "revivals", round.Revivals);
             config.SetValue(RoundSection, "order_at", round.Unlocks.OrderAt ?? -1);

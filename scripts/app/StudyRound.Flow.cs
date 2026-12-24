@@ -145,8 +145,7 @@ public partial class StudyRound
             _tray = new TrayInventory(_unlocks.Capacity);
             if (RestoreRound(checkpoint.Pickups))
             {
-                if (checkpoint.Hint is { } id && _room.FindItem(id) is { } hint && _orders.FindSlot(hint.CategoryId) >= 0)
-                    SetHint(hint);
+                RestoreHints(checkpoint);
                 BeginPicking();
                 return;
             }

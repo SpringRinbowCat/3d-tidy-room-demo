@@ -9,7 +9,9 @@ public partial class StudyRound
 {
     private readonly BoosterBar _bar = new() { Name = "BoosterBar" };
     private readonly BoosterOutline _outline = new() { Name = "TargetOutline", Visible = false };
-    private RoomItem? _hint;
+    private readonly BoosterOutline _inspection = new() { Name = "HoldOutline", Visible = false, Inspecting = true };
+    private readonly List<RoomItem> _hints = [];
+    private RoomItem? _focusedHint;
     private Booster? _requested;
     private bool _expanding;
     private bool _returning;
@@ -21,7 +23,7 @@ public partial class StudyRound
         if (InLesson && RequiredTool != kind) return false;
         return kind switch
         {
-            Booster.Lens => _hint == null && FindHint() != null,
+            Booster.Lens => FindHint() != null,
             Booster.Undo => _roundPickups.Count > 0 && !_revivals.Contains(_roundPickups.Count) &&
                 _tray.GetSnapshot().Any(i => i?.ItemId == _roundPickups[^1]),
             Booster.Space => _tray.TemporaryCount < TrayInventory.RevivalSlots,
@@ -64,16 +66,16 @@ public partial class StudyRound
         RefreshOffers();
     }
 
-    private RoomItem? FindHint() => InLesson ? _room.FindItem("book_8") : SelectHint(_orders, _room);
+    private RoomItem? FindHint() => InLesson ? _room.FindItem("book_8") : SelectHint(_orders, _room, _hints);
 
-    internal static RoomItem? SelectHint(OrderBook orders, RoomStage room)
+    internal static RoomItem? SelectHint(OrderBook orders, RoomStage room, IReadOnlyCollection<RoomItem>? highlighted = null)
     {
         RoomItem? best = null;
         OrderProgress? bestOrder = null;
         for (int slot = 0; slot < OrderBook.MaxSlots; slot++)
         {
             if (orders.GetOrder(slot) is not { } order ||
-                FindOrderTarget(room, order.CategoryId) is not { } candidate) continue;
+                FindOrderTarget(room, order.CategoryId, highlighted) is not { } candidate) continue;
 
             // Visit slots left to right. Equal completion fractions keep the earlier slot.
             if (best != null && bestOrder != null)
@@ -88,31 +90,49 @@ public partial class StudyRound
         return best;
     }
 
-    private static RoomItem? FindOrderTarget(RoomStage room, string categoryId)
+    private static RoomItem? FindOrderTarget(RoomStage room, string categoryId, IReadOnlyCollection<RoomItem>? highlighted)
     {
         RoomItem? hidden = null;
         foreach (var item in room.Remaining)
         {
-            if (item.CategoryId != categoryId) continue;
+            if (item.CategoryId != categoryId || highlighted?.Contains(item) == true) continue;
             if (!item.IsConcealed) return item;
             hidden ??= item;
         }
         return hidden;
     }
 
-    private void SetHint(RoomItem? item)
+    private void RestoreHints(RoundCheckpoint checkpoint)
     {
-        if (item == null && _hint != null) _cameraControls.ReleaseHint();
-        _hint = item;
-        if (item == null) _outline.Clear();
-        else _outline.Track(_camera, item);
+        foreach (string id in checkpoint.Hints ?? [])
+            if (_room.FindItem(id) is { } item && _orders.FindSlot(item.CategoryId) >= 0 && !_hints.Contains(item))
+                _hints.Add(item);
+        _outline.Track(_camera, _hints);
+    }
+
+    private void PruneHints()
+    {
+        if (_hints.RemoveAll(item => _room.FindItem(item.ItemId) == null || _orders.FindSlot(item.CategoryId) < 0) == 0)
+            return;
+        if (_focusedHint != null && !_hints.Contains(_focusedHint))
+        {
+            _focusedHint = null;
+            _cameraControls.ReleaseHint();
+        }
+        _outline.Track(_camera, _hints);
     }
 
     private void UseLens()
     {
-        if (FindHint() is not { } item ||
-            !Spend(Booster.Lens, Checkpoint(_unlocks) with { Hint = item.ItemId })) return;
-        SetHint(item);
+        if (FindHint() is not { } item) return;
+        _hints.Add(item);
+        if (!Spend(Booster.Lens, Checkpoint(_unlocks)))
+        {
+            _hints.Remove(item);
+            return;
+        }
+        _focusedHint = item;
+        _outline.Track(_camera, _hints);
         _cameraControls.FocusHint(item.FocusPosition);
         _audio.Play(StudySound.Delivered);
     }
@@ -129,7 +149,7 @@ public partial class StudyRound
             Pickups = _roundPickups.Take(end - 1).ToArray(),
             Expansions = _expansions.Select(Rebase).ToArray()
         };
-        bool empty = previous.Pickups.Length == 0 && unlocks == default && _expansions.Count == 0 && _hint == null;
+        bool empty = previous.Pickups.Length == 0 && unlocks == default && _expansions.Count == 0 && _hints.Count == 0;
         if (!Spend(Booster.Undo, empty ? null : previous)) return;
         string returned = _roundPickups[^1];
         _returning = true;

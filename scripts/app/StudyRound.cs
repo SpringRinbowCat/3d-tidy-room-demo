@@ -76,6 +76,7 @@ public partial class StudyRound : Node
         _playingCameraSize = _cameraControls.ViewSize;
 
         AddChild(_outline);
+        AddChild(_inspection);
         AddChild(_bar);
         _bar.Requested += RequestTool;
         _orderPanel.UnlockRequested += RequestOrder;
@@ -217,7 +218,7 @@ public partial class StudyRound : Node
         _holdSeconds = 0;
         if (_inspected == null) return;
         _inspected = null;
-        SetHint(_hint);
+        _inspection.Clear();
     }
 
     private void UpdateInspection(double delta)
@@ -232,7 +233,7 @@ public partial class StudyRound : Node
         if (_holdSeconds < .14 || _inspected != null) return;
         _inspected = item;
         _cameraControls.BeginItemHold();
-        _outline.Track(_camera, item, inspecting: true);
+        _inspection.Track(_camera, [item]);
     }
 
     public override void _Process(double delta)
@@ -282,12 +283,12 @@ public partial class StudyRound : Node
         RefreshOffers();
         if (_tray.IsFull)
         {
-            StopPicking();
+            StopPicking(awaitingRevive: true);
             OfferRevive();
         }
     }
 
-    private void StopPicking()
+    private void StopPicking(bool awaitingRevive = false)
     {
         _playing = false;
         _lessonPending = false;
@@ -295,7 +296,13 @@ public partial class StudyRound : Node
         _requested = null;
         _bar.Hide();
         EndInspection();
-        SetHint(null);
+        if (!awaitingRevive)
+        {
+            _hints.Clear();
+            _outline.Clear();
+            _focusedHint = null;
+            _cameraControls.ReleaseHint();
+        }
         _settings.Hide();
         _cameraControls.CancelGesture();
         _pendingPicks.Clear();
@@ -323,8 +330,7 @@ public partial class StudyRound : Node
             return;
         }
 
-        if (_hint != null && (_hint == target || _orders.FindSlot(_hint.CategoryId) < 0))
-            SetHint(null);
+        PruneHints();
         if (_guidedItem == target && InLesson && _tutorialStepIndex >= _activeGuide.Count)
         {
             AfterPracticePickup();
@@ -365,7 +371,7 @@ public partial class StudyRound : Node
             _settings.ShowSaveStatus(_progress.Save(deferBackup: !InLesson && !_tray.IsFull));
             if (_tray.IsFull)
             {
-                StopPicking();
+                StopPicking(awaitingRevive: true);
                 _feedback.PendingResult = OfferRevive;
             }
         }
@@ -381,7 +387,8 @@ public partial class StudyRound : Node
     }
 
     private RoundCheckpoint Checkpoint(RoundUnlocks unlocks) =>
-        new(_levelIndex, _roundPickups.ToArray(), CurrentLevel.Theme, unlocks, _revivals.ToArray(), CurrentLevel.ScenePath, _expansions.ToArray(), _hint?.ItemId);
+        new(_levelIndex, _roundPickups.ToArray(), CurrentLevel.Theme, unlocks, _revivals.ToArray(), CurrentLevel.ScenePath,
+            _expansions.ToArray(), _hints.Select(item => item.ItemId).ToArray());
 
     private bool CanRevive => !CurrentLevel.IsTutorial && _revivals.Count == 0;
 

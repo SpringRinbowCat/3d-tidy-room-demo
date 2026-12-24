@@ -47,7 +47,11 @@ public partial class StudyRound
         // or after storing the practice pen. Resume just the unfinished action.
         if (_progress.Lesson == ToolLesson.Undo && _roundPickups.LastOrDefault() != "pen_9")
             _progress.Lesson = ToolLesson.Store;
-        if (_progress.Lesson == ToolLesson.Take && _hint == null) SetHint(_room.FindItem("book_8"));
+        if (_progress.Lesson == ToolLesson.Take && _room.FindItem("book_8") is { } book && !_hints.Contains(book))
+        {
+            _hints.Add(book);
+            _outline.Track(_camera, _hints);
+        }
         if (_activeGuide.Count == 0) QueueLessonStep();
     }
 
@@ -71,7 +75,7 @@ public partial class StudyRound
             _lessonPending = false;
             _guidedItem = _progress.Lesson switch
             {
-                ToolLesson.Take => _hint ?? throw new InvalidOperationException("Missing guided hint"),
+                ToolLesson.Take => _room.FindItem("book_8") ?? throw new InvalidOperationException("Missing guided hint"),
                 ToolLesson.Store => _room.FindItem("pen_9") ?? throw new InvalidOperationException("Missing practice pen"),
                 _ => null
             };

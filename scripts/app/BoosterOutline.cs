@@ -3,25 +3,23 @@ using TidyRoom.World;
 
 namespace TidyRoom.App;
 
-// Render only the selected authored model into an alpha mask. No changes to
-// item materials, physics layers or occlusion rules, even for a concealed hint.
+// All lens targets share one mask. Holding an item uses a separate, steady outline.
 internal sealed partial class BoosterOutline : CanvasLayer
 {
-    private const int MaskLayer = 20;
+    public bool Inspecting { get; init; }
+    private int MaskLayer => Inspecting ? 19 : 20;
     private SubViewport? _mask;
     private Control _clip = null!;
     private TextureRect _outline = null!;
     private Camera3D _view = null!;
     private Camera3D _source = null!;
-    private RoomItem? _target;
-    private Transform3D _pose;
+    private readonly List<(RoomItem Item, Transform3D Pose)> _targets = [];
 
-    public void Track(Camera3D camera, RoomItem item, bool inspecting = false)
+    public void Track(Camera3D camera, IReadOnlyCollection<RoomItem> items)
     {
         Clear();
-        _target = item;
+        if (items.Count == 0 || DisplayServer.GetName() == "headless") return;
         _source = camera;
-        if (DisplayServer.GetName() == "headless") return;
         if (_mask == null)
         {
             Layer = 5;
@@ -42,40 +40,49 @@ internal sealed partial class BoosterOutline : CanvasLayer
                 Material = new ShaderMaterial { Shader = GD.Load<Shader>("res://assets/art/ui/boosters/outline.gdshader") }
             };
             _clip.AddChild(_outline);
+            ((ShaderMaterial)_outline.Material).SetShaderParameter("inspecting", Inspecting);
         }
-        ((ShaderMaterial)_outline.Material).SetShaderParameter("inspecting", inspecting);
-        item.SetHintLayer(MaskLayer, true);
-        _pose = default;
+        foreach (var item in items)
+        {
+            item.SetHintLayer(MaskLayer, true);
+            _targets.Add((item, default));
+        }
         Show();
-        UpdateView();
+        UpdateView(force: true);
     }
 
     public void Clear()
     {
-        if (_target != null && _mask != null) _target.SetHintLayer(MaskLayer, false);
-        _target = null;
+        foreach (var (item, _) in _targets) item.SetHintLayer(MaskLayer, false);
+        _targets.Clear();
         Hide();
     }
 
     public override void _Process(double delta) => UpdateView();
 
-    private void UpdateView()
+    private void UpdateView(bool force = false)
     {
-        if (_target == null || _mask == null) return;
+        if (_targets.Count == 0 || _mask == null) return;
         var size = (Vector2I)GetViewport().GetVisibleRect().Size;
-        if (_pose == _target.GlobalTransform && _mask.Size == size &&
-            _view.Transform == _source.GlobalTransform && _view.Fov == _source.Fov) return;
-        // Limit the per-frame outline shader to a small rectangle around the target.
-        var center = _source.UnprojectPosition(_target.FocusPosition);
-        float radius = Mathf.Ceil(_target.GetFocusRadius(_source, center)) + 12;
-        _clip.Position = center.Floor() - Vector2.One * radius;
-        _clip.Size = Vector2.One * (2 * radius);
+        if (!force && _mask.Size == size && _view.Transform == _source.GlobalTransform &&
+            _view.Fov == _source.Fov && !_targets.Exists(static t => t.Pose != t.Item.GlobalTransform)) return;
+        Rect2 bounds = default;
+        for (int i = 0; i < _targets.Count; i++)
+        {
+            var item = _targets[i].Item;
+            var center = _source.UnprojectPosition(item.FocusPosition);
+            float radius = Mathf.Ceil(item.GetFocusRadius(_source, center)) + 12;
+            var rect = new Rect2(center.Floor() - Vector2.One * radius, Vector2.One * (2 * radius));
+            bounds = i == 0 ? rect : bounds.Merge(rect);
+            _targets[i] = (item, item.GlobalTransform);
+        }
+        _clip.Position = bounds.Position;
+        _clip.Size = bounds.Size;
         _outline.Position = -_clip.Position;
         _outline.Size = size;
         _mask.Size = size;
         _view.Transform = _source.GlobalTransform;
         _view.Fov = _source.Fov;
-        _pose = _target.GlobalTransform;
         _mask.RenderTargetUpdateMode = SubViewport.UpdateMode.Once;
     }
 }
