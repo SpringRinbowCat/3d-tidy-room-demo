@@ -7,7 +7,7 @@ namespace TidyRoom.App;
 internal sealed partial class BoosterBar : CanvasLayer
 {
     private const float Edge = TrayPanel.SlotSize * 5 / 6;
-    internal const float FocusRadius = Edge * 0.8f;
+    internal const float FocusRadius = Edge / 2 + 14;
     private const float Pitch = Edge + 16;
     private const float Left = -Pitch - Edge / 2;
     private const float Top = -TrayPanel.TrayTop - Edge - 14;
@@ -33,7 +33,8 @@ internal sealed partial class BoosterBar : CanvasLayer
 
     public override void _Ready()
     {
-        Layer = 8;
+        // The spotlight ignores input. Keep both the plate and buttons below its rim.
+        Layer = DTidyRoom.Orders.OrderPanel.TutorialLayer - 1;
         Hide();
         var paper = RoundedStyle(new Color("fffaf0"), new Color("dfcbaa"), 19);
         paper.ShadowColor = new Color("654d2826");
@@ -97,7 +98,9 @@ internal sealed partial class BoosterBar : CanvasLayer
         }
     }
 
-    internal Vector2 Center(Booster kind) => _cells[kind].Button.GetGlobalRect().GetCenter();
+    // Include the stock badge extending eight pixels above and to the right.
+    internal Vector2 FocusCenter(Booster kind) =>
+        _cells[kind].Button.GetGlobalRect().GetCenter() + new Vector2(4, -4);
 
     internal void Refresh(Stock tools, long coins, Func<Booster, bool> allowed, bool guided, Booster? pending)
     {

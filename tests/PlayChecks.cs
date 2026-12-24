@@ -219,6 +219,23 @@ public partial class PlayChecks : Node
             throw new InvalidOperationException("Missing tutorial unlock notice or tray delivery");
     }
 
+    private async Task UseGuidedTool(Booster kind)
+    {
+        var button = Button("Use" + kind);
+        var mask = (ColorRect)_game.FindChild("TutorialSpotlight", true, false);
+        var material = (ShaderMaterial)mask.Material;
+        var center = material.GetShaderParameter("focus_point").AsVector2();
+        float radius = material.GetShaderParameter("focus_radius").AsSingle();
+        float trayTop = GetViewport().GetVisibleRect().Size.Y - DTidyRoom.Presentation.TrayPanel.TrayTop;
+        var badge = button.GetNode<Label>("Stock").GetGlobalRect();
+        if (!mask.IsVisibleInTree() || mask.GetCanvasLayerNode().Layer <= button.GetCanvasLayerNode().Layer ||
+            !button.GetGlobalRect().HasPoint(center) || center.Y + radius + 3.5f > trayTop ||
+            center.DistanceTo(badge.GetCenter()) + badge.Size.X / 2 > radius || button.Disabled)
+            throw new InvalidOperationException($"Clipped or obscured tutorial spotlight for {kind}");
+        MouseClick(button.GetGlobalRect().GetCenter());
+        await Delay(1.65);
+    }
+
     private async Task PlayLesson(bool legacy = false)
     {
         await Delay(.9);
@@ -228,7 +245,7 @@ public partial class PlayChecks : Node
         await Delay(.25);
         if (Room.FindItem("book_4") == null || !Button("UseSpace").Disabled)
             throw new InvalidOperationException("Skipped the guided lens");
-        await UseTool(Booster.Lens);
+        await UseGuidedTool(Booster.Lens);
         await Boot();
         await Click("PrimaryChoice");
         Tap(Target(Room.FindItem("book_8")!));
@@ -237,8 +254,8 @@ public partial class PlayChecks : Node
         await Delay(.8);
         await Boot();
         await Click("PrimaryChoice");
-        await UseTool(Booster.Undo);
-        await UseTool(Booster.Space);
+        await UseGuidedTool(Booster.Undo);
+        await UseGuidedTool(Booster.Space);
         var saved = StudyProgress.Load()!;
         if (saved.Lesson != ToolLesson.Complete || saved.Tools != default || saved.Coins != 1000 ||
             (!legacy && Room.FindItem("pen_9") == null) || Button("SettingsButton").Disabled)

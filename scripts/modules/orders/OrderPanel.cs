@@ -9,6 +9,7 @@ namespace DTidyRoom.Orders;
 /// </summary>
 public partial class OrderPanel : CanvasLayer
 {
+    internal const int TutorialLayer = 7;
     private const float CardHeight = 84.0f;
     private const float TopMargin = 22.0f;
 
@@ -259,7 +260,7 @@ public partial class OrderPanel : CanvasLayer
             MouseFilter = Control.MouseFilterEnum.Ignore
         };
         // Keep the tray and order counters visible while the room is dimmed.
-        var backdrop = new CanvasLayer { Name = "TutorialBackdrop", Layer = 7 };
+        var backdrop = new CanvasLayer { Name = "TutorialBackdrop", Layer = TutorialLayer };
         AddChild(backdrop);
         backdrop.AddChild(_spotlight);
         _spotlight.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
