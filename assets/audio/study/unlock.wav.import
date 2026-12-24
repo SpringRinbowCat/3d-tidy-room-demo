@@ -3,12 +3,12 @@
 importer="wav"
 type="AudioStreamWAV"
 uid="uid://c2bhhrhr35bwr"
-path="res://.godot/imported/unlock-tray.wav-18c2444c0898e9fe5d2568beb4af354c.sample"
+path="res://.godot/imported/unlock.wav-d67e1318d47af6c4df015e658e55c27d.sample"
 
 [deps]
 
-source_file="res://assets/audio/study/unlock-tray.wav"
-dest_files=["res://.godot/imported/unlock-tray.wav-18c2444c0898e9fe5d2568beb4af354c.sample"]
+source_file="res://assets/audio/study/unlock.wav"
+dest_files=["res://.godot/imported/unlock.wav-d67e1318d47af6c4df015e658e55c27d.sample"]
 
 [params]
 
@@ -21,4 +21,4 @@ edit/normalize=false
 edit/loop_mode=0
 edit/loop_begin=0
 edit/loop_end=-1
-compress/mode=2
+compress/mode=0

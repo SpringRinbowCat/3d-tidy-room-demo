@@ -41,8 +41,12 @@ public partial class PlayChecks : Node
                 throw new InvalidOperationException("Independent audio settings failed");
             var effectsPlayers = Enum.GetValues<StudySound>()
                 .Select(sound => _game.GetNode<AudioStreamPlayer>($"StudyAudio/{sound}")).ToArray();
+            var orderUnlock = _game.GetNode<AudioStreamPlayer>("StudyAudio/OrderUnlocked");
+            var trayUnlock = _game.GetNode<AudioStreamPlayer>("StudyAudio/TrayUnlocked");
             if (effectsPlayers.Any(p => p.Bus != "Effects" || p.Stream == null || p.Stream.GetLength() <= 0) ||
-                effectsPlayers.Select(p => p.Stream).Distinct().Count() != effectsPlayers.Length)
+                orderUnlock.Stream != trayUnlock.Stream || orderUnlock.PitchScale != trayUnlock.PitchScale ||
+                orderUnlock.VolumeDb != trayUnlock.VolumeDb ||
+                effectsPlayers.Select(p => p.Stream).Distinct().Count() != effectsPlayers.Length - 1)
                 throw new InvalidOperationException("Missing, reused or misrouted effect");
             await CheckZoomAlternatives();
             await Play(0);
