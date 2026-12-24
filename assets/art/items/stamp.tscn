@@ -13,12 +13,20 @@
 
 [ext_resource type="Mesh" path="res://assets/art/items/fittings/rounded.tres" id="rounded"]
 
-[sub_resource type="StandardMaterial3D" id="red"]
-albedo_color = Color(0.7059, 0.2549, 0.2, 1)
-roughness = 0.26
+[ext_resource type="Shader" path="res://assets/art/items/fittings/finishes.gdshader" id="finish"]
 
-[sub_resource type="StandardMaterial3D" id="wood"]
-albedo_color = Color(0.5765, 0.3686, 0.2235, 1)
+[ext_resource type="Texture2D" path="res://assets/art/study-room/marquetry.png" id="grain"]
+
+[sub_resource type="ShaderMaterial" id="red"]
+shader = ExtResource("finish")
+shader_parameter/finish = 8
+shader_parameter/color = Color(0.605,0.186,0.13,1)
+
+[sub_resource type="ShaderMaterial" id="wood"]
+shader = ExtResource("finish")
+shader_parameter/finish = 7
+shader_parameter/color = Color(0.5765, 0.3686, 0.2235, 1)
+shader_parameter/veneer = ExtResource("grain")
 
 [sub_resource type="CylinderMesh" id="neck"]
 material = SubResource("red")

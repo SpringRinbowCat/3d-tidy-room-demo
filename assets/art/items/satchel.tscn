@@ -11,21 +11,26 @@
 
 [ext_resource type="Mesh" path="res://assets/art/items/fittings/rounded.tres" id="rounded"]
 
-[sub_resource type="StandardMaterial3D" id="berry"]
-albedo_color = Color(0.4039, 0.2, 0.2078, 1)
-roughness = 0.66
+[ext_resource type="Shader" path="res://assets/art/items/fittings/finishes.gdshader" id="finish"]
+
+[sub_resource type="ShaderMaterial" id="berry"]
+shader = ExtResource("finish")
+shader_parameter/finish = 6
+shader_parameter/color = Color(0.358,0.168,0.129,1)
+shader_parameter/cover_half_size = Vector2(0.47,0.405)
+
+[sub_resource type="ShaderMaterial" id="leather"]
+shader = ExtResource("finish")
+shader_parameter/finish = 6
+shader_parameter/color = Color(0.626,0.317,0.161,1)
+shader_parameter/cover_half_size = Vector2(0.47,0.405)
+shader_parameter/stitched_flap = true
 
 
-[sub_resource type="StandardMaterial3D" id="leather"]
-albedo_color = Color(0.6157, 0.3216, 0.2039, 1)
-roughness = 0.54
-
-
-[sub_resource type="StandardMaterial3D" id="brass"]
-albedo_color = Color(0.8588, 0.6627, 0.3373, 1)
-metallic = 0.32
-roughness = 0.31
-
+[sub_resource type="ShaderMaterial" id="brass"]
+shader = ExtResource("finish")
+shader_parameter/finish = 4
+shader_parameter/color = Color(0.8588, 0.6627, 0.3373, 1)
 
 [sub_resource type="BoxMesh" id="latch"]
 size = Vector3(0.128,0.09,0.035)
@@ -106,3 +111,23 @@ rotation = Vector3(1.5708,0,0)
 scale = Vector3(0.04,0.008,0.04)
 mesh = ExtResource("dial")
 material_override = ExtResource("ink")
+
+[node name="LatchLip" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0,0.283,0.175)
+scale = Vector3(0.112,0.012,0.008)
+mesh = ExtResource("trim")
+material_override = ExtResource("gilt")
+
+[node name="WestStud" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(-0.295,0.462,0.152)
+rotation = Vector3(1.570796,0,0)
+scale = Vector3(0.025,0.009,0.025)
+mesh = ExtResource("dial")
+material_override = ExtResource("gilt")
+
+[node name="EastStud" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0.295,0.462,0.152)
+rotation = Vector3(1.570796,0,0)
+scale = Vector3(0.025,0.009,0.025)
+mesh = ExtResource("dial")
+material_override = ExtResource("gilt")

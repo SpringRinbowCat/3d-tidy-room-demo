@@ -11,11 +11,18 @@
 
 [ext_resource type="Mesh" path="res://assets/art/items/fittings/trim.tres" id="trim"]
 
-[sub_resource type="StandardMaterial3D" id="marine"]
-albedo_color = Color(0.1333, 0.2667, 0.3569, 1)
-metallic = 0.15
-[sub_resource type="StandardMaterial3D" id="blue"]
-albedo_color = Color(0.3137, 0.4941, 0.5922, 1)
+[ext_resource type="Shader" path="res://assets/art/items/fittings/finishes.gdshader" id="finish"]
+
+[sub_resource type="ShaderMaterial" id="marine"]
+shader = ExtResource("finish")
+shader_parameter/finish = 8
+shader_parameter/color = Color(0.1333, 0.2667, 0.3569, 1)
+
+[sub_resource type="ShaderMaterial" id="blue"]
+shader = ExtResource("finish")
+shader_parameter/finish = 8
+shader_parameter/color = Color(0.3137, 0.4941, 0.5922, 1)
+
 [sub_resource type="StandardMaterial3D" id="ivory"]
 albedo_color = Color(0.8902, 0.7882, 0.5255, 1)
 [sub_resource type="BoxMesh" id="clasp"]
@@ -73,3 +80,10 @@ rotation = Vector3(0,0.7854,0)
 scale = Vector3(0.121,0.004,0.121)
 mesh = ExtResource("trim")
 material_override = ExtResource("gilt")
+
+[node name="Inset" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0,0.218,0)
+rotation = Vector3(0,0.7854,0)
+scale = Vector3(0.073,0.003,0.073)
+mesh = ExtResource("trim")
+material_override = SubResource("marine")

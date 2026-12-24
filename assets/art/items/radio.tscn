@@ -14,10 +14,21 @@
 
 [ext_resource type="Mesh" path="res://assets/art/items/fittings/rounded.tres" id="rounded"]
 
-[sub_resource type="StandardMaterial3D" id="wood"]
-albedo_color = Color(0.5412, 0.3098, 0.1725, 1)
-[sub_resource type="StandardMaterial3D" id="ivory"]
-albedo_color = Color(0.8863, 0.7843, 0.6118, 1)
+[ext_resource type="Shader" path="res://assets/art/items/fittings/finishes.gdshader" id="finish"]
+
+[ext_resource type="Texture2D" path="res://assets/art/study-room/marquetry.png" id="grain"]
+
+[sub_resource type="ShaderMaterial" id="wood"]
+shader = ExtResource("finish")
+shader_parameter/finish = 7
+shader_parameter/color = Color(0.579,0.321,0.183,1)
+shader_parameter/veneer = ExtResource("grain")
+
+[sub_resource type="ShaderMaterial" id="ivory"]
+shader = ExtResource("finish")
+shader_parameter/finish = 8
+shader_parameter/color = Color(0.8863, 0.7843, 0.6118, 1)
+
 [sub_resource type="StandardMaterial3D" id="mesh"]
 albedo_color = Color(0.1569, 0.2196, 0.2353, 1)
 [sub_resource type="CylinderMesh" id="speaker"]
@@ -119,3 +130,27 @@ position = Vector3(0,0.539,0)
 scale = Vector3(0.51,0.012,0.073)
 mesh = ExtResource("trim")
 material_override = ExtResource("ink")
+
+[node name="VolumeRim" type="MeshInstance3D" parent="ItemModel/Volume"]
+position = Vector3(0,0.029,0)
+scale = Vector3(0.119,0.147,0.119)
+mesh = ExtResource("rim")
+material_override = ExtResource("gilt")
+
+[node name="ChannelRim" type="MeshInstance3D" parent="ItemModel/Channel"]
+position = Vector3(0,0.029,0)
+scale = Vector3(0.119,0.147,0.119)
+mesh = ExtResource("rim")
+material_override = ExtResource("gilt")
+
+[node name="Station" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0.27,0.364,0.183)
+scale = Vector3(0.008,0.033,0.006)
+mesh = ExtResource("trim")
+material_override = ExtResource("cream")
+
+[node name="Tuning" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0.211,0.36,0.183)
+scale = Vector3(0.008,0.021,0.006)
+mesh = ExtResource("trim")
+material_override = ExtResource("cream")

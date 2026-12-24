@@ -11,12 +11,17 @@
 
 [ext_resource type="Mesh" path="res://assets/art/items/fittings/rounded.tres" id="rounded"]
 
-[sub_resource type="StandardMaterial3D" id="mint"]
-albedo_color = Color(0.3333, 0.6471, 0.6196, 1)
-roughness = 0.45
+[ext_resource type="Shader" path="res://assets/art/items/fittings/finishes.gdshader" id="finish"]
 
-[sub_resource type="StandardMaterial3D" id="deep"]
-albedo_color = Color(0.1333, 0.3451, 0.3804, 1)
+[sub_resource type="ShaderMaterial" id="mint"]
+shader = ExtResource("finish")
+shader_parameter/finish = 8
+shader_parameter/color = Color(0.265,0.601,0.54,1)
+
+[sub_resource type="ShaderMaterial" id="deep"]
+shader = ExtResource("finish")
+shader_parameter/finish = 8
+shader_parameter/color = Color(0.1333, 0.3451, 0.3804, 1)
 
 [sub_resource type="StandardMaterial3D" id="label"]
 albedo_color = Color(0.902, 0.7922, 0.5647, 1)
@@ -82,5 +87,12 @@ material_override = ExtResource("ink")
 position = Vector3(0,0.101,-0.126)
 rotation = Vector3(0,0.25,0)
 scale = Vector3(0.153,0.004,0.039)
+mesh = ExtResource("trim")
+material_override = ExtResource("cream")
+
+[node name="NarrowStripe" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0,0.101,-0.077)
+rotation = Vector3(0,0.25,0)
+scale = Vector3(0.154,0.003,0.012)
 mesh = ExtResource("trim")
 material_override = ExtResource("cream")

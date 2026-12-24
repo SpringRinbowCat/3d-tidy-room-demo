@@ -11,8 +11,15 @@
 
 [ext_resource type="Mesh" path="res://assets/art/items/fittings/trim.tres" id="trim"]
 
-[sub_resource type="StandardMaterial3D" id="lime"]
-albedo_color = Color(0.851, 0.6392, 0.298, 1)
+[ext_resource type="Shader" path="res://assets/art/items/fittings/finishes.gdshader" id="finish"]
+
+[ext_resource type="Texture2D" path="res://assets/art/study-room/marquetry.png" id="grain"]
+
+[sub_resource type="ShaderMaterial" id="lime"]
+shader = ExtResource("finish")
+shader_parameter/finish = 7
+shader_parameter/color = Color(0.937,0.71,0.364,1)
+shader_parameter/veneer = ExtResource("grain")
 
 [sub_resource type="StandardMaterial3D" id="mark"]
 albedo_color = Color(0.3451, 0.2235, 0.1255, 1)
@@ -105,5 +112,53 @@ material_override = ExtResource("ink")
 [node name="Half4" type="MeshInstance3D" parent="ItemModel"]
 position = Vector3(0.24,0.052,-0.055)
 scale = Vector3(0.015,0.004,0.041)
+mesh = ExtResource("trim")
+material_override = ExtResource("ink")
+
+[node name="FirstTick" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(-0.28,0.052,-0.061)
+scale = Vector3(0.008,0.004,0.035)
+mesh = ExtResource("trim")
+material_override = ExtResource("ink")
+
+[node name="SecondTick" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(-0.20,0.052,-0.061)
+scale = Vector3(0.008,0.004,0.035)
+mesh = ExtResource("trim")
+material_override = ExtResource("ink")
+
+[node name="ThirdTick" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(-0.12,0.052,-0.061)
+scale = Vector3(0.008,0.004,0.035)
+mesh = ExtResource("trim")
+material_override = ExtResource("ink")
+
+[node name="FourthTick" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(-0.04,0.052,-0.061)
+scale = Vector3(0.008,0.004,0.035)
+mesh = ExtResource("trim")
+material_override = ExtResource("ink")
+
+[node name="FifthTick" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0.04,0.052,-0.061)
+scale = Vector3(0.008,0.004,0.035)
+mesh = ExtResource("trim")
+material_override = ExtResource("ink")
+
+[node name="SixthTick" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0.12,0.052,-0.061)
+scale = Vector3(0.008,0.004,0.035)
+mesh = ExtResource("trim")
+material_override = ExtResource("ink")
+
+[node name="SeventhTick" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0.20,0.052,-0.061)
+scale = Vector3(0.008,0.004,0.035)
+mesh = ExtResource("trim")
+material_override = ExtResource("ink")
+
+[node name="EighthTick" type="MeshInstance3D" parent="ItemModel"]
+position = Vector3(0.28,0.052,-0.061)
+scale = Vector3(0.008,0.004,0.035)
 mesh = ExtResource("trim")
 material_override = ExtResource("ink")
