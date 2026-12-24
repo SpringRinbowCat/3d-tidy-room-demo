@@ -6,11 +6,16 @@
 [ext_resource type="Shader" path="res://assets/art/bedroom/contact.gdshader" id="contact"]
 [ext_resource type="PackedScene" path="res://scenes/rooms/window.tscn" id="3_khs6t"]
 
+[ext_resource type="Texture2D" path="res://assets/art/study-room/oak.png" id="oak"]
+
+[ext_resource type="Texture2D" path="res://assets/art/bedroom/riviera.png" id="coast"]
+
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_u2o5o"]
 render_priority = 0
 shader = ExtResource("2_10w8b")
 shader_parameter/foliage = ExtResource("leaves")
-shader_parameter/tint = Color(0.8039216, 0.61960787, 0.4392157, 1)
+shader_parameter/oak = ExtResource("oak")
+shader_parameter/tint = Color(0.6863, 0.502, 0.349, 1)
 shader_parameter/finish = 1
 
 [sub_resource type="ArrayMesh" id="ArrayMesh_v47ap"]
@@ -32,7 +37,8 @@ size = Vector3(12, 0.45, 9)
 render_priority = 0
 shader = ExtResource("2_10w8b")
 shader_parameter/foliage = ExtResource("leaves")
-shader_parameter/tint = Color(0.84705883, 0.68235296, 0.49803922, 1)
+shader_parameter/oak = ExtResource("oak")
+shader_parameter/tint = Color(0.7804, 0.6196, 0.4706, 1)
 shader_parameter/finish = 1
 
 [sub_resource type="ArrayMesh" id="ArrayMesh_63ydc"]
@@ -51,21 +57,24 @@ _surfaces = [{
 render_priority = 0
 shader = ExtResource("2_10w8b")
 shader_parameter/foliage = ExtResource("leaves")
-shader_parameter/tint = Color(0.8980392, 0.73333335, 0.5568628, 1)
+shader_parameter/oak = ExtResource("oak")
+shader_parameter/tint = Color(0.7725, 0.6275, 0.4745, 1)
 shader_parameter/finish = 1
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_thvn2"]
 render_priority = 0
 shader = ExtResource("2_10w8b")
 shader_parameter/foliage = ExtResource("leaves")
-shader_parameter/tint = Color(0.83137256, 0.654902, 0.47843137, 1)
+shader_parameter/oak = ExtResource("oak")
+shader_parameter/tint = Color(0.7529, 0.5922, 0.4627, 1)
 shader_parameter/finish = 1
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_c3xs0"]
 render_priority = 0
 shader = ExtResource("2_10w8b")
 shader_parameter/foliage = ExtResource("leaves")
-shader_parameter/tint = Color(0.9529412, 0.8901961, 0.80784315, 1)
+shader_parameter/oak = ExtResource("oak")
+shader_parameter/tint = Color(0.949, 0.898, 0.8275, 1)
 shader_parameter/finish = 2
 
 [sub_resource type="ArrayMesh" id="ArrayMesh_uq8jf"]
@@ -102,7 +111,8 @@ size = Vector3(0.24, 4.75, 9)
 render_priority = 0
 shader = ExtResource("2_10w8b")
 shader_parameter/foliage = ExtResource("leaves")
-shader_parameter/tint = Color(0.5294118, 0.6039216, 0.654902, 1)
+shader_parameter/oak = ExtResource("oak")
+shader_parameter/tint = Color(0.451, 0.5765, 0.5647, 1)
 shader_parameter/finish = 2
 
 [sub_resource type="ArrayMesh" id="ArrayMesh_pu8ik"]
@@ -169,7 +179,8 @@ size = Vector3(0.14, 0.1, 8.89)
 render_priority = 0
 shader = ExtResource("2_10w8b")
 shader_parameter/foliage = ExtResource("leaves")
-shader_parameter/tint = Color(0.8392157, 0.63529414, 0.5568628, 1)
+shader_parameter/oak = ExtResource("oak")
+shader_parameter/tint = Color(0.5843, 0.4235, 0.3176, 1)
 shader_parameter/finish = 2
 
 [sub_resource type="ArrayMesh" id="ArrayMesh_bjanb"]
@@ -191,8 +202,9 @@ size = Vector3(9.1, 0.11, 7.31)
 render_priority = 0
 shader = ExtResource("2_10w8b")
 shader_parameter/foliage = ExtResource("leaves")
-shader_parameter/tint = Color(0.8980392, 0.6901961, 0.6117647, 1)
-shader_parameter/finish = 2
+shader_parameter/oak = ExtResource("oak")
+shader_parameter/tint = Color(0.7686, 0.6824, 0.5647, 1)
+shader_parameter/finish = 5
 
 [sub_resource type="ArrayMesh" id="ArrayMesh_mbbgn"]
 _surfaces = [{
@@ -225,7 +237,8 @@ size = Vector3(0.09, 0.09, 3.42)
 render_priority = 0
 shader = ExtResource("2_10w8b")
 shader_parameter/foliage = ExtResource("leaves")
-shader_parameter/tint = Color(1, 0.9411765, 0.8509804, 1)
+shader_parameter/oak = ExtResource("oak")
+shader_parameter/tint = Color(1.0, 0.9647, 0.902, 1)
 shader_parameter/finish = 2
 
 [sub_resource type="ArrayMesh" id="ArrayMesh_l2mfn"]
@@ -274,7 +287,8 @@ size = Vector3(7.45, 0.64, 4.29)
 render_priority = 0
 shader = ExtResource("2_10w8b")
 shader_parameter/foliage = ExtResource("leaves")
-shader_parameter/tint = Color(0.845, 0.782, 0.706, 1)
+shader_parameter/oak = ExtResource("oak")
+shader_parameter/tint = Color(0.8706, 0.8196, 0.7216, 1)
 shader_parameter/finish = 2
 
 [sub_resource type="ArrayMesh" id="ArrayMesh_xlgi6"]
@@ -296,7 +310,8 @@ size = Vector3(7.26, 0.57, 4.29)
 render_priority = 0
 shader = ExtResource("2_10w8b")
 shader_parameter/foliage = ExtResource("leaves")
-shader_parameter/tint = Color(0.448, 0.573, 0.677, 1)
+shader_parameter/oak = ExtResource("oak")
+shader_parameter/tint = Color(0.4, 0.5255, 0.5922, 1)
 shader_parameter/finish = 3
 
 [sub_resource type="ArrayMesh" id="ArrayMesh_ueccr"]
@@ -318,7 +333,8 @@ size = Vector3(7.28, 0.2, 4.2)
 render_priority = 0
 shader = ExtResource("2_10w8b")
 shader_parameter/foliage = ExtResource("leaves")
-shader_parameter/tint = Color(0.40784314, 0.49411765, 0.5882353, 1)
+shader_parameter/oak = ExtResource("oak")
+shader_parameter/tint = Color(0.4706, 0.5882, 0.6431, 1)
 shader_parameter/finish = 2
 
 [sub_resource type="BoxMesh" id="BoxMesh_rehwc"]
@@ -355,7 +371,8 @@ size = Vector3(6.96, 0.006, 0.022)
 render_priority = 0
 shader = ExtResource("2_10w8b")
 shader_parameter/foliage = ExtResource("leaves")
-shader_parameter/tint = Color(0.8784314, 0.7019608, 0.5372549, 1)
+shader_parameter/oak = ExtResource("oak")
+shader_parameter/tint = Color(0.5922, 0.4039, 0.2863, 1)
 shader_parameter/finish = 1
 
 [sub_resource type="ArrayMesh" id="ArrayMesh_rprk7"]
@@ -422,7 +439,8 @@ size = Vector3(1.6, 1.72, 2.65)
 render_priority = 0
 shader = ExtResource("2_10w8b")
 shader_parameter/foliage = ExtResource("leaves")
-shader_parameter/tint = Color(0.76, 0.567, 0.41, 1)
+shader_parameter/oak = ExtResource("oak")
+shader_parameter/tint = Color(0.7529, 0.5961, 0.4275, 1)
 shader_parameter/finish = 1
 
 [sub_resource type="ArrayMesh" id="ArrayMesh_3wl4k"]
@@ -444,7 +462,8 @@ size = Vector3(1.66, 0.16, 2.74)
 render_priority = 0
 shader = ExtResource("2_10w8b")
 shader_parameter/foliage = ExtResource("leaves")
-shader_parameter/tint = Color(0.84705883, 0.6745098, 0.5137255, 1)
+shader_parameter/oak = ExtResource("oak")
+shader_parameter/tint = Color(0.7843, 0.6235, 0.4627, 1)
 shader_parameter/finish = 1
 
 [sub_resource type="ArrayMesh" id="ArrayMesh_je0c6"]
@@ -466,7 +485,8 @@ size = Vector3(0.12, 0.43, 2.4)
 render_priority = 0
 shader = ExtResource("2_10w8b")
 shader_parameter/foliage = ExtResource("leaves")
-shader_parameter/tint = Color(0.5803922, 0.4117647, 0.27058825, 1)
+shader_parameter/oak = ExtResource("oak")
+shader_parameter/tint = Color(0.4353, 0.2824, 0.2157, 1)
 shader_parameter/finish = 1
 
 [sub_resource type="ArrayMesh" id="ArrayMesh_1dbc5"]
@@ -698,6 +718,64 @@ material = SubResource("UnderFeet")
 [sub_resource type="PlaneMesh" id="StoolShade"]
 size = Vector2(2.83, 1.94)
 material = SubResource("UnderStool")
+
+[sub_resource type="StandardMaterial3D" id="Print"]
+albedo_texture = ExtResource("coast")
+roughness = 0.94
+
+[sub_resource type="QuadMesh" id="Picture"]
+material = SubResource("Print")
+size = Vector2(1.79,1.084)
+
+[sub_resource type="ShaderMaterial" id="Cane"]
+shader = ExtResource("2_10w8b")
+shader_parameter/oak = ExtResource("oak")
+shader_parameter/foliage = ExtResource("leaves")
+shader_parameter/tint = Color(0.85,0.69,0.48,1)
+shader_parameter/finish = 6
+
+[sub_resource type="BoxMesh" id="Inset"]
+size = Vector3(3.38,0.87,0.043)
+material = SubResource("Cane")
+
+[sub_resource type="BoxMesh" id="Cap"]
+size = Vector3(7.55,0.105,0.44)
+material = SubResource("ShaderMaterial_1nuto")
+
+[sub_resource type="BoxMesh" id="Stile"]
+size = Vector3(0.16,1.29,0.12)
+material = SubResource("ShaderMaterial_u2o5o")
+
+[sub_resource type="StandardMaterial3D" id="Glaze"]
+albedo_color = Color(0.17,0.38,0.35,1)
+roughness = 0.22
+
+[sub_resource type="SphereMesh" id="LampBase"]
+radius = 0.212
+height = 0.396
+material = SubResource("Glaze")
+radial_segments = 24
+rings = 12
+
+[sub_resource type="StandardMaterial3D" id="Brass"]
+albedo_color = Color(0.83,0.61,0.35,1)
+metallic = 0.48
+roughness = 0.28
+
+[sub_resource type="CylinderMesh" id="Collar"]
+height = 0.08
+top_radius = 0.087
+bottom_radius = 0.105
+radial_segments = 20
+material = SubResource("Brass")
+
+[sub_resource type="BoxMesh" id="Seam"]
+material = SubResource("ShaderMaterial_1nuto")
+size = Vector3(7.47,0.053,4.315)
+
+[sub_resource type="BoxMesh" id="SupportRail"]
+material = SubResource("ShaderMaterial_1nuto")
+size = Vector3(1.67,0.106,0.118)
 
 [node name="Bedroom" type="Node3D" unique_id=147359510]
 
@@ -1222,7 +1300,7 @@ shape = SubResource("BoxShape3D_f01kx")
 
 [node name="BottomHandle" type="MeshInstance3D" parent="Dresser" unique_id=1002609386]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.9100001, 0.37, 0)
-material_override = SubResource("ShaderMaterial_1nuto")
+material_override = SubResource("Brass")
 mesh = SubResource("ArrayMesh_1dbc5")
 
 [node name="Body" type="StaticBody3D" parent="Dresser/BottomHandle" unique_id=1150844806]
@@ -1242,7 +1320,7 @@ shape = SubResource("BoxShape3D_f01kx")
 
 [node name="MiddleHandle" type="MeshInstance3D" parent="Dresser" unique_id=181775673]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.9100001, 0.86, 0)
-material_override = SubResource("ShaderMaterial_1nuto")
+material_override = SubResource("Brass")
 mesh = SubResource("ArrayMesh_1dbc5")
 
 [node name="Body" type="StaticBody3D" parent="Dresser/MiddleHandle" unique_id=391176406]
@@ -1262,7 +1340,7 @@ shape = SubResource("BoxShape3D_f01kx")
 
 [node name="TopHandle" type="MeshInstance3D" parent="Dresser" unique_id=2123281681]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.9100001, 1.35, 0)
-material_override = SubResource("ShaderMaterial_1nuto")
+material_override = SubResource("Brass")
 mesh = SubResource("ArrayMesh_1dbc5")
 
 [node name="Body" type="StaticBody3D" parent="Dresser/TopHandle" unique_id=1582519123]
@@ -1396,14 +1474,49 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.05700016)
 material_override = SubResource("StandardMaterial3D_gplqn")
 mesh = SubResource("ArrayMesh_v35ay")
 
-[node name="Sun" type="MeshInstance3D" parent="WallArt" unique_id=1149060016]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.30999994, 0.13000011, 0.07399988)
-material_override = SubResource("StandardMaterial3D_fmbe5")
-mesh = SubResource("ArrayMesh_ge3xn")
+[node name="Riviera" type="MeshInstance3D" parent="WallArt"]
+position = Vector3(0,0,0.072)
+mesh = SubResource("Picture")
+cast_shadow = 0
 
-[node name="Hills" type="MeshInstance3D" parent="WallArt" unique_id=1861339051]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.14999998, -0.25, 0.08500004)
-material_override = SubResource("StandardMaterial3D_unobt")
-mesh = SubResource("ArrayMesh_4ntpd")
+[node name="RattanWest" type="MeshInstance3D" parent="Bed"]
+position = Vector3(-1.817,2.27,-1.912)
+mesh = SubResource("Inset")
+
+[node name="RattanEast" type="MeshInstance3D" parent="Bed"]
+position = Vector3(1.817,2.27,-1.912)
+mesh = SubResource("Inset")
+
+[node name="Crest" type="MeshInstance3D" parent="Bed"]
+position = Vector3(0,2.916,-2.1)
+mesh = SubResource("Cap")
+
+[node name="CenterPost" type="MeshInstance3D" parent="Bed"]
+position = Vector3(0,2.248,-1.915)
+mesh = SubResource("Stile")
+
+[node name="LeftPost" type="MeshInstance3D" parent="Bed"]
+position = Vector3(-3.651,2.248,-1.915)
+mesh = SubResource("Stile")
+
+[node name="RightPost" type="MeshInstance3D" parent="Bed"]
+position = Vector3(3.651,2.248,-1.915)
+mesh = SubResource("Stile")
+
+[node name="Apron" type="MeshInstance3D" parent="Bed"]
+position = Vector3(0,0.525,0)
+mesh = SubResource("Seam")
+
+[node name="GlazedBase" type="MeshInstance3D" parent="Dresser/TableLamp"]
+position = Vector3(0,0.239,0)
+mesh = SubResource("LampBase")
+
+[node name="BrassNeck" type="MeshInstance3D" parent="Dresser/TableLamp"]
+position = Vector3(0,0.443,0)
+mesh = SubResource("Collar")
+
+[node name="Brace" type="MeshInstance3D" parent="Footstool"]
+position = Vector3(0,0.255,0)
+mesh = SubResource("SupportRail")
 
 [editable path="Window"]

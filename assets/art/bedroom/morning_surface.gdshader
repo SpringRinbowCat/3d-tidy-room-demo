@@ -1,5 +1,7 @@
 shader_type spatial;
 
+#include "res://assets/art/study-room/craft.gdshaderinc"
+
 uniform vec4 tint : source_color;
 uniform int finish;
 uniform sampler2D foliage : source_color, filter_linear_mipmap, repeat_disable;
@@ -54,7 +56,7 @@ void fragment() {
     float texture_tone;
     if (finish == 1) {
         float bend = grain(uv * vec2(0.47, 2.5));
-        texture_tone = 0.08 * bend + 0.066 * grain(uv * vec2(0.9, 24.0) + bend * 1.6);
+        texture_tone = 0.03 * bend + 0.023 * grain(uv * vec2(0.9, 24.0) + bend * 1.6);
     } else {
         texture_tone = 0.028 * grain(uv * 42.0) + 0.032 * grain(uv * 3.3);
     }
@@ -72,7 +74,7 @@ void fragment() {
     float bounce = 1.0 - 0.21 * corner - 0.24 * seam;
     vec3 offset = (room_point - window_center) * vec3(0.21, 0.45, 0.36);
     float sky = max(0.0, 1.0 - dot(offset, offset) * 0.54);
-    ALBEDO = tint.rgb * (bounce + texture_tone + sky * vec3(0.13, 0.105, 0.065));
+    ALBEDO = surface_color(tint.rgb, finish, room_point, local_point, n) * (bounce + texture_tone + sky * vec3(0.13, 0.105, 0.065));
     ROUGHNESS = finish == 1 ? 0.68 : 0.95;
     sunlight = window_light(room_point) * smoothstep(0.25, 0.85, n.y);
 }

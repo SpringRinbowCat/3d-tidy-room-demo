@@ -4,6 +4,8 @@
 [ext_resource type="Shader" path="res://assets/art/study-room/study_surface.gdshader" id="2_7l138"]
 [ext_resource type="Shader" path="res://assets/art/study-room/window_sunlight.gdshader" id="3_6yncy"]
 
+[ext_resource type="Texture2D" path="res://assets/art/study-room/oak.png" id="oak"]
+
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_21i1h"]
 albedo_color = Color(0.9372549, 0.89411765, 0.8156863, 1)
 roughness = 0.75
@@ -63,6 +65,7 @@ size = Vector3(0.1, 0.1, 2.45)
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_kuraa"]
 render_priority = 0
 shader = ExtResource("2_7l138")
+shader_parameter/oak = ExtResource("oak")
 shader_parameter/tint = Color(0.7294118, 0.53333336, 0.3254902, 1)
 shader_parameter/finish = 1
 
@@ -88,6 +91,18 @@ shader_parameter/foliage = ExtResource("1_tvion")
 
 [sub_resource type="PlaneMesh" id="PlaneMesh_5mm28"]
 size = Vector2(2.3, 4.5)
+
+[sub_resource type="BoxMesh" id="Reveal"]
+material = SubResource("StandardMaterial3D_21i1h")
+size = Vector3(0.17,2.46,0.086)
+
+[sub_resource type="BoxMesh" id="Lintel"]
+material = SubResource("ShaderMaterial_kuraa")
+size = Vector3(0.22,0.082,2.78)
+
+[sub_resource type="BoxMesh" id="Sash"]
+material = SubResource("StandardMaterial3D_21i1h")
+size = Vector3(0.048,2.18,0.039)
 
 [node name="Window" type="Node3D" unique_id=2015670301]
 
@@ -142,3 +157,28 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.55, -0.032, -0.62)
 material_override = SubResource("ShaderMaterial_2njw3")
 cast_shadow = 0
 mesh = SubResource("PlaneMesh_5mm28")
+
+[node name="NearReveal" type="MeshInstance3D" parent="."]
+cast_shadow = 0
+position = Vector3(-5.61,3.05,-0.65)
+mesh = SubResource("Reveal")
+
+[node name="FarReveal" type="MeshInstance3D" parent="."]
+cast_shadow = 0
+position = Vector3(-5.61,3.05,-3.15)
+mesh = SubResource("Reveal")
+
+[node name="TopCasing" type="MeshInstance3D" parent="."]
+cast_shadow = 0
+position = Vector3(-5.62,4.32,-1.9)
+mesh = SubResource("Lintel")
+
+[node name="RightSash" type="MeshInstance3D" parent="."]
+cast_shadow = 0
+position = Vector3(-5.62,3.05,-1.30)
+mesh = SubResource("Sash")
+
+[node name="LeftSash" type="MeshInstance3D" parent="."]
+cast_shadow = 0
+position = Vector3(-5.62,3.05,-2.50)
+mesh = SubResource("Sash")

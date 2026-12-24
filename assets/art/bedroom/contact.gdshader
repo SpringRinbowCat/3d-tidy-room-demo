@@ -8,5 +8,5 @@ void fragment() {
     vec2 outside = max(abs(UV * 2.0 - 1.0) - core, vec2(0.0));
     float edge = length(outside / (1.0 - core));
     ALBEDO = shade.rgb;
-    ALPHA = shade.a * (1.0 - smoothstep(0.0, 1.0, edge));
+    ALPHA = shade.a * pow(1.0 - smoothstep(0.0, 1.0, edge), 1.45);
 }
