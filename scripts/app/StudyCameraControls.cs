@@ -29,7 +29,7 @@ internal sealed class StudyCameraControls
     private bool _mouseDragged;
     private bool _holdingItem;
     private Tween? _viewTween;
-    private (Vector3 Position, float Size)? _beforeHint;
+    private float? _sizeBeforeHint;
 
     public StudyCameraControls(Camera3D camera)
     {
@@ -92,23 +92,27 @@ internal sealed class StudyCameraControls
     {
         ClearPointers();
         StopViewTween();
-        _beforeHint = null;
+        _sizeBeforeHint = null;
         _camera.GlobalPosition = _defaultPosition;
         SetViewSize(_defaultSize / zoom);
     }
 
     public void FocusHint(Vector3 target)
     {
-        _beforeHint ??= (_camera.GlobalPosition, ViewSize);
+        _sizeBeforeHint ??= ViewSize;
         float size = Mathf.Min(ViewSize, _defaultSize / 1.7f);
         AnimateView(ClampPosition(target, size), size, .32);
     }
 
     public void ReleaseHint()
     {
-        if (_beforeHint is not { } view) return;
-        _beforeHint = null;
-        AnimateView(view.Position, view.Size, .26);
+        if (_sizeBeforeHint is not { } size) return;
+        _sizeBeforeHint = null;
+        StopViewTween();
+        if (Mathf.IsEqualApprox(size, ViewSize)) return;
+        _viewTween = _camera.CreateTween();
+        _viewTween.TweenMethod(Callable.From<float>(SetViewSize), ViewSize, size, .26)
+            .SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
     }
 
     private void AnimateView(Vector3 position, float size, double duration)
@@ -147,11 +151,14 @@ internal sealed class StudyCameraControls
 
     public void CancelGesture()
     {
-        if (_touches.Count > 0 || _mouseDown)
-        {
-            ClearPointers();
-            ReturnToCenter();
-        }
+        if (_touches.Count > 0 || _mouseDown) EndGesture();
+    }
+
+    private void EndGesture()
+    {
+        // At default zoom the lens can leave the view off-center. Only a drag should recenter it.
+        if ((_touchGesture || _mouseDragged) && !_holdingItem) ReturnToCenter();
+        ClearPointers();
     }
 
     private void ClearPointers()
@@ -215,8 +222,7 @@ internal sealed class StudyCameraControls
                 if (_touches.Count == 0)
                 {
                     tapped = !_touchGesture && !touch.Canceled && IsTap(_touchStart, touch.Position);
-                    ClearPointers();
-                    ReturnToCenter();
+                    EndGesture();
                 }
 
                 return true;
@@ -229,8 +235,7 @@ internal sealed class StudyCameraControls
                 return true;
             case InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: false } mouse when _mouseDown:
                 tapped = !_mouseDragged && !mouse.Canceled && IsTap(_mouseStart, mouse.Position);
-                ClearPointers();
-                ReturnToCenter();
+                EndGesture();
                 return true;
             default:
                 return false;
@@ -282,11 +287,11 @@ internal sealed class StudyCameraControls
             if (PracticingZoom && sizeScale is < 1f) PracticeZoom();
             return;
         }
-        // A deliberate pan or zoom takes ownership of the view, even while a hint is active.
-        _beforeHint = null;
         Vector3 anchor = _camera.ProjectPosition(previous, _projectionDepth);
         if (sizeScale is { } scale)
         {
+            // Only a manual zoom overrides the lens's saved magnification.
+            if (!Mathf.IsEqualApprox(scale, 1f)) _sizeBeforeHint = null;
             SetViewSize(Mathf.Clamp(ViewSize * scale, _defaultSize / MaxZoom, _defaultSize * 1.15f));
             if (AtDefaultScaleOrWider)
             {

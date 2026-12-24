@@ -250,13 +250,22 @@ public partial class PlayChecks : Node
             throw new InvalidOperationException("Skipped the guided lens");
         await UseGuidedTool(Booster.Lens);
         CheckHintFraming("book_8");
-        await Boot();
-        await Click("PrimaryChoice");
-        CheckResumedHint("book_8");
+        if (legacy)
+        {
+            await Boot();
+            await Click("PrimaryChoice");
+            CheckResumedHint("book_8");
+        }
+        var bookView = Camera.Position;
         Tap(Target(Room.FindItem("book_8")!));
         await Delay(.7);
-        Tap(Target(Room.FindItem("pen_9")!));
+        var pen = Target(Room.FindItem("pen_9")!);
+        if (!Camera.Position.IsEqualApprox(bookView) || !Mathf.IsEqualApprox(Camera.Fov, 8) ||
+            !GetViewport().GetVisibleRect().HasPoint(pen))
+            throw new InvalidOperationException($"Unexpected camera or offscreen guided pen at {pen}");
+        Tap(pen);
         await Delay(.8);
+        if (Room.FindItem("pen_9") != null) throw new InvalidOperationException($"Blocked guided pen at {pen}");
         await Boot();
         await Click("PrimaryChoice");
         await UseGuidedTool(Booster.Undo);
@@ -554,6 +563,8 @@ public partial class PlayChecks : Node
         await Delay(.3);
         var hint = StudyProgress.Load()!.Checkpoint!.Hints!.Single();
         CheckHintFraming(hint);
+        var focused = Camera.Position;
+        if (focused.IsEqualApprox(start)) throw new InvalidOperationException("Expected an off-center lens target");
         if (Room.FindItem(hint) is not { CategoryId: "slippers", IsConcealed: false } || Button("UseLens").Disabled)
             throw new InvalidOperationException("Lens skipped the first visible order at equal progress");
         foreach (string id in new[] { "slippers_3", "slippers_7", "slippers_11", "slippers_15",
@@ -561,8 +572,18 @@ public partial class PlayChecks : Node
         {
             Tap(Target(Room.FindItem(id)!));
             await Delay(.31);
-            if (id == hint && (!Mathf.IsEqualApprox(Camera.Fov, startFov) || !Camera.Position.IsEqualApprox(start)))
-                throw new InvalidOperationException("Collecting a highlighted item did not restore the view");
+            if (id != hint) continue;
+            if (!Mathf.IsEqualApprox(Camera.Fov, startFov) || !Camera.Position.IsEqualApprox(focused))
+                throw new InvalidOperationException("Lens pickup should restore only zoom");
+            var empty = new Vector2(80, 400);
+            MouseClick(empty);
+            await Delay(.3);
+            if (!Camera.Position.IsEqualApprox(focused))
+                throw new InvalidOperationException("A tap after lens pickup recentered the view");
+            DragView(empty, empty + Vector2.Right * 50);
+            await Delay(.3);
+            if (!Camera.Position.IsEqualApprox(start))
+                throw new InvalidOperationException("Default zoom drag no longer returned to center");
         }
         var hidden = new OrderBook([new("socks", "袜子", 6, 4), new("sleep_mask", "眼罩", 4, 3),
             new("pillow", "枕头", 4)]);
@@ -609,6 +630,13 @@ public partial class PlayChecks : Node
         GD.Print("Lens priority, zoom, restore, manual override and concealed targets passed");
     }
 
+    private void DragView(Vector2 from, Vector2 to)
+    {
+        Touch(from, true);
+        GetViewport().PushInput(new InputEventScreenDrag { Position = to, Index = 0 }, true);
+        Touch(to, false);
+    }
+
     private async Task CheckMultipleHints()
     {
         using var legacy = new ConfigFile();
@@ -625,17 +653,20 @@ public partial class PlayChecks : Node
         new StudyProgress { LevelIndex = 2, TutorialCompleted = true, Tools = new Stock(10, 0, 0) }.Save();
         await Boot();
         await Click("PlayLevel");
-        var start = Camera.Position;
         await UseTool(Booster.Lens);
         await UseTool(Booster.Lens);
         var pair = StudyProgress.Load()!.Checkpoint!.Hints!;
         if (pair.Length != 2 || pair[0] == pair[1])
             throw new InvalidOperationException("Repeated lens use lost or duplicated a target");
         CheckHintFraming(pair[1]);
+        var focused = Camera.Position;
+        DragView(new Vector2(800, 450), new Vector2(860, 485));
+        var panned = Camera.Position;
+        if (panned.IsEqualApprox(focused)) throw new InvalidOperationException("Could not pan after using the lens");
         Tap(Target(Room.FindItem(pair[1])!));
         await Delay(.6);
-        if (!Camera.Position.IsEqualApprox(start) || !StudyProgress.Load()!.Checkpoint!.Hints!.SequenceEqual(pair.Take(1)))
-            throw new InvalidOperationException("Collecting the latest hint lost the original view or the earlier hint");
+        if (!Camera.Position.IsEqualApprox(panned) || !StudyProgress.Load()!.Checkpoint!.Hints!.SequenceEqual(pair.Take(1)))
+            throw new InvalidOperationException("Collecting the latest hint lost the manual pan or the earlier hint");
         CheckResumedHint(pair[0]);
         for (int i = 0; i < 6; i++) await UseTool(Booster.Lens);
         var all = StudyProgress.Load()!.Checkpoint!.Hints!;
