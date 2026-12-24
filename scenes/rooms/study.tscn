@@ -13,6 +13,10 @@
 [ext_resource type="PackedScene" path="res://scenes/rooms/drapery.tscn" id="drapes"]
 [ext_resource type="Shader" path="res://assets/art/study-room/linen.gdshader" id="pleat"]
 
+[ext_resource type="PackedScene" path="res://scenes/rooms/olive.tscn" id="shoot"]
+[ext_resource type="Texture2D" path="res://assets/art/study-room/botanical-print.png" id="lemons"]
+[ext_resource type="Texture2D" path="res://assets/art/bedroom/riviera.png" id="view"]
+
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_7qhj1"]
 render_priority = 0
 shader = ExtResource("2_0awho")
@@ -521,18 +525,6 @@ shader_parameter/garden = ExtResource("sky")
 shader_parameter/tint = Color(0.4118, 0.4392, 0.3216, 1)
 shader_parameter/finish = 2
 
-[sub_resource type="ArrayMesh" id="ArrayMesh_bjf3p"]
-_surfaces = [{
-"aabb": AABB(-3.825, -0.067499995, -0.61, 7.65, 0.13499999, 1.22),
-"format": 34359742471,
-"index_count": 1764,
-"index_data": PackedByteArray("AAAIAAEAAQAIAAkAAQAJAAIAAgAJAAoAAgAKAAMAAwAKAAsAAwALAAQABAALAAwABAAMAAUABQAMAA0ABQANAAYABgANAA4ABgAOAAcABwAOAA8ACAAQAAkACQAQABEACQARAAoACgARABIACgASAAsACwASABMACwATAAwADAATABQADAAUAA0ADQAUABUADQAVAA4ADgAVABYADgAWAA8ADwAWABcAEAAYABEAEQAYABkAEQAZABIAEgAZABoAEgAaABMAEwAaABsAEwAbABQAFAAbABwAFAAcABUAFQAcAB0AFQAdABYAFgAdAB4AFgAeABcAFwAeAB8AGAAgABkAGQAgACEAGQAhABoAGgAhACIAGgAiABsAGwAiACMAGwAjABwAHAAjACQAHAAkAB0AHQAkACUAHQAlAB4AHgAlACYAHgAmAB8AHwAmACcAIAAoACEAIQAoACkAIQApACIAIgApACoAIgAqACMAIwAqACsAIwArACQAJAArACwAJAAsACUAJQAsAC0AJQAtACYAJgAtAC4AJgAuACcAJwAuAC8AKAAwACkAKQAwADEAKQAxACoAKgAxADIAKgAyACsAKwAyADMAKwAzACwALAAzADQALAA0AC0ALQA0ADUALQA1AC4ALgA1ADYALgA2AC8ALwA2ADcAMAA4ADEAMQA4ADkAMQA5ADIAMgA5ADoAMgA6ADMAMwA6ADsAMwA7ADQANAA7ADwANAA8ADUANQA8AD0ANQA9ADYANgA9AD4ANgA+ADcANwA+AD8AQABIAEEAQQBIAEkAQQBJAEIAQgBJAEoAQgBKAEMAQwBKAEsAQwBLAEQARABLAEwARABMAEUARQBMAE0ARQBNAEYARgBNAE4ARgBOAEcARwBOAE8ASABQAEkASQBQAFEASQBRAEoASgBRAFIASgBSAEsASwBSAFMASwBTAEwATABTAFQATABUAE0ATQBUAFUATQBVAE4ATgBVAFYATgBWAE8ATwBWAFcAUABYAFEAUQBYAFkAUQBZAFIAUgBZAFoAUgBaAFMAUwBaAFsAUwBbAFQAVABbAFwAVABcAFUAVQBcAF0AVQBdAFYAVgBdAF4AVgBeAFcAVwBeAF8AWABgAFkAWQBgAGEAWQBhAFoAWgBhAGIAWgBiAFsAWwBiAGMAWwBjAFwAXABjAGQAXABkAF0AXQBkAGUAXQBlAF4AXgBlAGYAXgBmAF8AXwBmAGcAYABoAGEAYQBoAGkAYQBpAGIAYgBpAGoAYgBqAGMAYwBqAGsAYwBrAGQAZABrAGwAZABsAGUAZQBsAG0AZQBtAGYAZgBtAG4AZgBuAGcAZwBuAG8AaABwAGkAaQBwAHEAaQBxAGoAagBxAHIAagByAGsAawByAHMAawBzAGwAbABzAHQAbAB0AG0AbQB0AHUAbQB1AG4AbgB1AHYAbgB2AG8AbwB2AHcAcAB4AHEAcQB4AHkAcQB5AHIAcgB5AHoAcgB6AHMAcwB6AHsAcwB7AHQAdAB7AHwAdAB8AHUAdQB8AH0AdQB9AHYAdgB9AH4AdgB+AHcAdwB+AH8AgACIAIEAgQCIAIkAgQCJAIIAggCJAIoAggCKAIMAgwCKAIsAgwCLAIQAhACLAIwAhACMAIUAhQCMAI0AhQCNAIYAhgCNAI4AhgCOAIcAhwCOAI8AiACQAIkAiQCQAJEAiQCRAIoAigCRAJIAigCSAIsAiwCSAJMAiwCTAIwAjACTAJQAjACUAI0AjQCUAJUAjQCVAI4AjgCVAJYAjgCWAI8AjwCWAJcAkACYAJEAkQCYAJkAkQCZAJIAkgCZAJoAkgCaAJMAkwCaAJsAkwCbAJQAlACbAJwAlACcAJUAlQCcAJ0AlQCdAJYAlgCdAJ4AlgCeAJcAlwCeAJ8AmACgAJkAmQCgAKEAmQChAJoAmgChAKIAmgCiAJsAmwCiAKMAmwCjAJwAnACjAKQAnACkAJ0AnQCkAKUAnQClAJ4AngClAKYAngCmAJ8AnwCmAKcAoACoAKEAoQCoAKkAoQCpAKIAogCpAKoAogCqAKMAowCqAKsAowCrAKQApACrAKwApACsAKUApQCsAK0ApQCtAKYApgCtAK4ApgCuAKcApwCuAK8AqACwAKkAqQCwALEAqQCxAKoAqgCxALIAqgCyAKsAqwCyALMAqwCzAKwArACzALQArAC0AK0ArQC0ALUArQC1AK4ArgC1ALYArgC2AK8ArwC2ALcAsAC4ALEAsQC4ALkAsQC5ALIAsgC5ALoAsgC6ALMAswC6ALsAswC7ALQAtAC7ALwAtAC8ALUAtQC8AL0AtQC9ALYAtgC9AL4AtgC+ALcAtwC+AL8AwADIAMEAwQDIAMkAwQDJAMIAwgDJAMoAwgDKAMMAwwDKAMsAwwDLAMQAxADLAMwAxADMAMUAxQDMAM0AxQDNAMYAxgDNAM4AxgDOAMcAxwDOAM8AyADQAMkAyQDQANEAyQDRAMoAygDRANIAygDSAMsAywDSANMAywDTAMwAzADTANQAzADUAM0AzQDUANUAzQDVAM4AzgDVANYAzgDWAM8AzwDWANcA0ADYANEA0QDYANkA0QDZANIA0gDZANoA0gDaANMA0wDaANsA0wDbANQA1ADbANwA1ADcANUA1QDcAN0A1QDdANYA1gDdAN4A1gDeANcA1wDeAN8A2ADgANkA2QDgAOEA2QDhANoA2gDhAOIA2gDiANsA2wDiAOMA2wDjANwA3ADjAOQA3ADkAN0A3QDkAOUA3QDlAN4A3gDlAOYA3gDmAN8A3wDmAOcA4ADoAOEA4QDoAOkA4QDpAOIA4gDpAOoA4gDqAOMA4wDqAOsA4wDrAOQA5ADrAOwA5ADsAOUA5QDsAO0A5QDtAOYA5gDtAO4A5gDuAOcA5wDuAO8A6ADwAOkA6QDwAPEA6QDxAOoA6gDxAPIA6gDyAOsA6wDyAPMA6wDzAOwA7ADzAPQA7AD0AO0A7QD0APUA7QD1AO4A7gD1APYA7gD2AO8A7wD2APcA8AD4APEA8QD4APkA8QD5APIA8gD5APoA8gD6APMA8wD6APsA8wD7APQA9AD7APwA9AD8APUA9QD8AP0A9QD9APYA9gD9AP4A9gD+APcA9wD+AP8AAAEIAQEBAQEIAQkBAQEJAQIBAgEJAQoBAgEKAQMBAwEKAQsBAwELAQQBBAELAQwBBAEMAQUBBQEMAQ0BBQENAQYBBgENAQ4BBgEOAQcBBwEOAQ8BCAEQAQkBCQEQAREBCQERAQoBCgERARIBCgESAQsBCwESARMBCwETAQwBDAETARQBDAEUAQ0BDQEUARUBDQEVAQ4BDgEVARYBDgEWAQ8BDwEWARcBEAEYAREBEQEYARkBEQEZARIBEgEZARoBEgEaARMBEwEaARsBEwEbARQBFAEbARwBFAEcARUBFQEcAR0BFQEdARYBFgEdAR4BFgEeARcBFwEeAR8BGAEgARkBGQEgASEBGQEhARoBGgEhASIBGgEiARsBGwEiASMBGwEjARwBHAEjASQBHAEkAR0BHQEkASUBHQElAR4BHgElASYBHgEmAR8BHwEmAScBIAEoASEBIQEoASkBIQEpASIBIgEpASoBIgEqASMBIwEqASsBIwErASQBJAErASwBJAEsASUBJQEsAS0BJQEtASYBJgEtAS4BJgEuAScBJwEuAS8BKAEwASkBKQEwATEBKQExASoBKgExATIBKgEyASsBKwEyATMBKwEzASwBLAEzATQBLAE0AS0BLQE0ATUBLQE1AS4BLgE1ATYBLgE2AS8BLwE2ATcBMAE4ATEBMQE4ATkBMQE5ATIBMgE5AToBMgE6ATMBMwE6ATsBMwE7ATQBNAE7ATwBNAE8ATUBNQE8AT0BNQE9ATYBNgE9AT4BNgE+ATcBNwE+AT8BQAFIAUEBQQFIAUkBQQFJAUIBQgFJAUoBQgFKAUMBQwFKAUsBQwFLAUQBRAFLAUwBRAFMAUUBRQFMAU0BRQFNAUYBRgFNAU4BRgFOAUcBRwFOAU8BSAFQAUkBSQFQAVEBSQFRAUoBSgFRAVIBSgFSAUsBSwFSAVMBSwFTAUwBTAFTAVQBTAFUAU0BTQFUAVUBTQFVAU4BTgFVAVYBTgFWAU8BTwFWAVcBUAFYAVEBUQFYAVkBUQFZAVIBUgFZAVoBUgFaAVMBUwFaAVsBUwFbAVQBVAFbAVwBVAFcAVUBVQFcAV0BVQFdAVYBVgFdAV4BVgFeAVcBVwFeAV8BWAFgAVkBWQFgAWEBWQFhAVoBWgFhAWIBWgFiAVsBWwFiAWMBWwFjAVwBXAFjAWQBXAFkAV0BXQFkAWUBXQFlAV4BXgFlAWYBXgFmAV8BXwFmAWcBYAFoAWEBYQFoAWkBYQFpAWIBYgFpAWoBYgFqAWMBYwFqAWsBYwFrAWQBZAFrAWwBZAFsAWUBZQFsAW0BZQFtAWYBZgFtAW4BZgFuAWcBZwFuAW8BaAFwAWkBaQFwAXEBaQFxAWoBagFxAXIBagFyAWsBawFyAXMBawFzAWwBbAFzAXQBbAF0AW0BbQF0AXUBbQF1AW4BbgF1AXYBbgF2AW8BbwF2AXcBcAF4AXEBcQF4AXkBcQF5AXIBcgF5AXoBcgF6AXMBcwF6AXsBcwF7AXQBdAF7AXwBdAF8AXUBdQF8AX0BdQF9AXYBdgF9AX4BdgF+AXcBdwF+AX8B"),
-"primitive": 3,
-"uv_scale": Vector4(0, 0, 0, 0),
-"vertex_count": 384,
-"vertex_data": PackedByteArray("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//////9/AID//////38AgAAA/991YrCTAADMzJNXrqEAAP+/VVWqqrXtI8kys8ysqepU1TqxiZ1l5mXmqqqqiv/f//+dWOuE/9///51Y64SZGWXm/0//j1UVVNXXUPGaSRIjyUhSkaT/3//PLbqKrmzbbNviuDiOVNWp6uxE64TMzP//oTx4jczM//+hPHiNqiqp6jc9eZOSJGzbj0KYmf8f/89SSgehVNVU1WGnTcz/z//f6CJzkSPJte1mJjKT/7///6oqVJX/v///qipUlds2te3/L/+X/y//39s2bZuqKlTV/z//n6oqVNX/P/+f/y//zxBCKKXbNiPJJEkjqf8//79VVaqq/z//v1VVqqokSdq2kWQjqf9P/6+ccyilVFWpqv9//5//L//f2zZtm9s2bNsyM0eh/z9U1eQ1a6jMTMzMXkPJq8xMzMxeQ8mrVVX/v1RVqqptW9q2ZWZlpv9f/6+ccweh2za17f8v/5f/P6nq9CabnsxMZeb/H/+n/1//32InOrH/X//fYic6sWVmy8z/P/+vqmr/v1VVqaq2bdq2kWSRpP+///+qKlSVMrP///IaUJ7/n///2AlOrP9///8AAP+//3///wAA/7//f//fYicSu/9/y8xeQ4ay/3//v1VVqar/v///qipUlTKz///yGlCe/5///9gJTqz/f///AAD/v/9///8AAP+//3//32InErv/f8vMXkOGsv9//79VVamqI8m17WYmMpP/v6nq2Al1ojKzZeZVFVTV/5//32InxM7/n//fYifEzpmZy8z/L//HVJX/v+Q1oLxIktq2JElIsv/P/9/oInORI8ls23EccNz/v1TVEzuc2DKzzMxeQzXUMrPMzF5DNdSpqv+/yELozZGk2rZwPR3F/5//rxBCzblU1VTVYadNzP/P/88WXRbdI8kjyZlZmNn/v/+/VVVU1f+//79VVVTV2rbatv9P/8//r/+vJEkjyaqqqar/P/+/VFVVVWGnTcz/T/9PFl0W3SRJJEmZWZjZ/z//P1VVVNX/P/8/VVVU1ds22zb/T//P/y//LyRJI8mqKqoq/z//v/9f/0/oInORbVskSXEccNxVVf8/Ezuc2MxMMjNeQzXUzEwyM15DNdT/P6oqyELozds2kiRwPR3F/y//HxBCzbm2bSRJZiYyk6pq/z/YCXWiZWYzM1UVVNX/X/8fYifEzv9f/x9iJ8TOzEyZGf8v/8f/P1UV5DWgvNs2SRIkSUiy/3//P6oqVJX/fzMz8hpQnv9//x/YCU6s/38AAAAA/7//fwAAAAD/v/+fAABiJxK7MrMAAF5DhrL/vwAAVVWpqv9//z+qKlSV/38zM/IaUJ7/f/8f2AlOrP9/AAAAAP+//38AAAAA/7//nwAAYicSuzKzAABeQ4ay/78AAFVVqapIkiRJ/y//l1SV/z/0JpuemZkzM/8f/6f/n/8fYic6sf+f/x9iJzqxMrOZGf8//6//v1UVVVWpqiPJSRKRZJGk/5//T9s2bZuRpCRJMjNHoamq/z/kNWuoMrMyM15DyasyszIzXkPJq/+/qipUVaqqI8mSJGVmZab/z/8fnHMHoaqqVVX/P/+f/6//TxBCKKXatiRJJEkjqf+//z9VVaqq/7//P1VVqqojyds2kWQjqf/P/y+ccyilVNWqKv9//5+qqlVV/z//n/+v/08QQiil2rYkSSRJI6n/v/8/VVWqqv+//z9VVaqqI8nbNpFkI6n/z/8vnHMopVTVqir/f/+f/6//X1JKB6Hatm1bzExlpv+/VVVVVaqqzMzMTA1lyavMzMxMDWXJq1TV/z9CeWuobNvbNjyKZab/3/8vSJKRpNq2tm1IUpGk/7+qalVVqqrMzGZm/1//r//f/18mdjqx/9//XyZ2OrFl5sxM/4//r6nq/z/Sm4Sste3bNv+f/6f/v/9/VVWqqszM/3+TV4ay/9//f3ViErv+//9//3//v/7//3//f/+/////X4mdErv//8xMa6iGsv///z+pqqqq/7//f1RVqqrMzP9/k1eGsv/f/391YhK7/v//f/9//7/+//9//3//v////5+JnRK7//8ys2uohrL///+/qqqqqtq2SJJIUkiy/79UlddQoLzMzJiZ/1//x//f/58mdsTO/9//nyZ2xM5l5jKzVJWpyqnq/786sRK7te0jyTKzzKz/r/+fUkrNudq2kaTMTB3F/7+pqgpZ6M3MzDKzDWU11MzMMrMNZTXUVNX/vyZ2nNhs2yPJcZw4zv/f/88tuoquqqqpqv8//7//r/+vJEkjydq22rb/T//P/7//v1VVVNX/v/+/VVVU1SPJI8mZWZjZ/8//zxZdFt1U1VTVYadNzKoqqir/P/+//y//LyRJI8nbNts2/0//z/8//z9VVVTV/z//P1VVVNUkSSRJmVmY2f9P/08WXRbdVFVVVWGnTcz/H/8vUkrNuZIk2zbMTB3Fqir/PwpZ6M0yM8xMDWU11DIzzEwNZTXU/z9VVSZ2nNgkSW1bcZw4zv9P/18tuoquSRLbNkhSSLJVFf8/11CgvJkZzEz/X//H/x//XyZ2xM7/H/9fJnbEzjIzZmZUlanK/z+qajqxErskSbZtMrPMrAAA/z9UVaqqAADMTJNXhrIAAP9fdWISuwAA/3//f/+/AAD/f/9//7//H/9/iZ0SuzIz/39rqIay/z//f6qqqqoAAP+/VVWqqgAAMrOTV4ayAAD/n3ViErsAAP9//3//vwAA/3//f/+//x//f4mdErsyM/9/a6iGsv8//3+pqqqqSRIjyUhSkaRVFf+/VVWqqpkZMrP/X/+v/x//nyZ2OrH/H/+fJnY6sTIzmJn/j/+v/z9UldKbhKwkSUiS/5//p/8f/89SSgehkiQjycxMZaaqKv+/VVWqqjIzMrMNZcmrMjMysw1lyav/P6mqQnlrqCRJkaQ8imWm/0//n0iSkaSqKlTV/z//n/8v/88QQiil2zYjySRJI6n/P/+/VVWqqv8//79VVaqqJEnatpFkI6n/T/+vnHMopVRVqar/f/+f")
-}]
-
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_vmkix"]
 render_priority = 0
 shader = ExtResource("2_0awho")
@@ -715,6 +707,65 @@ top_radius = 0.07
 bottom_radius = 0.167
 height = 0.134
 radial_segments = 20
+
+[sub_resource type="StandardMaterial3D" id="Stoneware"]
+albedo_color = Color(0.775,0.68,0.51,1)
+roughness = 0.24
+metallic_specular = 0.64
+
+[sub_resource type="SphereMesh" id="Urn"]
+material = SubResource("Stoneware")
+radius = 0.234
+height = 0.515
+radial_segments = 28
+rings = 16
+
+[sub_resource type="CylinderMesh" id="Lip"]
+material = SubResource("Stoneware")
+top_radius = 0.129
+bottom_radius = 0.10
+height = 0.18
+radial_segments = 24
+
+[sub_resource type="StandardMaterial3D" id="Lemon"]
+albedo_texture = ExtResource("lemons")
+roughness = 0.91
+
+[sub_resource type="StandardMaterial3D" id="Coast"]
+albedo_texture = ExtResource("view")
+roughness = 0.88
+
+[sub_resource type="BoxMesh" id="Mount"]
+material = SubResource("StandardMaterial3D_y8yli")
+size = Vector3(1.04,0.80,0.029)
+
+[sub_resource type="QuadMesh" id="Paper"]
+size = Vector2(0.91,0.665)
+
+[sub_resource type="BoxMesh" id="Moulding"]
+size = Vector3(1.28,0.044,0.07)
+material = SubResource("Brass")
+
+[sub_resource type="TorusMesh" id="Bail"]
+material = SubResource("Brass")
+inner_radius = 0.144
+outer_radius = 0.20
+rings = 24
+ring_segments = 8
+
+[sub_resource type="CylinderMesh" id="Collar"]
+top_radius = 0.119
+bottom_radius = 0.123
+height = 0.12
+material = SubResource("ShaderMaterial_2u4d0")
+
+[sub_resource type="BoxMesh" id="LongDrawer"]
+size = Vector3(2.06,0.305,0.126)
+material = SubResource("ShaderMaterial_vmkix")
+
+[sub_resource type="BoxMesh" id="ShortDrawer"]
+size = Vector3(1.225,0.305,0.126)
+material = SubResource("ShaderMaterial_vmkix")
 
 [node name="Study" type="Node3D" unique_id=180801183]
 
@@ -1489,16 +1540,18 @@ material_override = SubResource("ShaderMaterial_vmkix")
 mesh = SubResource("ArrayMesh_lyknv")
 
 [node name="UpperPull" type="MeshInstance3D" parent="WritingDesk"]
-position = Vector3(-1.8, 1.067, 1.101)
-scale = Vector3(0.052, 0.76, 0.088)
+position = Vector3(-1.8, 1.067, 1.059)
+rotation = Vector3(0.77,0,0)
+scale = Vector3(1.21, 1, 0.86)
 material_override = SubResource("Brass")
-mesh = SubResource("ArrayMesh_bjf3p")
+mesh = SubResource("Bail")
 
 [node name="LowerPull" type="MeshInstance3D" parent="WritingDesk"]
-position = Vector3(-1.8, 0.392, 1.101)
-scale = Vector3(0.052, 0.76, 0.088)
+position = Vector3(-1.8, 0.392, 1.059)
+rotation = Vector3(0.77,0,0)
+scale = Vector3(1.21, 1, 0.86)
 material_override = SubResource("Brass")
-mesh = SubResource("ArrayMesh_bjf3p")
+mesh = SubResource("Bail")
 
 [node name="Side" type="MeshInstance3D" parent="WritingDesk"]
 position = Vector3(2.31, 0.30, 0)
@@ -1593,14 +1646,14 @@ material_override = SubResource("ShaderMaterial_c18be")
 
 [node name="LeftPull" type="MeshInstance3D" parent="Sideboard"]
 position = Vector3(-0.18, 0.75, 0.892)
-scale = Vector3(0.018, 2.04, 0.093)
-mesh = SubResource("ArrayMesh_bjf3p")
+scale = Vector3(0.87,0.87,0.87)
+mesh = SubResource("Ball")
 material_override = SubResource("Brass")
 
 [node name="RightPull" type="MeshInstance3D" parent="Sideboard"]
 position = Vector3(0.18, 0.75, 0.892)
-scale = Vector3(0.018, 2.04, 0.093)
-mesh = SubResource("ArrayMesh_bjf3p")
+scale = Vector3(0.87,0.87,0.87)
+mesh = SubResource("Ball")
 material_override = SubResource("Brass")
 
 [node name="WallArt" type="Node3D" parent="." unique_id=276885856]
@@ -1637,9 +1690,9 @@ position = Vector3(2.31, 0.056, -0.92)
 mesh = SubResource("Shoe")
 
 [node name="DrawerRail" type="MeshInstance3D" parent="WritingDesk"]
-position = Vector3(0.52,1.32,0.915)
+position = Vector3(0.52,1.219,0.913)
 rotation = Vector3(0,1.5708,0)
-scale = Vector3(1,1.9,1.86)
+scale = Vector3(1.18,3.38,1.86)
 mesh = SubResource("Stretcher")
 
 [node name="LeftSpindle" type="MeshInstance3D" parent="DeskChair"]
@@ -1773,3 +1826,165 @@ scale = Vector3(1,1.43,1)
 position = Vector3(0,2.205,0)
 mesh = SubResource("Ball")
 scale = Vector3(0.55,0.78,0.55)
+
+[node name="WideDrawer" type="MeshInstance3D" parent="WritingDesk"]
+position = Vector3(-0.11,1.22,1.034)
+mesh = SubResource("LongDrawer")
+
+[node name="NarrowDrawer" type="MeshInstance3D" parent="WritingDesk"]
+position = Vector3(1.584,1.22,1.034)
+mesh = SubResource("ShortDrawer")
+
+[node name="MiddlePull" type="MeshInstance3D" parent="WritingDesk"]
+position = Vector3(-0.11,1.26,1.097)
+rotation = Vector3(0.8,0,0)
+scale = Vector3(1.37,1,0.82)
+mesh = SubResource("Bail")
+
+[node name="RightPull" type="MeshInstance3D" parent="WritingDesk"]
+position = Vector3(1.584,1.26,1.097)
+rotation = Vector3(0.8,0,0)
+scale = Vector3(1.12,1,0.82)
+mesh = SubResource("Bail")
+
+[node name="Turn" type="MeshInstance3D" parent="WritingDesk"]
+position = Vector3(2.31,0.986,0.92)
+scale = Vector3(1.42,2.21,1.42)
+mesh = SubResource("Ball")
+material_override = SubResource("ShaderMaterial_kuraa")
+
+[node name="Collar" type="MeshInstance3D" parent="WritingDesk"]
+position = Vector3(2.31,1.148,0.92)
+mesh = SubResource("Collar")
+
+[node name="RearTurn" type="MeshInstance3D" parent="WritingDesk"]
+position = Vector3(2.31,0.986,-0.92)
+scale = Vector3(1.42,2.21,1.42)
+mesh = SubResource("Ball")
+material_override = SubResource("ShaderMaterial_kuraa")
+
+[node name="RearCollar" type="MeshInstance3D" parent="WritingDesk"]
+position = Vector3(2.31,1.148,-0.92)
+mesh = SubResource("Collar")
+
+[node name="Beading" type="MeshInstance3D" parent="WritingDesk"]
+position = Vector3(0,1.465,1.147)
+scale = Vector3(4.02,0.74,0.53)
+mesh = SubResource("Moulding")
+
+[node name="Vase" type="Node3D" parent="Sideboard"]
+position = Vector3(1.215,1.459,-0.582)
+
+[node name="Contact" type="MeshInstance3D" parent="Sideboard/Vase"]
+position = Vector3(0,0.007,0)
+scale = Vector3(0.58,1,0.51)
+mesh = SubResource("Contact")
+cast_shadow = 0
+
+[node name="Bowl" type="MeshInstance3D" parent="Sideboard/Vase"]
+position = Vector3(0,0.234,0)
+mesh = SubResource("Urn")
+
+[node name="Neck" type="MeshInstance3D" parent="Sideboard/Vase"]
+position = Vector3(0,0.511,0)
+mesh = SubResource("Lip")
+
+[node name="Twig" parent="Sideboard/Vase" instance=ExtResource("shoot")]
+position = Vector3(0,0.538,0)
+rotation = Vector3(0.06,0.2,0.59)
+scale = Vector3(1.24,1.32,1.24)
+
+[node name="Shoot" parent="Sideboard/Vase" instance=ExtResource("shoot")]
+position = Vector3(0,0.538,0)
+rotation = Vector3(0.16,-0.52,-0.32)
+scale = Vector3(1.13,1.17,1.14)
+
+[node name="Stem" parent="Sideboard/Vase" instance=ExtResource("shoot")]
+position = Vector3(0,0.53,0)
+rotation = Vector3(-0.14,0.38,0.09)
+scale = Vector3(1.35,1.56,1.29)
+
+[node name="Pothos" parent="Bookcase" instance=ExtResource("shoot")]
+position = Vector3(-0.56,4.02,0)
+rotation = Vector3(1.73,-0.44,0)
+scale = Vector3(1.15,0.85,0.98)
+
+[node name="Runner" parent="Bookcase" instance=ExtResource("shoot")]
+position = Vector3(-0.83,3.93,0.505)
+rotation = Vector3(2.90,0.07,0.12)
+scale = Vector3(0.92,1.14,0.89)
+
+[node name="TopLeaf" parent="Bookcase" instance=ExtResource("shoot")]
+position = Vector3(-0.58,4.01,0)
+rotation = Vector3(0.19,0.13,-1.09)
+scale = Vector3(1.28,1.23,1.08)
+
+[node name="Postcard" type="MeshInstance3D" parent="Walls"]
+position = Vector3(3.48,3.49,-4.365)
+rotation = Vector3(0,0,-0.066)
+mesh = SubResource("Mount")
+
+[node name="Coast" type="MeshInstance3D" parent="Walls/Postcard"]
+position = Vector3(0,0.015,0.019)
+mesh = SubResource("Paper")
+material_override = SubResource("Coast")
+
+[node name="Tack" type="MeshInstance3D" parent="Walls/Postcard"]
+position = Vector3(0.022,0.355,0.038)
+scale = Vector3(0.45,0.45,0.45)
+mesh = SubResource("Ball")
+
+[node name="Sketch" type="MeshInstance3D" parent="Walls"]
+position = Vector3(3.24,2.51,-4.363)
+rotation = Vector3(0,0,0.092)
+scale = Vector3(0.628,1.21,1)
+mesh = SubResource("Mount")
+
+[node name="Study" type="MeshInstance3D" parent="Walls/Sketch"]
+position = Vector3(0,0,0.018)
+mesh = SubResource("Paper")
+material_override = SubResource("Lemon")
+
+[node name="Tack" type="MeshInstance3D" parent="Walls/Sketch"]
+position = Vector3(0.026,0.35,0.038)
+scale = Vector3(0.72,0.36,0.45)
+mesh = SubResource("Ball")
+
+[node name="InnerFilletTop" type="MeshInstance3D" parent="WallArt"]
+position = Vector3(0,0.993,0.068)
+scale = Vector3(1.26,0.91,0.42)
+mesh = SubResource("Moulding")
+
+[node name="InnerFilletBottom" type="MeshInstance3D" parent="WallArt"]
+position = Vector3(0,-0.993,0.068)
+scale = Vector3(1.26,0.91,0.42)
+mesh = SubResource("Moulding")
+
+[node name="InnerFilletLeft" type="MeshInstance3D" parent="WallArt"]
+position = Vector3(-0.797,0,0.068)
+rotation = Vector3(0,0,1.5708)
+scale = Vector3(1.57,0.60,0.42)
+mesh = SubResource("Moulding")
+
+[node name="InnerFilletRight" type="MeshInstance3D" parent="WallArt"]
+position = Vector3(0.797,0,0.068)
+rotation = Vector3(0,0,1.5708)
+scale = Vector3(1.57,0.60,0.42)
+mesh = SubResource("Moulding")
+
+[node name="BackRail" type="MeshInstance3D" parent="DeskChair"]
+position = Vector3(0,1.867,0.598)
+rotation = Vector3(0,0,1.5708)
+scale = Vector3(0.61,12,0.91)
+mesh = SubResource("Collar")
+material_override = SubResource("ShaderMaterial_kuraa")
+
+[node name="LeftCap" type="MeshInstance3D" parent="DeskChair"]
+position = Vector3(-0.70,1.867,0.598)
+mesh = SubResource("Ball")
+material_override = SubResource("ShaderMaterial_kuraa")
+
+[node name="RightCap" type="MeshInstance3D" parent="DeskChair"]
+position = Vector3(0.70,1.867,0.598)
+mesh = SubResource("Ball")
+material_override = SubResource("ShaderMaterial_kuraa")

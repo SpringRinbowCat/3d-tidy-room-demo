@@ -1,0 +1,77 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="Stem"]
+albedo_color = Color(0.31,0.22,0.088,1)
+
+[sub_resource type="StandardMaterial3D" id="Leaf"]
+albedo_color = Color(0.225,0.314,0.126,1)
+roughness = 0.52
+
+[sub_resource type="StandardMaterial3D" id="Tip"]
+albedo_color = Color(0.445,0.52,0.224,1)
+roughness = 0.64
+
+[sub_resource type="CylinderMesh" id="Twig"]
+material = SubResource("Stem")
+top_radius = 0.008
+bottom_radius = 0.021
+height = 1
+radial_segments = 8
+
+[sub_resource type="SphereMesh" id="Blade"]
+material = SubResource("Leaf")
+radius = 0.084
+height = 0.356
+radial_segments = 10
+rings = 4
+
+[node name="Olive" type="Node3D"]
+
+[node name="Stem" type="MeshInstance3D" parent="."]
+position = Vector3(0,0.5,0)
+mesh = SubResource("Twig")
+
+[node name="LowerLeaf" type="MeshInstance3D" parent="."]
+position = Vector3(-0.153,0.355,-0.009)
+rotation = Vector3(0.09,0.04,1.33)
+scale = Vector3(1,1,0.14)
+mesh = SubResource("Blade")
+
+[node name="FrontLeaf" type="MeshInstance3D" parent="."]
+position = Vector3(0.068,0.439,0.134)
+rotation = Vector3(0.97,-0.1,-0.48)
+scale = Vector3(1.06,1,0.18)
+mesh = SubResource("Blade")
+
+[node name="RearLeaf" type="MeshInstance3D" parent="."]
+position = Vector3(0.07,0.545,-0.127)
+rotation = Vector3(-1.05,0.03,-0.51)
+scale = Vector3(0.98,1,0.13)
+mesh = SubResource("Blade")
+material_override = SubResource("Tip")
+
+[node name="Middle" type="MeshInstance3D" parent="."]
+position = Vector3(-0.11,0.642,0.07)
+rotation = Vector3(0.57,0.12,0.91)
+scale = Vector3(0.9,0.96,0.15)
+mesh = SubResource("Blade")
+
+[node name="Right" type="MeshInstance3D" parent="."]
+position = Vector3(0.116,0.745,0.019)
+rotation = Vector3(0.09,0.01,-1.04)
+scale = Vector3(0.87,0.92,0.15)
+mesh = SubResource("Blade")
+
+[node name="Bud" type="MeshInstance3D" parent="."]
+position = Vector3(-0.071,0.903,-0.064)
+rotation = Vector3(-0.6,0.04,0.77)
+scale = Vector3(0.66,0.77,0.11)
+mesh = SubResource("Blade")
+material_override = SubResource("Tip")
+
+[node name="Tip" type="MeshInstance3D" parent="."]
+position = Vector3(0.026,1.03,0.053)
+rotation = Vector3(0.58,0.9,0.18)
+scale = Vector3(0.65,0.75,0.12)
+mesh = SubResource("Blade")
+material_override = SubResource("Tip")
