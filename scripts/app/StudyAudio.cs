@@ -37,7 +37,7 @@ public partial class StudyAudio : Node
         AddEffect(StudySound.OrderUnlocked, "unlock-order.wav", -20f, 1.08f);
         AddEffect(StudySound.TrayUnlocked, "unlock-tray.wav", -8f, .92f);
         AddEffect(StudySound.Revived, "revive.wav", -18f);
-        AddEffect(StudySound.Lens, "lens.wav", -19f, .72f);
+        AddEffect(StudySound.Lens, "lens.wav", -22f, .4f);
         AddEffect(StudySound.Undo, "undo.wav", -20f, 1.24f);
         AddEffect(StudySound.Expand, "expand.wav", -20f, 1.1f);
         AddEffect(StudySound.Blocked, "blocked.wav", -16.0f);
