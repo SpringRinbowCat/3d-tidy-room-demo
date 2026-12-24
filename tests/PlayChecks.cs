@@ -120,9 +120,11 @@ public partial class PlayChecks : Node
             throw new InvalidOperationException("Missing tutorial intro");
         var hand = (TextureRect)_game.FindChild("DialogHand", true, false);
         Vector2 tip = hand.GetGlobalTransform() * hand.PivotOffset;
-        if (!Button("PrimaryChoice").GetGlobalRect().HasPoint(tip))
-            throw new InvalidOperationException("Intro finger misses start button");
-        MouseClick(tip);
+        var button = Button("PrimaryChoice").GetGlobalRect();
+        if (!hand.IsVisibleInTree() || hand.Size != new Vector2(62, 71) ||
+            tip.X < button.End.X + 4 || !Mathf.IsEqualApprox(tip.Y, button.GetCenter().Y))
+            throw new InvalidOperationException("Intro finger overlaps start button or points away");
+        MouseClick(button.GetCenter());
         await Delay(.3);
         CheckPointer("book_1");
     }
@@ -133,7 +135,18 @@ public partial class PlayChecks : Node
         var tip = hand.GetGlobalTransform() * hand.PivotOffset;
         if (!hand.IsVisibleInTree() || !GetViewport().GetVisibleRect().HasPoint(tip))
             throw new InvalidOperationException($"Missing pointer at {tip}, {LabelText("TutorialHint")}");
-        return tip;
+        var mask = (ColorRect)_game.FindChild("TutorialSpotlight", true, false);
+        var material = (ShaderMaterial)mask.Material;
+        Vector2 center = material.GetShaderParameter("focus_point").AsVector2();
+        float radius = material.GetShaderParameter("focus_radius").AsSingle();
+        float scale = material.GetShaderParameter("horizontal_scale").AsSingle();
+        Vector2 axis = (tip - center).Normalized();
+        float edge = radius * new Vector2(axis.X * scale, axis.Y).Length();
+        if (!mask.IsVisibleInTree() || tip.DistanceTo(center) < edge + 5 ||
+            !axis.IsEqualApprox(Vector2.Down.Rotated(hand.Rotation)) ||
+            !GetViewport().GetVisibleRect().HasPoint(tip + axis * hand.Size.Y))
+            throw new InvalidOperationException($"Hand obscures or misses highlight at {center}, tip={tip}");
+        return center;
     }
 
     private Vector2 CheckPointer(string expected)

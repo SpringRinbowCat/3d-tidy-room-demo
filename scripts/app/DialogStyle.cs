@@ -4,7 +4,7 @@ namespace TidyRoom.App;
 
 internal static class DialogStyle
 {
-    // The finger tip stays fixed on the target while the palm pulses.
+    // The fingertip stays fixed outside the target while the palm pulses.
     internal static TextureRect AddTutorialHand(Node parent, string name)
     {
         var hand = new TextureRect

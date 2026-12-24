@@ -44,12 +44,13 @@ public partial class SettingsPanel
                     : "课本订单已完成，已解锁档案盒订单！暂存的物件会自动入箱。收齐所有订单就能过关，记得给暂存区留出空位。",
             opening ? "开始整理" : "继续整理", null, _ => proceed(), true, CancelAction.Block);
         _tutorialHand ??= AddTutorialHand(_primaryChoice, "DialogHand");
-        _tutorialHand.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.CenterRight);
-        _tutorialHand.OffsetLeft = -106;
-        _tutorialHand.OffsetRight = -44;
-        _tutorialHand.OffsetTop = -5;
-        _tutorialHand.OffsetBottom = 66;
-        _tutorialHand.RotationDegrees = -32;
+        Vector2 size = _tutorialHand.Size;
+        _tutorialHand.SetAnchorsPreset(Control.LayoutPreset.CenterRight);
+        _tutorialHand.OffsetLeft = 9 - _tutorialHand.PivotOffset.X;
+        _tutorialHand.OffsetRight = _tutorialHand.OffsetLeft + size.X;
+        _tutorialHand.OffsetTop = -_tutorialHand.PivotOffset.Y;
+        _tutorialHand.OffsetBottom = _tutorialHand.OffsetTop + size.Y;
+        _tutorialHand.RotationDegrees = -90;
         _tutorialHand.Show();
     }
 

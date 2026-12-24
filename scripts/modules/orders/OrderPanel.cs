@@ -116,7 +116,6 @@ public partial class OrderPanel : CanvasLayer
     public void FocusTutorial(Vector2 center, float radius, float horizontalScale = 1f)
     {
         SetSpotlight(center, radius, horizontalScale, TutorialLayer);
-        PointAt(center, center.Y > 680 ? -110 : -32);
     }
 
     private void SetSpotlight(Vector2 center, float radius, float horizontalScale, int layer)
@@ -127,13 +126,20 @@ public partial class OrderPanel : CanvasLayer
         _spotlightMaterial.SetShaderParameter("focus_radius", radius);
         _spotlightMaterial.SetShaderParameter("horizontal_scale", horizontalScale);
         _spotlight.Show();
-    }
 
-    private void PointAt(Vector2 point, float angle)
-    {
-        // The artwork pivots at the fingertip. Turn it sideways beside the HUD.
-        _hand.RotationDegrees = angle;
-        _hand.Position = point - _hand.PivotOffset;
+        // Keep the entire pulsing hand outside the ellipse, including the gold rim.
+        const float gap = 9;
+        Vector2 offset;
+        if (center.Y > 680)
+            offset = Vector2.Up * (radius + gap);
+        else
+        {
+            float edge = radius * horizontalScale + gap;
+            bool fitsRight = center.X + edge + _hand.Size.Y <= _spotlight.Size.X;
+            offset = (fitsRight ? Vector2.Right : Vector2.Left) * edge;
+        }
+        _hand.Rotation = Vector2.Down.AngleTo(offset);
+        _hand.Position = center + offset - _hand.PivotOffset;
         _hand.Show();
     }
 
@@ -141,7 +147,6 @@ public partial class OrderPanel : CanvasLayer
     {
         Rect2 rect = target.GetGlobalRect();
         SetSpotlight(rect.GetCenter(), rect.Size.Y * .70f, rect.Size.X / rect.Size.Y, TutorialLayer + 3);
-        PointAt(rect.GetCenter() + Vector2.Right * rect.Size.X * .39f, -95);
     }
 
     internal void FocusHiddenOrder()
