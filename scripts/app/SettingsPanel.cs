@@ -41,6 +41,7 @@ public partial class SettingsPanel : CanvasLayer
     private bool _volumeChanged;
     private Tween? _gearAnimation;
     public event Action? ExitLevelRequested;
+    internal event Action<StudySound>? SoundRequested;
 
     public bool IsOpen => _overlay.IsVisibleInTree();
 

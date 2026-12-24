@@ -4,6 +4,9 @@ namespace TidyRoom.App;
 
 internal enum StudySound
 {
+    EnterLevel,
+    Dialog,
+    Coins,
     Delivered,
     Stored,
     OrderUnlocked,
@@ -26,6 +29,9 @@ public partial class StudyAudio : Node
 
     public override void _Ready()
     {
+        AddEffect(StudySound.EnterLevel, "enter-level.wav", -12f, .96f);
+        AddEffect(StudySound.Dialog, "dialog.wav", -16f, .94f);
+        AddEffect(StudySound.Coins, "coins.wav", -3f, .76f);
         AddEffect(StudySound.Delivered, "deliver.wav", -14f, .9f);
         AddEffect(StudySound.Stored, "store.wav", -14f);
         AddEffect(StudySound.OrderUnlocked, "unlock-order.wav", -20f, 1.08f);

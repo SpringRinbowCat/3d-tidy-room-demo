@@ -68,7 +68,7 @@ internal static class CoinEffects
     }
 
     public static void FlyReward(Control layer, CoinLabel badge, CoinLabel wallet, int reward,
-        Action<int> onArrival, double delay = .82)
+        Action<int, bool> onArrival, double delay = .82)
     {
         int count = reward == StudyProgress.TutorialReward ? 12 : 8;
         var panel = wallet.GetParent<Control>();
@@ -102,7 +102,7 @@ internal static class CoinEffects
             flight.TweenCallback(Callable.From(() =>
             {
                 // Base and bonus coins can be airborne together. Credit each arrival only once.
-                onArrival((index + 1) * reward / count - index * reward / count);
+                onArrival((index + 1) * reward / count - index * reward / count, index == 0);
                 panel.PivotOffset = panel.Size / 2;
                 panel.Scale = Vector2.One * 1.065f;
                 if (index == count - 1)

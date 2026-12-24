@@ -40,6 +40,7 @@ public partial class GameRoot : Node3D
 
         var audio = new StudyAudio { Name = "StudyAudio" };
         AddChild(audio);
+        settings.SoundRequested += audio.Play;
 
         var round = new StudyRound { Name = "StudyRound" };
         AddChild(round);

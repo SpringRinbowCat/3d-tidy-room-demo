@@ -128,7 +128,7 @@ public partial class StudyRound
         }
     }
 
-    private void StartChallenge(int index, RoundCheckpoint? checkpoint = null)
+    private void StartChallenge(int index, RoundCheckpoint? checkpoint = null, bool resumeAfterPractice = false)
     {
         StudyLevel level = checkpoint is null ? StudyLevel.ForNumber(index) : StudyLevel.ForCheckpoint(checkpoint);
         PrepareRound(index, level);
@@ -142,6 +142,7 @@ public partial class StudyRound
             _tray = new TrayInventory(_unlocks.Capacity);
             if (RestoreRound(checkpoint.Pickups))
             {
+                if (!resumeAfterPractice) _audio.Play(StudySound.EnterLevel);
                 RestoreHints(checkpoint);
                 BeginPicking();
                 return;
@@ -171,6 +172,7 @@ public partial class StudyRound
 
     private void AnimateChallengeArrival()
     {
+        _audio.Play(StudySound.EnterLevel);
         _orderPanel.Hide();
         _trayPanel.Hide();
         var arrival = CreateTween().SetParallel();
@@ -182,6 +184,7 @@ public partial class StudyRound
     {
         _home.Hide();
         PrepareRound(0, StudyLevel.ForNumber(0));
+        _audio.Play(StudySound.EnterLevel);
         _room.ShowItems(CurrentLevel.Orders);
         BeginPicking();
     }
@@ -326,11 +329,7 @@ public partial class StudyRound
     private bool ClaimDoubleReward()
     {
         if (CurrentLevel.IsTutorial) return false;
-        if (_economy.DoubleReward(_toolReward))
-        {
-            _audio.Play(StudySound.Delivered);
-            return true;
-        }
+        if (_economy.DoubleReward(_toolReward)) return true;
         _audio.Play(StudySound.Blocked);
         return false;
     }

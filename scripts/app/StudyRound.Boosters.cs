@@ -203,7 +203,7 @@ public partial class StudyRound
         {
             _expanding = false;
             _settings.SetTutorialBlocked(false);
-            if (_pausedRound != null) StartChallenge(1, _progress.Checkpoint);
+            if (_pausedRound != null) StartChallenge(1, _progress.Checkpoint, resumeAfterPractice: true);
             else RefreshOffers();
         }, added);
     }

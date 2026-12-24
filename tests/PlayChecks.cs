@@ -47,6 +47,8 @@ public partial class PlayChecks : Node
             await CheckZoomAlternatives();
             await Play(0);
             await Click("PrimaryChoice");
+            if (_sounds.Count(s => s == StudySound.Coins) != 1)
+                throw new InvalidOperationException("Closing the tutorial reward early did not credit coins once");
             await Click("PlayLevel");
             for (int number = 1; number < StudyLevel.Sequence.Count; number++)
             {
@@ -130,6 +132,8 @@ public partial class PlayChecks : Node
 
     private async Task Play(int number)
     {
+        if (number > 0 && _sounds.Count(s => s == StudySound.EnterLevel) != 1)
+            throw new InvalidOperationException($"Missing or duplicate level {number} entry sound");
         var level = StudyLevel.ForNumber(number);
         var guide = level.IsTutorial ? level.TutorialSteps : level.OpeningGuide(number, StudyProgress.Load()!.HiddenItemGuideCompleted, []);
         string[] route = LevelChecks.FindRoute(level, Room.Remaining.ToArray(), level.MinimumTrayPeak, guide);
@@ -148,6 +152,7 @@ public partial class PlayChecks : Node
                 throw new InvalidOperationException("Repeated the hidden book lesson");
             await PlayLesson();
         }
+        _sounds.Clear();
         foreach (string id in route)
         {
             if (number == 1 && id == "book_8") continue;
@@ -188,6 +193,8 @@ public partial class PlayChecks : Node
         }
         for (int i = 0; i < 1800 && !Button("PrimaryChoice").IsVisibleInTree(); i++) await Frame();
         await Delay(.4);
+        if (_sounds.Count(s => s == StudySound.Dialog) != 1 || _sounds.Contains(StudySound.Coins))
+            throw new InvalidOperationException("Result did not land once before coin arrivals");
         var saved = StudyProgress.Load()!;
         if (Room.Remaining.Any() || !Button("PrimaryChoice").IsVisibleInTree() ||
             saved.LevelIndex != number + 1 || saved.Checkpoint != null || !saved.TutorialCompleted ||
@@ -202,6 +209,8 @@ public partial class PlayChecks : Node
         {
             var before = saved.Tools;
             await Click("DoubleReward");
+            if (_sounds.Count(s => s == StudySound.Coins) != 2)
+                throw new InvalidOperationException("Expected one coin sound per base and bonus batch");
             var doubled = StudyProgress.Load()!;
             var bonus = doubled.Tools - before;
             if (doubled.Coins != saved.Coins + 50 || !Button("DoubleReward").Disabled ||
@@ -343,6 +352,8 @@ public partial class PlayChecks : Node
         await Boot();
         await Click("PlayLevel");
         await Click("SettingsButton");
+        if (_sounds is not [StudySound.EnterLevel, StudySound.Dialog])
+            throw new InvalidOperationException("Unexpected entry or settings sound");
         if (_game.FindChild("MaximizeWindow", true, false) != null || !Button("FullScreen").IsVisibleInTree())
             throw new InvalidOperationException("Unexpected display options in level settings");
         await Click("CloseSettings");
@@ -970,6 +981,8 @@ public partial class PlayChecks : Node
         if (Button("SecondaryChoice").Text != "重新开始" || Button("PrimaryChoice").Text != "继续游戏")
             throw new InvalidOperationException("Unexpected level button resume choices");
         await Click("PrimaryChoice");
+        if (_sounds is not [StudySound.Dialog, StudySound.Dialog, StudySound.EnterLevel])
+            throw new InvalidOperationException($"Resume replayed pickup sounds: {string.Join(", ", _sounds)}");
         if (Room.Remaining.Count() != 18 || Room.FindItem("pillow_2") != null || Room.FindItem("slippers_3") != null ||
             Button("UnlockOrder").IsVisibleInTree() || !Button("UseSpace").Disabled)
             throw new InvalidOperationException("Deferred round was not restored from the level button");

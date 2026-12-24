@@ -209,6 +209,9 @@ public partial class SettingsPanel
         _fireworks.Stop();
         if (_coins != null)
         {
+            // Closing early credits the remaining coins immediately.
+            if (_pendingCoinSounds > 0) SoundRequested?.Invoke(StudySound.Coins);
+            _pendingCoinSounds = 0;
             RemoveChild(_coins);
             _coins.QueueFree();
             _coins = null;
@@ -243,6 +246,7 @@ public partial class SettingsPanel
         _dialogAnimation = _dialogCenter.CreateTween();
         _dialogAnimation.TweenProperty(_dialogCenter, "position:y", 10f, 0.20)
             .SetTrans(Tween.TransitionType.Linear);
+        _dialogAnimation.TweenCallback(Callable.From(() => SoundRequested?.Invoke(StudySound.Dialog)));
         _dialogAnimation.TweenProperty(_dialogCenter, "position:y", 0f, 0.10)
             .SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.Out);
     }

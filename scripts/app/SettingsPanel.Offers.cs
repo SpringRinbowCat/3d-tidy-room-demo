@@ -8,6 +8,7 @@ public partial class SettingsPanel
 {
     private PanelContainer _wallet = null!;
     private CoinLabel _balance = null!;
+    private int _pendingCoinSounds;
     private PanelContainer _rewardPill = null!;
     private CoinLabel _reward = null!;
     private HBoxContainer _payment = null!;
@@ -184,10 +185,17 @@ public partial class SettingsPanel
                 _rewardPill.Show();
                 long displayed = _total - reward;
                 _balance.SetValue(displayed);
-                void Credit(int amount) => _balance.SetValue(displayed += amount);
+                void Credit(int amount, bool first)
+                {
+                    _balance.SetValue(displayed += amount);
+                    if (!first) return;
+                    _pendingCoinSounds--;
+                    SoundRequested?.Invoke(StudySound.Coins);
+                }
                 MoveChild(_wallet, -1);
                 _coins = new Control { Name = "RewardFlights", MouseFilter = Control.MouseFilterEnum.Ignore };
                 AddChild(_coins);
+                _pendingCoinSounds = 1;
                 CoinEffects.FlyReward(_coins, _reward, _balance, reward, Credit);
                 if (claimDouble != null)
                 {
@@ -197,6 +205,7 @@ public partial class SettingsPanel
                         _total += reward;
                         ShowTools(tools, 2);
                         _reward.SetValue(2 * reward);
+                        _pendingCoinSounds++;
                         CoinEffects.FlyReward(_coins, _reward, _balance, reward, Credit, delay: .08);
                         return true;
                     });
