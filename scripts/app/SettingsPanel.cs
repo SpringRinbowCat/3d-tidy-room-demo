@@ -33,7 +33,6 @@ public partial class SettingsPanel : CanvasLayer
     private VictoryFireworks _fireworks = null!;
     private PanelContainer _dialog = null!;
     private Button _close = null!;
-    private string _exitMessage = string.Empty;
     private HSlider _music = null!;
     private HSlider _effects = null!;
     private CheckButton _fullScreen = null!;
@@ -86,10 +85,8 @@ public partial class SettingsPanel : CanvasLayer
         _gear.OffsetRight = 24.0f + ButtonSize;
         _gear.OffsetTop = 24.0f;
         _gear.OffsetBottom = 24.0f + ButtonSize;
-        _exitLevel.Show();
-        _exitMessage = tutorial
-            ? "退出后，下次进入时将重新开始教学。"
-            : "返回主页后，可以继续这个关卡。";
+        _exitLevel.Visible = !tutorial;
+        _exitLevel.Disabled = tutorial;
         ShowGear();
     }
 
@@ -209,7 +206,7 @@ public partial class SettingsPanel : CanvasLayer
         content.AddChild(CreateLabel("游戏进度仅保存在本机", 16, Ink));
 
         _exitLevel = MakeButton("退出关卡", "ExitLevel", new Color("f6e7dc"), new Color("e2c4b0"), new Color("805441"));
-        _exitLevel.Pressed += () => ShowChoice("退出关卡", _exitMessage, "继续游戏", "返回主页", stay =>
+        _exitLevel.Pressed += () => ShowChoice("退出关卡", "返回主页后，可以继续这个关卡。", "继续游戏", "返回主页", stay =>
         {
             if (!stay)
             {

@@ -304,6 +304,11 @@ public partial class PlayChecks : Node
             Button("PrimaryChoice").Text != "继续整理" || !Button("PrimaryChoice").IsVisibleInTree())
             throw new InvalidOperationException("Missing tutorial conclusion or tray delivery");
         await Click("PrimaryChoice");
+        await Click("SettingsButton");
+        if (Button("ExitLevel").IsVisibleInTree() || !Button("ExitLevel").Disabled ||
+            StudyProgress.Load()?.Checkpoint != null || !Button("FullScreen").IsVisibleInTree())
+            throw new InvalidOperationException("Tutorial should allow settings but never exit or checkpoint");
+        await Click("CloseSettings");
         _sounds.Clear();
     }
 
