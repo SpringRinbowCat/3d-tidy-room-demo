@@ -248,6 +248,7 @@ public partial class PlayChecks : Node
         await UseGuidedTool(Booster.Lens);
         await Boot();
         await Click("PrimaryChoice");
+        CheckHintFraming("book_8");
         Tap(Target(Room.FindItem("book_8")!));
         await Delay(.7);
         Tap(Target(Room.FindItem("pen_9")!));
@@ -457,14 +458,28 @@ public partial class PlayChecks : Node
         GD.Print("One revival including resume passed");
     }
 
+    private void CheckHintFraming(string id)
+    {
+        Vector2 target = Camera.UnprojectPosition(Room.FindItem(id)!.FocusPosition);
+        if (Camera.Fov > 5 || !new Rect2(320, 180, 960, 490).HasPoint(target))
+            throw new InvalidOperationException($"Hint {id} not zoomed into view at {target} FOV {Camera.Fov}");
+    }
+
     private async Task CheckLens()
     {
         new StudyProgress { LevelIndex = 2, TutorialCompleted = true, HiddenItemGuideCompleted = true,
             Tools = new Stock(2, 0, 0) }.Save();
         await Boot();
         await Click("PlayLevel");
-        await UseTool(Booster.Lens);
+        var start = Camera.Position;
+        float startFov = Camera.Fov;
+        MouseClick(Button("UseLens").GetGlobalRect().GetCenter());
+        await Delay(.14);
+        if (Camera.Fov >= startFov || Camera.Fov <= startFov / 1.6f)
+            throw new InvalidOperationException("Lens skipped camera easing");
+        await Delay(.3);
         var hint = StudyProgress.Load()!.Checkpoint!.Hint!;
+        CheckHintFraming(hint);
         if (Room.FindItem(hint)!.IsConcealed || !Button("UseLens").Disabled)
             throw new InvalidOperationException("Lens skipped a visible order item");
         foreach (string id in new[] { "slippers_3", "slippers_7", "slippers_11", "slippers_15",
@@ -472,6 +487,8 @@ public partial class PlayChecks : Node
         {
             Tap(Target(Room.FindItem(id)!));
             await Delay(.31);
+            if (id == hint && (!Mathf.IsEqualApprox(Camera.Fov, startFov) || !Camera.Position.IsEqualApprox(start)))
+                throw new InvalidOperationException("Collecting a highlighted item did not restore the view");
         }
         await UseTool(Booster.Lens);
         var saved = StudyProgress.Load()!;
@@ -480,11 +497,18 @@ public partial class PlayChecks : Node
         if (!Room.FindItem(saved.Checkpoint!.Hint!)!.IsConcealed || saved.Tools.Lens != 0 ||
             !Button("UseLens").Disabled)
             throw new InvalidOperationException("Concealed hint lost on resume");
+        CheckHintFraming(saved.Checkpoint!.Hint!);
         NewProfile(5);
         await Boot();
         await Click("PlayLevel");
         await UseTool(Booster.Lens);
         string original = StudyProgress.Load()!.Checkpoint!.Hint!;
+        CheckHintFraming(original);
+        GetViewport().PushInput(new InputEventMouseButton
+        {
+            Position = new Vector2(800, 450), ButtonIndex = MouseButton.WheelDown, Factor = 5, Pressed = true
+        }, true);
+        var manualFov = Camera.Fov;
         foreach (string id in new[] { "Post/block", "Sign/memo", "CabinetBack/note", "Notes/notes", "RugPost/note", "Loose/memo" })
         {
             Tap(Target(Room.FindItem(id)!));
@@ -493,7 +517,9 @@ public partial class PlayChecks : Node
         await Delay(1);
         if (Room.FindItem(original) == null || StudyProgress.Load()!.Checkpoint!.Hint != null || Button("UseLens").Disabled)
             throw new InvalidOperationException("Lens kept highlighting an item for a completed order");
-        GD.Print("Visible, concealed and superseded lens targets passed");
+        if (manualFov < 7 || !Mathf.IsEqualApprox(Camera.Fov, manualFov))
+            throw new InvalidOperationException("Lens overrode a manual camera change");
+        GD.Print("Lens zoom, restore, manual override and concealed targets passed");
     }
 
     private async Task CheckUndo()

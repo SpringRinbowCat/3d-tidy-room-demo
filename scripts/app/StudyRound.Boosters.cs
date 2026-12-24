@@ -78,6 +78,11 @@ public partial class StudyRound
 
     private void SetHint(RoomItem? item)
     {
+        if (item != _hint)
+        {
+            if (item == null) _cameraControls.ReleaseHint();
+            else _cameraControls.FocusHint(item.FocusPosition);
+        }
         _hint = item;
         if (item == null) _outline.Clear();
         else _outline.Track(_camera, item);
@@ -87,7 +92,6 @@ public partial class StudyRound
     {
         if (FindHint() is not { } item ||
             !Spend(Booster.Lens, Checkpoint(_unlocks) with { Hint = item.ItemId })) return;
-        _cameraControls.ResetView();
         SetHint(item);
         _audio.Play(StudySound.Delivered);
     }

@@ -27,7 +27,8 @@ internal sealed class StudyCameraControls
     private Vector2 _mousePosition;
     private bool _mouseDown;
     private bool _mouseDragged;
-    private Tween? _returnTween;
+    private Tween? _viewTween;
+    private (Vector3 Position, float Size)? _beforeHint;
 
     public StudyCameraControls(Camera3D camera)
     {
@@ -85,14 +86,38 @@ internal sealed class StudyCameraControls
     public void ResetView(float zoom = 1.0f)
     {
         ClearPointers();
-        StopReturn();
+        StopViewTween();
+        _beforeHint = null;
         _camera.GlobalPosition = _defaultPosition;
         SetViewSize(_defaultSize / zoom);
     }
 
+    public void FocusHint(Vector3 target)
+    {
+        _beforeHint = (_camera.GlobalPosition, ViewSize);
+        float size = Mathf.Min(ViewSize, _defaultSize / 1.7f);
+        AnimateView(ClampPosition(target, size), size, .32);
+    }
+
+    public void ReleaseHint()
+    {
+        if (_beforeHint is not { } view) return;
+        _beforeHint = null;
+        AnimateView(view.Position, view.Size, .26);
+    }
+
+    private void AnimateView(Vector3 position, float size, double duration)
+    {
+        StopViewTween();
+        _viewTween = _camera.CreateTween().SetParallel()
+            .SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
+        _viewTween.TweenProperty(_camera, "global_position", position, duration);
+        _viewTween.TweenMethod(Callable.From<float>(SetViewSize), ViewSize, size, duration);
+    }
+
     public void FrameCleanRoom(Tween tween)
     {
-        StopReturn();
+        StopViewTween();
         tween.TweenProperty(_camera, "global_position", _defaultPosition, 0.48)
             .SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.Out);
         tween.Parallel().TweenMethod(Callable.From<float>(SetViewSize), ViewSize, _defaultSize * 1.06f, 0.48)
@@ -120,20 +145,20 @@ internal sealed class StudyCameraControls
         switch (input)
         {
             case InputEventScreenTouch { Pressed: true, Canceled: false } touch when _touches.Count == 0 && !_mouseDown:
-                StopReturn();
+                StopViewTween();
                 _touchStart = touch.Position;
                 _touchGesture = false;
                 _touches.Add(touch.Index, touch.Position);
                 return true;
             case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } mouse when _touches.Count == 0 && !_mouseDown:
-                StopReturn();
+                StopViewTween();
                 _mouseStart = _mousePosition = mouse.Position;
                 _mouseDown = true;
                 _mouseDragged = false;
                 return true;
             case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.WheelUp or MouseButton.WheelDown } wheel
                 when (!GestureLocked || PracticingZoom) && _touches.Count == 0 && !_mouseDown:
-                StopReturn();
+                StopViewTween();
                 float direction = wheel.ButtonIndex == MouseButton.WheelUp ? -1.0f : 1.0f;
                 float steps = wheel.Factor > 0.0f ? wheel.Factor : 1.0f;
                 MoveView(wheel.Position, wheel.Position, Mathf.Pow(WheelZoomStep, direction * steps));
@@ -235,6 +260,8 @@ internal sealed class StudyCameraControls
             if (PracticingZoom && sizeScale is < 1f) PracticeZoom();
             return;
         }
+        // A deliberate pan or zoom takes ownership of the view, even while a hint is active.
+        _beforeHint = null;
         Vector3 anchor = _camera.ProjectPosition(previous, _projectionDepth);
         if (sizeScale is { } scale)
         {
@@ -247,14 +274,20 @@ internal sealed class StudyCameraControls
         }
 
         Vector3 desiredPosition = _camera.GlobalPosition + anchor - _camera.ProjectPosition(current, _projectionDepth);
+        _camera.GlobalPosition = ClampPosition(desiredPosition, ViewSize);
+    }
+
+    private Vector3 ClampPosition(Vector3 desiredPosition, float size)
+    {
+        // Project onto the camera plane without changing the distance to the room.
         Vector3 offset = desiredPosition - _defaultPosition;
         Basis basis = _camera.GlobalBasis;
-        float extraTravel = Mathf.Max(0.0f, _defaultSize - ViewSize) * _projectionScale * 0.5f;
+        float extraTravel = Mathf.Max(0.0f, _defaultSize - size) * _projectionScale * 0.5f;
         float limitX = 1.6f + extraTravel * _viewportAspect;
         float limitY = 1.25f + extraTravel;
         float x = Mathf.Clamp(offset.Dot(basis.X), -limitX, limitX);
         float y = Mathf.Clamp(offset.Dot(basis.Y), -limitY, limitY);
-        _camera.GlobalPosition = _defaultPosition + basis.X * x + basis.Y * y;
+        return _defaultPosition + basis.X * x + basis.Y * y;
     }
 
     private void ReturnToCenter()
@@ -264,16 +297,16 @@ internal sealed class StudyCameraControls
             return;
         }
 
-        StopReturn();
-        _returnTween = _camera.CreateTween();
-        _returnTween.TweenProperty(_camera, "global_position", _defaultPosition, ReturnDuration)
+        StopViewTween();
+        _viewTween = _camera.CreateTween();
+        _viewTween.TweenProperty(_camera, "global_position", _defaultPosition, ReturnDuration)
             .SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.Out);
     }
 
-    private void StopReturn()
+    private void StopViewTween()
     {
-        _returnTween?.Kill();
-        _returnTween = null;
+        _viewTween?.Kill();
+        _viewTween = null;
     }
 
     private static bool IsTap(Vector2 start, Vector2 end) =>
