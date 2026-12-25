@@ -10,7 +10,7 @@ try {
     [string[]]$display = if ($Windowed) { "--audio-driver", "Dummy", "--disable-vsync", "--resolution", "1280x720" } else { "--headless" }
     & $Godot --log-file $log @display --fixed-fps 60 --path (Split-Path -Parent $PSScriptRoot) res://tests/PlayChecks.tscn
     if ($LASTEXITCODE -or !(Select-String -LiteralPath $log -SimpleMatch 'Play checks passed' -Quiet) -or
-        (Select-String -LiteralPath $log -Pattern '^\s*(SCRIPT )?ERROR:' -Quiet)) {
+        (Select-String -LiteralPath $log -Pattern '^\s*(SCRIPT )?ERROR:|ObjectDB instances? (was|were) leaked at exit' -Quiet)) {
         throw "Play checks failed. See $log"
     }
 } finally {

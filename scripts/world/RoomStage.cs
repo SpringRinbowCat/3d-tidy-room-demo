@@ -32,7 +32,7 @@ public partial class RoomStage : Node3D
     }
 
     // Only prefetch a confirmed destination. Scene tree and mesh access stay on the main thread.
-    private string? _loading;
+    private Task<PackedScene>? _loading;
     private Node3D? _prepared;
     private readonly Queue<RoomItem> _warming = new();
 
@@ -45,19 +45,19 @@ public partial class RoomStage : Node3D
     internal void Prefetch(string path)
     {
         if (path == _level.SceneFilePath || _loading != null || _prepared != null) return;
-        if (ResourceLoader.LoadThreadedRequest(path, "PackedScene") != Error.Ok) return;
-        _loading = path;
+        // Keep ownership of one load until the stage consumes it or exits. The
+        // native threaded request left a RefCounted behind on .NET shutdown.
+        _loading = Task.Run(() => GD.Load<PackedScene>(path));
         SetProcess(true);
     }
 
     public override void _Process(double delta)
     {
-        if (_loading is { } path)
+        if (_loading is { } loading)
         {
-            var status = ResourceLoader.LoadThreadedGetStatus(path);
-            if (status == ResourceLoader.ThreadLoadStatus.InProgress) return;
+            if (!loading.IsCompleted) return;
             _loading = null;
-            if (ResourceLoader.LoadThreadedGet(path) is PackedScene scene)
+            if (loading.GetAwaiter().GetResult() is PackedScene scene)
             {
                 _prepared = scene.Instantiate<Node3D>();
                 _prepared.Name = "NextRoom";
@@ -113,7 +113,7 @@ public partial class RoomStage : Node3D
     public override void _ExitTree()
     {
         if (_prepared != null && !_prepared.IsInsideTree()) _prepared.Free();
-        if (_loading != null) ResourceLoader.LoadThreadedGet(_loading);
+        _loading?.GetAwaiter().GetResult();
     }
 
     internal bool PrepareLevel(string scenePath)
@@ -138,8 +138,8 @@ public partial class RoomStage : Node3D
         if (next == null)
         {
             // A fast transition or a direct resume can arrive before prefetch completes.
-            var pending = _loading == null ? null : ResourceLoader.LoadThreadedGet(_loading) as PackedScene;
-            var scene = _loading == scenePath ? pending : GD.Load<PackedScene>(scenePath);
+            var pending = _loading?.GetAwaiter().GetResult();
+            var scene = pending?.ResourcePath == scenePath ? pending : GD.Load<PackedScene>(scenePath);
             _loading = null;
             next = scene?.Instantiate<Node3D>() ?? throw new InvalidOperationException($"Unable to load level '{scenePath}'.");
         }
