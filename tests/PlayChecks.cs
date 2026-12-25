@@ -559,7 +559,8 @@ public partial class PlayChecks : Node
                 if (hit == null) misses++;
                 else if (hit != item) adjacent++;
             }
-            if (adjacent >= 8) GD.Print($"Tight pickup {item.ItemId}: {adjacent}/12");
+            if (adjacent >= 8)
+                throw new InvalidOperationException($"Tight pickup {item.ItemId}: {adjacent}/12");
             neighbors += adjacent;
         }
         GD.Print($"Dense picking: {neighbors}/{samples} neighbors, {misses} empty, {blocked} blocked");
