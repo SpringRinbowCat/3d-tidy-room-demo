@@ -97,7 +97,7 @@ public partial class StudyRound : Node
 
     public override void _ExitTree()
     {
-        ProgressStorage.FlushBackup();
+        ProgressStorage.Flush();
         if (_home is not null)
         {
             GetViewport().SizeChanged -= _cameraControls.ResizeViewport;
@@ -177,7 +177,7 @@ public partial class StudyRound : Node
     {
         if (what == NotificationApplicationFocusOut || what == NotificationApplicationPaused)
         {
-            ProgressStorage.FlushBackup();
+            if (ProgressStorage.Flush() is bool saved) _settings.ShowSaveStatus(saved);
             _tapTouches.Clear();
             CancelEmptyTap();
             EndInspection();
@@ -254,6 +254,7 @@ public partial class StudyRound : Node
 
     public override void _Process(double delta)
     {
+        if (ProgressStorage.Poll() is bool saved) _settings.ShowSaveStatus(saved);
         UpdateInspection(delta);
         UpdateTutorialOrder();
         UpdateLesson();
@@ -425,8 +426,8 @@ public partial class StudyRound : Node
         {
             _roundPickups.Add(target.Item.ItemId);
             _progress.Checkpoint = _pausedRound ?? Checkpoint(_unlocks);
-            // Commit the main file immediately. Guided steps and full trays also need a synchronous mirror.
-            _settings.ShowSaveStatus(_progress.Save(deferBackup: !InLesson && !_tray.IsFull));
+            if (InLesson || FreeLesson || _tray.IsFull) SaveProgress();
+            else _progress.QueuePickup();
             if (_tray.IsFull)
             {
                 StopPicking(awaitingRevive: true);

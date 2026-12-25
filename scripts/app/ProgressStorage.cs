@@ -9,24 +9,14 @@ internal static class ProgressStorage
     private static string Main => ProjectSettings.GlobalizePath("user://study-progress.cfg");
     private const string Header = ";tidy1 ";
 
-    // Only immutable strings cross the thread boundary. Join the single pending mirror
-    // before reading, replacing or archiving either file so an older write cannot win.
-    private static Task? _mirror;
+    private static readonly CheckpointWriter Pickups = new(Commit);
 
-    internal static void FlushBackup()
-    {
-        if (_mirror == null) return;
-        try { _mirror.GetAwaiter().GetResult(); }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
-        {
-            GD.PushWarning($"Backup failed: {error.Message}");
-        }
-        finally { _mirror = null; }
-    }
+    internal static bool? Poll() => Pickups.Poll();
+    internal static bool? Flush() => Pickups.Flush();
 
     internal static StudyProgress? Load()
     {
-        FlushBackup();
+        Flush();
         try
         {
             string? primary = Read(Main);
@@ -64,7 +54,7 @@ internal static class ProgressStorage
 
     internal static bool ArchiveAndSave(StudyProgress progress)
     {
-        FlushBackup();
+        Flush();
         try
         {
             Archive(Main);
@@ -102,17 +92,44 @@ internal static class ProgressStorage
         return StudyProgress.Decode(config);
     }
 
-    internal static bool Write(ConfigFile config, bool deferBackup)
+    internal static string Encode(ConfigFile config)
     {
         string content = config.EncodeToText();
-        string data = Header + content.Sha256Text() + "\n" + content;
-        FlushBackup();
-        string path = Main;
-        if (!Replace(path, data)) return false;
-        // The primary is the commit point. A backup failure must not undo a purchase in memory.
-        if (deferBackup) _mirror = Task.Run(() => WriteAtomic(path + ".bak", data));
-        else Replace(path + ".bak", data);
-        return true;
+        return Header + content.Sha256Text() + "\n" + content;
+    }
+
+    internal static void QueuePickup(string data) => Pickups.Enqueue(Main, data);
+
+    internal static bool Write(string data)
+    {
+        Flush();
+        return Report(Commit(Main, data));
+    }
+
+    // Worker code uses only immutable strings and file APIs. The primary file
+    // commits the transaction even when updating the recovery copy fails.
+    internal readonly record struct Result(bool Saved, string? Warning = null);
+
+    private static Result Commit(string path, string data)
+    {
+        bool saved = false;
+        try
+        {
+            WriteAtomic(path, data);
+            saved = true;
+            WriteAtomic(path + ".bak", data);
+            return new Result(true);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            return new Result(saved, (saved ? "Backup failed: " : "Save failed: ") + error.Message);
+        }
+    }
+
+    private static bool Report(Result result)
+    {
+        if (result.Warning != null) GD.PushWarning(result.Warning);
+        return result.Saved;
     }
 
     private static void WriteAtomic(string path, string data)
@@ -121,17 +138,38 @@ internal static class ProgressStorage
         File.Move(path + ".tmp", path, overwrite: true);
     }
 
-    private static bool Replace(string path, string data)
+    // Owned by the main thread. At most one file writer runs, plus one
+    // waiting snapshot that already includes all earlier ordinary pickups.
+    internal sealed class CheckpointWriter(Func<string, string, Result> write)
     {
-        try
+        private Task<Result>? _active;
+        private (string Path, string Data)? _latest;
+
+        internal void Enqueue(string path, string data)
         {
-            WriteAtomic(path, data);
-            return true;
+            if (_active == null) _active = Task.Run(() => write(path, data));
+            else _latest = (path, data);
         }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+
+        internal bool? Poll() => _active is { IsCompleted: true } ? Complete() : null;
+
+        internal bool? Flush()
         {
-            GD.PushWarning($"Save failed: {error.Message}");
-            return false;
+            bool? saved = null;
+            while (_active != null) saved = Complete();
+            return saved;
+        }
+
+        private bool Complete()
+        {
+            var result = _active!.GetAwaiter().GetResult();
+            _active = null;
+            if (_latest is { } next)
+            {
+                _latest = null;
+                Enqueue(next.Path, next.Data);
+            }
+            return Report(result);
         }
     }
 }

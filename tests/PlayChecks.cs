@@ -90,6 +90,7 @@ public partial class PlayChecks : Node
             await CheckLessonRestart();
             await CheckWriteFailure();
             await CheckSettlementRetry();
+            CheckSlowStorage();
             await CheckStorage();
             _game.QueueFree();
             await Frame();
@@ -1459,6 +1460,51 @@ public partial class PlayChecks : Node
         GD.Print("Settlement write failure and idempotent retry passed");
     }
 
+    private static void CheckSlowStorage()
+    {
+        using var started = new ManualResetEventSlim();
+        using var release = new ManualResetEventSlim();
+        List<string> writes = [];
+        var writer = new ProgressStorage.CheckpointWriter((_, data) =>
+        {
+            started.Set();
+            if (!release.Wait(TimeSpan.FromSeconds(3))) throw new TimeoutException("Pickup blocked main thread");
+            writes.Add(data);
+            return new ProgressStorage.Result(true);
+        });
+        writer.Enqueue("test", "first");
+        try
+        {
+            if (!started.Wait(TimeSpan.FromSeconds(3))) throw new TimeoutException("Cannot start file worker");
+            writer.Enqueue("test", "second");
+            writer.Enqueue("test", "third");
+            if (writer.Poll() != null) throw new InvalidOperationException("Reported an uncommitted pickup");
+        }
+        finally { release.Set(); }
+        if (writer.Flush() != true || writes is not ["first", "third"] || writer.Poll() != null)
+            throw new InvalidOperationException("Stale snapshot or unbounded pickup backlog");
+        NewProfile(3);
+        var progress = StudyProgress.Load()!;
+        progress.Checkpoint = new RoundCheckpoint(3, ["phone"], RoomTheme.Study, default, [],
+            StudyLevel.ForNumber(3).ScenePath);
+        progress.QueuePickup();
+        progress.Checkpoint = null;
+        progress.LevelIndex = 4;
+        if (!progress.Save() || StudyProgress.Load() is not { LevelIndex: 4, Checkpoint: null })
+            throw new InvalidOperationException("Old pickup overwrote a newer transaction");
+
+        var temp = ProjectSettings.GlobalizePath("user://study-progress.cfg.tmp");
+        System.IO.Directory.CreateDirectory(temp);
+        try
+        {
+            progress.QueuePickup();
+            if (ProgressStorage.Flush() != false)
+                throw new InvalidOperationException("Background save error was lost");
+        }
+        finally { System.IO.Directory.Delete(temp); }
+        GD.Print("Slow storage coalescing, ordering and write failure passed");
+    }
+
     private async Task CheckStorage()
     {
         NewProfile(5);
@@ -1467,6 +1513,7 @@ public partial class PlayChecks : Node
         Tap(Target(Room.FindItem("stick")!));
         await Delay(.1);
         var file = ProjectSettings.GlobalizePath("user://study-progress.cfg");
+        ProgressStorage.Flush();
         var original = System.IO.File.ReadAllText(file);
         System.IO.File.WriteAllText(file, original[..^30]);
         await Boot();
