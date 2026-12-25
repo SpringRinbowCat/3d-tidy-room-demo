@@ -277,7 +277,19 @@ public partial class RoomStage : Node3D
                 if (nearest != null && nearest != candidate) return null;
                 nearest = candidate;
             }
-            if (nearest != null) return nearest;
+            if (nearest == null) continue;
+            // A touch in an empty seam can straddle two sampling rings.
+            // Keep direct hits exact, but don't guess between near-equal outlines.
+            if (isTouch && candidates.Count > 1)
+            {
+                float edge = radius + 0.5f;
+                foreach (Vector2 direction in SampleDirections)
+                {
+                    var other = HitAt(point + direction * (edge * step));
+                    if (other != null && other != nearest && other.PickPadding >= edge) return null;
+                }
+            }
+            return nearest;
         }
         return null;
 
