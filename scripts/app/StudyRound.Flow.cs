@@ -17,6 +17,7 @@ public partial class StudyRound
             _settings.ShowRecovery(LoadProgress);
             return;
         }
+        _settings.ShowSaveStatus(true);
         _progress = progress;
         _economy = new RoundEconomy(progress, new DemoRewardedAds(), SaveProgress);
         if (_progress.TutorialCompleted)
@@ -276,8 +277,7 @@ public partial class StudyRound
                 // The player has already uncovered and collected the fourth book.
                 _progress.HiddenItemGuideCompleted = true;
                 _progress.Coins += StudyProgress.TutorialReward;
-                SaveProgress();
-                return () => ShowResult(true, "恭喜过关！", "返回主页", ShowHome);
+                return SaveResult(() => ShowResult(true, "恭喜过关！", "返回主页", ShowHome));
             }
 
             return () => ShowResult(false, "游戏失败", "重新开始", StartTutorial);
@@ -300,11 +300,25 @@ public partial class StudyRound
             _progress.ResetUnclearedLesson(currentLevel);
         }
 
-        SaveProgress();
         StudyLevel playedLevel = CurrentLevel;
-        return cleared
+        return SaveResult(cleared
             ? () => ShowResult(true, "恭喜过关！", "下一关", () => StartChallenge(nextLevel), ShowHome)
-            : () => ShowResult(false, "游戏失败", "重新开始", () => RestartChallenge(currentLevel, playedLevel), ShowHome);
+            : () => ShowResult(false, "游戏失败", "重新开始", () => RestartChallenge(currentLevel, playedLevel), ShowHome));
+    }
+
+    // Commit immediately, but let the last delivery finish before opening any dialog.
+    // Retrying writes the same progress without rolling or awarding the prize twice.
+    private Action SaveResult(Action present)
+    {
+        if (SaveProgress()) return present;
+        return Prompt;
+
+        void Prompt() => _settings.ShowSettlementFailure(() =>
+        {
+            if (!SaveProgress()) { Prompt(); return; }
+            _settings.Hide();
+            present();
+        }, LoadProgress);
     }
 
     private void RestartChallenge(int number, StudyLevel level)

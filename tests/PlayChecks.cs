@@ -98,6 +98,7 @@ public partial class PlayChecks : Node
             await CheckResumeChoices();
             await CheckLessonRestart();
             await CheckWriteFailure();
+            await CheckSettlementRetry();
             await CheckStorage();
             _game.QueueFree();
             await Frame();
@@ -1353,6 +1354,42 @@ public partial class PlayChecks : Node
         if (StudyProgress.Load() is not { Checkpoint: null, Lesson: ToolLesson.Inspect, Tools.Lens: 1 } || !Button("InspectOrder").IsVisibleInTree())
             throw new InvalidOperationException("Restart retry failed");
         GD.Print("Guided save rollback, exit and restart retry passed");
+    }
+
+    private async Task CheckSettlementRetry()
+    {
+        var level = StudyLevel.ForNumber(2);
+        NewProfile(2);
+        await Boot();
+        await Click("PlayLevel");
+        string[] route = LevelChecks.FindRoute(level, Room.Remaining.ToArray(), level.MinimumTrayPeak, []);
+        var progress = StudyProgress.Load()!;
+        progress.Checkpoint = new RoundCheckpoint(2, route[..^1], level.Theme, default, [], level.ScenePath);
+        if (!progress.Save()) throw new InvalidOperationException("Cannot stage final pickup");
+        await Boot();
+        await Click("PrimaryChoice");
+        var temp = ProjectSettings.GlobalizePath("user://study-progress.cfg.tmp");
+        System.IO.Directory.CreateDirectory(temp);
+        try
+        {
+            Tap(Target(Room.FindItem(route[^1])!));
+            await Delay(3);
+            await Escape();
+            await Click("PrimaryChoice");
+            if (Button("PrimaryChoice").Text != "重试保存" || Button("DoubleReward").IsVisibleInTree() ||
+                StudyProgress.Load() is not { LevelIndex: 2, Coins: 0, Checkpoint: not null })
+                throw new InvalidOperationException("Settlement bypassed write failure");
+            await Click("SecondaryChoice");
+            await Escape();
+        }
+        finally { System.IO.Directory.Delete(temp); }
+        await Click("PrimaryChoice");
+        await Delay(.8);
+        var saved = StudyProgress.Load()!;
+        if (saved is not { LevelIndex: 3, Coins: StudyProgress.LevelReward, Checkpoint: null } ||
+            !Stock.Kinds.Any(kind => saved.Tools == Stock.Unit(kind)) || Button("PrimaryChoice").Text != "下一关")
+            throw new InvalidOperationException("Settlement retry lost or duplicated a reward");
+        GD.Print("Settlement write failure and idempotent retry passed");
     }
 
     private async Task CheckStorage()

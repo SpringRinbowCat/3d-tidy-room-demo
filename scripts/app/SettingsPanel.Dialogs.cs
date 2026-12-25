@@ -82,6 +82,20 @@ public partial class SettingsPanel
             again => { if (again) retry(); else cancel(); }, true, CancelAction.Secondary);
     }
 
+    internal void ShowSettlementFailure(Action retry, Action reload)
+    {
+        _gear.Hide();
+        Show();
+        ShowChoice("结算未保存", "请检查存储空间和写入权限后重试。读档会放弃本次未保存的进度。",
+            "重试保存", "读取旧存档", save =>
+            {
+                if (save) retry();
+                else ShowChoice("放弃本次进度？", "将恢复到上一次保存的位置。", "确认读档", "取消",
+                    confirm => { if (confirm) reload(); else ShowSettlementFailure(retry, reload); },
+                    true, CancelAction.Secondary);
+            }, true, CancelAction.Block);
+    }
+
     public void ShowResumePrompt(int levelNumber, Action onResume, Action? onRestart)
     {
         string message = onRestart == null ? "要继续上次的进度吗？" : "重新开始将清空本局进度。";
