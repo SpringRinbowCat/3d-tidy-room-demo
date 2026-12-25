@@ -60,29 +60,19 @@ public partial class PlayChecks : Node
             for (int number = 1; number < StudyLevel.Sequence.Count; number++)
             {
                 await Play(number);
-                bool home = number == 3;
-                var choice = Button(home ? "SecondaryChoice" : "PrimaryChoice");
-                ulong start = Time.GetTicksUsec();
-                choice.EmitSignal(BaseButton.SignalName.Pressed);
-                ulong dispatch = Time.GetTicksUsec() - start;
-                ulong previous = start, longest = 0;
-                for (int frame = 0; frame < 99; frame++)
-                {
-                    await Frame();
-                    ulong now = Time.GetTicksUsec();
-                    longest = Math.Max(longest, now - previous);
-                    previous = now;
-                }
-                GD.Print($"Transition {number} home={home} dispatch={dispatch / 1000.0:F2}ms longest={longest / 1000.0:F2}ms");
-                if (home)
-                {
-                    if (_sounds.Count(s => s == StudySound.Coins) != 1)
-                        throw new InvalidOperationException("Early close should combine both pending reward cues");
-                    await Click("PlayLevel");
-                }
+                await CheckTransition(number, viaHome: number == 3);
             }
             if (Room.GetNode("Level").SceneFilePath != StudyLevel.ForNumber(1).ScenePath)
                 throw new InvalidOperationException("Round six did not cycle back to the study");
+
+            // The reward interruption case returns home on level three. Also
+            // exercise the direct button before any bonus is requested.
+            string last = await ResumeFinalPickup(3);
+            BeginTransitionTiming();
+            Tap(Target(Room.FindItem(last)!));
+            for (int i = 0; i < 300 && !Button("PrimaryChoice").IsVisibleInTree(); i++) await Frame();
+            await Delay(.4);
+            await CheckTransition(3, viaHome: false);
 
             await CheckArrivalTap();
             await CheckToolPlate();
@@ -114,6 +104,55 @@ public partial class PlayChecks : Node
             GD.PushError(error.ToString());
             GetTree().Quit(1);
         }
+    }
+
+    private ulong _previousTick;
+    private ulong _peakFrame;
+
+    private void BeginTransitionTiming()
+    {
+        _previousTick = Time.GetTicksUsec();
+        _peakFrame = 0;
+    }
+
+    // Fixed FPS controls the simulation delta. Use wall time for stalls, including
+    // the preload, result animation, optional home detour and first playable frame.
+    public override void _Process(double delta)
+    {
+        if (_previousTick == 0) return;
+        ulong now = Time.GetTicksUsec();
+        _peakFrame = Math.Max(_peakFrame, now - _previousTick);
+        _previousTick = now;
+    }
+
+    private async Task CheckTransition(int number, bool viaHome)
+    {
+        var choice = Button(viaHome ? "SecondaryChoice" : "PrimaryChoice");
+        if (_previousTick == 0 || !choice.IsVisibleInTree() || choice.Disabled)
+            throw new InvalidOperationException($"Missing result for {number}");
+        ulong start = Time.GetTicksUsec();
+        choice.EmitSignal(BaseButton.SignalName.Pressed);
+        ulong dispatch = Time.GetTicksUsec() - start;
+        await Frame();
+        ulong first = Time.GetTicksUsec() - start;
+        if (viaHome)
+        {
+            await Delay(1.6);
+            if (_sounds.Count(s => s == StudySound.Coins) != 1)
+                throw new InvalidOperationException("Early close should combine both pending reward cues");
+            await Click("PlayLevel");
+        }
+        else await Delay(1.6);
+        _previousTick = 0;
+        if (!Button("SettingsButton").IsVisibleInTree() || !Room.Remaining.Any() ||
+            Room.GetNode("Level").SceneFilePath != StudyLevel.ForNumber(number + 1).ScenePath)
+            throw new InvalidOperationException($"Transition {number} did not reach play");
+        string sample = $"Transition {number} home={viaHome} dispatch={dispatch / 1000.0:F2}ms " +
+            $"first={first / 1000.0:F2}ms peak={_peakFrame / 1000.0:F2}ms";
+        GD.Print(sample);
+        if (DisplayServer.GetName() == "headless") return;
+        if (_peakFrame >= 100_000) throw new InvalidOperationException($"Transition stalled: {sample}");
+        if (_peakFrame > 50_000) GD.PushWarning($"Long frame: {sample}");
     }
 
     private async Task StartLesson()
@@ -255,6 +294,7 @@ public partial class PlayChecks : Node
             if (!CanAim(item)) await Delay(.36);
             if (level.IsTutorial) await Frame();
             Vector2 point = level.IsTutorial && guide.Any(step => step.ItemId == id) ? CheckPointer(id) : Target(item);
+            if (number > 0 && id == route[^1]) BeginTransitionTiming();
             if (id is "Late/case" or "Late/phone")
             {
                 var before = StudyProgress.Load()!;
@@ -1377,23 +1417,29 @@ public partial class PlayChecks : Node
         GD.Print("Guided save rollback, exit and restart retry passed");
     }
 
-    private async Task CheckSettlementRetry()
+    private async Task<string> ResumeFinalPickup(int number)
     {
-        var level = StudyLevel.ForNumber(2);
-        NewProfile(2);
+        var level = StudyLevel.ForNumber(number);
+        NewProfile(number);
         await Boot();
         await Click("PlayLevel");
         string[] route = LevelChecks.FindRoute(level, Room.Remaining.ToArray(), level.MinimumTrayPeak, []);
         var progress = StudyProgress.Load()!;
-        progress.Checkpoint = new RoundCheckpoint(2, route[..^1], level.Theme, default, [], level.ScenePath);
+        progress.Checkpoint = new RoundCheckpoint(number, route[..^1], level.Theme, default, [], level.ScenePath);
         if (!progress.Save()) throw new InvalidOperationException("Cannot stage final pickup");
         await Boot();
         await Click("PrimaryChoice");
+        return route[^1];
+    }
+
+    private async Task CheckSettlementRetry()
+    {
+        string last = await ResumeFinalPickup(2);
         var temp = ProjectSettings.GlobalizePath("user://study-progress.cfg.tmp");
         System.IO.Directory.CreateDirectory(temp);
         try
         {
-            Tap(Target(Room.FindItem(route[^1])!));
+            Tap(Target(Room.FindItem(last)!));
             await Delay(3);
             await Escape();
             await Click("PrimaryChoice");
