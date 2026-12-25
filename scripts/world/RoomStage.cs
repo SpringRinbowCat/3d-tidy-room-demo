@@ -36,6 +36,12 @@ public partial class RoomStage : Node3D
     private Node3D? _prepared;
     private readonly Queue<RoomItem> _warming = new();
 
+    // Compile new material/lighting combinations separately, then upload the
+    // remaining instances in batches. No warm-up viewport updates during play.
+    private readonly Queue<Node3D> _drawQueue = new();
+    private readonly Queue<RoomItem> _instances = new();
+    private SubViewport Warmup => GetNode<SubViewport>("Warmup");
+
     internal void Prefetch(string path)
     {
         if (path == _level.SceneFilePath || _loading != null || _prepared != null) return;
@@ -55,17 +61,45 @@ public partial class RoomStage : Node3D
             {
                 _prepared = scene.Instantiate<Node3D>();
                 _prepared.Name = "NextRoom";
-                _prepared.Hide();
                 _prepared.ProcessMode = ProcessModeEnum.Disabled;
             }
             return;
         }
         if (_prepared != null && !_prepared.IsInsideTree())
         {
-            AddChild(_prepared);
+            // A hidden scene doesn't exercise first draw paths. Render the authored
+            // lighting and materials in an isolated world without changing the live room.
+            Warmup.AddChild(_prepared);
+            foreach (var mesh in _prepared.GetNode("Interior").FindChildren("*", "MeshInstance3D", owned: false).Cast<MeshInstance3D>())
+            {
+                if (!mesh.Visible) continue;
+                mesh.Hide();
+                _drawQueue.Enqueue(mesh);
+            }
+
+            var models = new HashSet<string>();
             foreach (var item in _prepared.GetNode("RoomItems").FindChildren("*", "StaticBody3D", owned: false).OfType<RoomItem>())
+            {
                 _warming.Enqueue(item);
+                item.Hide();
+                if (models.Add(item.SceneFilePath)) _drawQueue.Enqueue(item);
+                else _instances.Enqueue(item);
+            }
             return;
+        }
+        if (_drawQueue.Count > 0)
+        {
+            for (int i = 0; i < 6 && _drawQueue.TryDequeue(out var node); i++)
+            {
+                node.Show();
+                if (node is RoomItem) break;
+            }
+            Warmup.RenderTargetUpdateMode = SubViewport.UpdateMode.Once;
+        }
+        else if (_instances.Count > 0)
+        {
+            for (int i = 0; i < 8 && _instances.TryDequeue(out var instance); i++) instance.Show();
+            Warmup.RenderTargetUpdateMode = SubViewport.UpdateMode.Once;
         }
         ulong deadline = Time.GetTicksUsec() + 1800;
         while (_warming.TryDequeue(out var item))
@@ -73,7 +107,7 @@ public partial class RoomStage : Node3D
             item.WarmPicking();
             if (Time.GetTicksUsec() >= deadline) return;
         }
-        SetProcess(false);
+        if (_drawQueue.Count == 0 && _instances.Count == 0) SetProcess(false);
     }
 
     public override void _ExitTree()
@@ -92,6 +126,8 @@ public partial class RoomStage : Node3D
         }
 
         _warming.Clear();
+        while (_drawQueue.TryDequeue(out var node)) node.Show();
+        while (_instances.TryDequeue(out var instance)) instance.Show();
         var next = _prepared;
         _prepared = null;
         if (next != null && next.SceneFilePath != scenePath)
@@ -111,6 +147,7 @@ public partial class RoomStage : Node3D
         _level.QueueFree();
         next.Name = "Level";
         if (!next.IsInsideTree()) AddChild(next);
+        else next.Reparent(this, false);
         BindLevel(next);
         next.ProcessMode = ProcessModeEnum.Inherit;
         next.Show();

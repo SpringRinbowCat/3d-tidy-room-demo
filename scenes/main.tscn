@@ -18,3 +18,15 @@ far = 108.0
 script = ExtResource("stage")
 
 [node name="Level" parent="RoomStage" instance=ExtResource("study")]
+
+[node name="Warmup" type="SubViewport" parent="RoomStage"]
+own_world_3d = true
+size = Vector2i(160, 90)
+render_target_update_mode = 0
+
+[node name="Camera3D" type="Camera3D" parent="RoomStage/Warmup"]
+transform = Transform3D(0.9202657, -0.20520702, 0.33316836, 0, 0.8514526, 0.52443165, -0.3912941, -0.48261648, 0.78356254, 30.81867, 50.19206, 72.48094)
+current = true
+fov = 8.0
+near = 78.0
+far = 108.0
