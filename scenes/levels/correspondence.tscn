@@ -20,6 +20,8 @@
 [ext_resource type="PackedScene" path="res://scenes/levels/sets/call.tscn" id="call"]
 [ext_resource type="PackedScene" path="res://scenes/levels/sets/tea.tscn" id="tea"]
 [ext_resource type="PackedScene" path="res://scenes/levels/sets/draft.tscn" id="draft"]
+[ext_resource type="PackedScene" path="res://scenes/levels/sets/draft-layout.tscn" id="rug_layout"]
+[ext_resource type="PackedScene" path="res://assets/art/items/pencil-case.tscn" id="case"]
 [ext_resource type="PackedScene" path="res://scenes/levels/sets/autograph.tscn" id="auto"]
 [ext_resource type="PackedScene" path="res://scenes/levels/sets/giftwrap.tscn" id="wrap"]
 [ext_resource type="PackedScene" path="res://scenes/levels/sets/travel.tscn" id="travel"]
@@ -131,9 +133,14 @@ scale = Vector3(0.76,0.76,0.76)
 position = Vector3(-3.52,0.0865,2.46)
 rotation = Vector3(0,0.04,0)
 scale = Vector3(0.76,0.76,0.76)
-[node name="RugDraw" parent="RoomItems" instance=ExtResource("draft")]
+[node name="RugDraw" parent="RoomItems" instance=ExtResource("rug_layout")]
 position = Vector3(-1.98,0.0865,2.501)
 scale = Vector3(0.76,0.76,0.76)
+[node name="Case" parent="RoomItems/RugDraw" index="1" instance=ExtResource("case")]
+position = Vector3(-4.263, -0.16513, -4.001)
+rotation = Vector3(0, 1.18, 0)
+ItemId = "case"
+ArrivalDelay = 0.18
 [node name="Cushion" parent="RoomItems" instance=ExtResource("loose")]
 position = Vector3(0.31,0.96,0.275)
 rotation = Vector3(0,-0.52,0)
@@ -237,11 +244,6 @@ rotation = Vector3(0, 0.024, 0)
 position = Vector3(0.404, 0.0575, -0.384)
 rotation = Vector3(0, -0.214, 0)
 
-[node name="Case" parent="RoomItems/RugDraw" index="1"]
-position = Vector3(-4.263, -0.16513, -4.001)
-rotation = Vector3(0, 1.18, 0)
-Support = null
-
 [node name="Gift" parent="RoomItems/Letter" index="1"]
 position = Vector3(-0.612, 0.11421, 0.012)
 rotation = Vector3(0, 0.31, 0)
@@ -280,7 +282,6 @@ rotation = Vector3(0, -0.53, 0)
 position = Vector3(0.445, 0, -0.19)
 
 [editable path="RoomItems/Draw"]
-[editable path="RoomItems/RugDraw"]
 [editable path="RoomItems/Letter"]
 [editable path="RoomItems/RugPost"]
 [editable path="RoomItems/RightWork"]

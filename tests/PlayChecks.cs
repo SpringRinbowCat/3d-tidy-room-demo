@@ -1510,6 +1510,7 @@ public partial class PlayChecks : Node
         NewProfile(5);
         await Boot();
         await Click("PlayLevel");
+        CheckPencilCases();
         Tap(Target(Room.FindItem("stick")!));
         await Delay(.1);
         var file = ProjectSettings.GlobalizePath("user://study-progress.cfg");
@@ -1518,6 +1519,7 @@ public partial class PlayChecks : Node
         System.IO.File.WriteAllText(file, original[..^30]);
         await Boot();
         await Click("PrimaryChoice");
+        CheckPencilCases();
         if (Room.FindItem("stick") != null || Room.Remaining.Count() != 199 ||
             StudyProgress.Load()!.Checkpoint?.ScenePath != StudyLevel.ForNumber(5).ScenePath)
             throw new InvalidOperationException("Checkpoint backup recovery failed");
@@ -1566,6 +1568,13 @@ public partial class PlayChecks : Node
                 .Any(path => System.IO.File.ReadAllText(path) == broken))
             throw new InvalidOperationException("Reset failed to preserve damaged progress");
         GD.Print("Backup recovery, cancellation, reset and legacy scene resolution passed");
+    }
+
+    private void CheckPencilCases()
+    {
+        if (Room.FindItem("RugDraw/case") is not { Support: null } ||
+            Room.FindItem("Beside/case")?.Support?.ItemId != "Beside/book")
+            throw new InvalidOperationException("Lost the distinction between loose and stacked pencil cases");
     }
 
     private void LoseFocus()
