@@ -15,7 +15,7 @@ dest_files=["res://.godot/imported/oak.png-362ef64d12e76c390e5ce2843302dc7f.ctex
 
 [params]
 
-compress/mode=0
+compress/mode=3
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

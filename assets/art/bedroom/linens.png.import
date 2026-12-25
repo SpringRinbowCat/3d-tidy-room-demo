@@ -15,7 +15,7 @@ dest_files=["res://.godot/imported/linens.png-1911f54b95a302ee9eec15980c84d297.c
 
 [params]
 
-compress/mode=0
+compress/mode=3
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

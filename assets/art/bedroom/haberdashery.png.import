@@ -15,7 +15,7 @@ dest_files=["res://.godot/imported/haberdashery.png-beed7b91baf575512207d80e1fcb
 
 [params]
 
-compress/mode=0
+compress/mode=3
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

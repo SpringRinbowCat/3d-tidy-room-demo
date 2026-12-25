@@ -32,7 +32,9 @@ public partial class RoomStage : Node3D
     }
 
     // Only prefetch a confirmed destination. Scene tree and mesh access stay on the main thread.
-    private Task<PackedScene>? _loading;
+    private string? _loading;
+    private readonly Queue<string> _dependencies = new();
+    private readonly List<Resource> _resident = [];
     private Node3D? _prepared;
     private readonly Queue<RoomItem> _warming = new();
 
@@ -45,24 +47,49 @@ public partial class RoomStage : Node3D
     internal void Prefetch(string path)
     {
         if (path == _level.SceneFilePath || _loading != null || _prepared != null) return;
-        // Keep ownership of one load until the stage consumes it or exits. The
-        // native threaded request left a RefCounted behind on .NET shutdown.
-        _loading = Task.Run(() => GD.Load<PackedScene>(path));
+        // Load direct dependencies in frame-sized batches. Keep references until
+        // the packed scene owns them. Never block the render thread joining a loader.
+        _loading = path;
+        foreach (var asset in Dependencies(path))
+        {
+            if (asset.StartsWith("res://scenes/rooms/", StringComparison.Ordinal))
+                foreach (var part in Dependencies(asset)) _dependencies.Enqueue(part);
+            _dependencies.Enqueue(asset);
+        }
         SetProcess(true);
+    }
+
+    private static IEnumerable<string> Dependencies(string scene)
+    {
+        foreach (var entry in ResourceLoader.GetDependencies(scene))
+        {
+            string[] parts = entry.Split("::");
+            yield return parts.Length == 3 && parts[2].Length > 0 ? parts[2] : parts[0];
+        }
     }
 
     public override void _Process(double delta)
     {
-        if (_loading is { } loading)
+        if (_dependencies.Count > 0)
         {
-            if (!loading.IsCompleted) return;
+            ulong until = Time.GetTicksUsec() + 1800;
+            while (_dependencies.TryDequeue(out var dependency))
+            {
+                if (GD.Load(dependency) is { } resource) _resident.Add(resource);
+                if (Time.GetTicksUsec() >= until) break;
+            }
+            return;
+        }
+        if (_loading is { } path)
+        {
             _loading = null;
-            if (loading.GetAwaiter().GetResult() is PackedScene scene)
+            if (GD.Load<PackedScene>(path) is { } scene)
             {
                 _prepared = scene.Instantiate<Node3D>();
                 _prepared.Name = "NextRoom";
                 _prepared.ProcessMode = ProcessModeEnum.Disabled;
             }
+            _resident.Clear();
             return;
         }
         if (_prepared != null && !_prepared.IsInsideTree())
@@ -113,7 +140,7 @@ public partial class RoomStage : Node3D
     public override void _ExitTree()
     {
         if (_prepared != null && !_prepared.IsInsideTree()) _prepared.Free();
-        _loading?.GetAwaiter().GetResult();
+        _resident.Clear();
     }
 
     internal bool PrepareLevel(string scenePath)
@@ -138,8 +165,9 @@ public partial class RoomStage : Node3D
         if (next == null)
         {
             // A fast transition or a direct resume can arrive before prefetch completes.
-            var pending = _loading?.GetAwaiter().GetResult();
-            var scene = pending?.ResourcePath == scenePath ? pending : GD.Load<PackedScene>(scenePath);
+            _dependencies.Clear();
+            var scene = GD.Load<PackedScene>(scenePath);
+            _resident.Clear();
             _loading = null;
             next = scene?.Instantiate<Node3D>() ?? throw new InvalidOperationException($"Unable to load level '{scenePath}'.");
         }
