@@ -181,10 +181,17 @@ public partial class StudyRound
     private void AnimateChallengeArrival()
     {
         _audio.Play(StudySound.EnterLevel);
-        _orderPanel.Hide();
         _trayPanel.Hide();
-        var arrival = CreateTween().SetParallel();
+        var arrival = CreateTween().SetParallel().SetSpeedScale(1.6f);
         _room.ShowItems(CurrentLevel.Orders, arrival, CurrentLevel.InactiveItems);
+        DisplayOrders();
+        _orderPanel.Preview(_orders.Preview, _itemImages, _progress.Coins, blocked: true);
+        _orderPanel.Show();
+
+        // Capture a visible target at press time. The normal physics queue only
+        // drains after landing so support changes cannot race the arrival tween.
+        _acceptArrivalTaps = (_levelIndex != 1 || (_progress.Lesson == ToolLesson.Complete && _progress.HiddenItemGuideCompleted))
+            && (_levelIndex != 2 || _progress.ExpansionLearned);
         arrival.Chain().TweenCallback(Callable.From(BeginPicking));
     }
 

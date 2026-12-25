@@ -53,6 +53,7 @@ public partial class StudyRound : Node
     private bool _waitingForTutorialDelivery;
     private bool _zoomLesson;
     private bool _playing;
+    private bool _acceptArrivalTaps;
 
     private StudyLevel CurrentLevel { get; set; } = null!;
 
@@ -193,7 +194,7 @@ public partial class StudyRound : Node
     }
 
     private bool CanControl(InputEvent input) =>
-        _playing && !_zoomLesson && !FreeLesson && !_waitingForTutorialDelivery && !BoosterBusy && (!InLesson || _guidedItem != null)
+        (_playing || _acceptArrivalTaps) && !_zoomLesson && !FreeLesson && !_waitingForTutorialDelivery && !BoosterBusy && (!InLesson || _guidedItem != null)
         && !_settings.IsOpen && input.Device != InputEvent.DeviceIdEmulation;
 
     private bool HomePreviewActive => _home is { Visible: true } && _homeZoom is null && !_settings.IsOpen;
@@ -238,7 +239,7 @@ public partial class StudyRound : Node
 
     private void UpdateInspection(double delta)
     {
-        if (!_playing || _settings.IsOpen || !_cameraControls.CanStillTap || _pressedId == null ||
+        if ((!_playing && !_acceptArrivalTaps) || _settings.IsOpen || !_cameraControls.CanStillTap || _pressedId == null ||
             _guidedItem != null || _room.FindItem(_pressedId) is not { IsConcealed: false } item)
         {
             EndInspection();
@@ -309,12 +310,18 @@ public partial class StudyRound : Node
         return _aimPoint = origin;
     }
 
-    private void BeginPicking()
+    private void DisplayOrders()
     {
-        _trayPanel.RestoreTemporary(_tray.TemporaryCount);
-        _feedback.RestoreTray();
         for (int slot = 0; slot < OrderBook.MaxSlots; slot++)
             _feedback.DisplayOrder(slot, _orders.GetOrder(slot));
+    }
+
+    private void BeginPicking()
+    {
+        _acceptArrivalTaps = false;
+        _trayPanel.RestoreTemporary(_tray.TemporaryCount);
+        _feedback.RestoreTray();
+        DisplayOrders();
         _activeGuide = SingleNotebook ? [] : CurrentLevel.OpeningGuide(_levelIndex, _progress.HiddenItemGuideCompleted, _roundPickups);
         if (!CurrentLevel.IsTutorial && _activeGuide.Count > 0) ShowTutorialStep();
         PrepareLesson();
@@ -337,6 +344,7 @@ public partial class StudyRound : Node
     private void StopPicking(bool awaitingRevive = false)
     {
         _playing = false;
+        _acceptArrivalTaps = false;
         _freeStep = null;
         _openingFreeSlot = false;
         _lessonPending = false;

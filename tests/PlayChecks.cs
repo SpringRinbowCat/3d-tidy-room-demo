@@ -84,6 +84,7 @@ public partial class PlayChecks : Node
             if (Room.GetNode("Level").SceneFilePath != StudyLevel.ForNumber(1).ScenePath)
                 throw new InvalidOperationException("Round six did not cycle back to the study");
 
+            await CheckArrivalTap();
             await CheckToolPlate();
             await CheckHold();
             await InterruptBridge();
@@ -592,6 +593,25 @@ public partial class PlayChecks : Node
             _sounds.Count(s => s == StudySound.EmptyTap) != 2)
             throw new InvalidOperationException("Ripple persisted, changed progress or fired on drag");
         GD.Print("Empty touch and mouse tap feedback passed");
+    }
+
+    private async Task CheckArrivalTap()
+    {
+        NewProfile(3);
+        await Boot();
+        Button("PlayLevel").EmitSignal(BaseButton.SignalName.Pressed);
+        for (int i = 0; i < 60 && Room.FindItem("pencils")?.IsVisibleInTree() != true; i++) await Frame();
+        var item = Room.FindItem("pencils")!;
+        if (Button("SettingsButton").IsVisibleInTree() || LabelText("OrderName1") != "铅笔盒" ||
+            !((Label)_game.FindChild("OrderName1", true, false)).IsVisibleInTree())
+            throw new InvalidOperationException("Missing order preview during arrival");
+        Tap(Target(item));
+        await Frame();
+        if (Room.FindItem("pencils") == null) throw new InvalidOperationException("Picked before landing");
+        await Delay(.55);
+        if (Room.FindItem("pencils") != null || StudyProgress.Load()?.Checkpoint?.Pickups is not ["pencils"])
+            throw new InvalidOperationException("Early tap lost or redirected");
+        GD.Print("Arrival order preview and buffered pickup passed");
     }
 
     private async Task CheckToolPlate()
