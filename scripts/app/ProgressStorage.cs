@@ -99,6 +99,7 @@ internal static class ProgressStorage
     }
 
     internal static void QueuePickup(string data) => Pickups.Enqueue(Main, data);
+    internal static Task<Result> QueueSettlement(string data) => Pickups.Settle(Main, data);
 
     internal static bool Write(string data)
     {
@@ -149,6 +150,22 @@ internal static class ProgressStorage
         {
             if (_active == null) _active = Task.Run(() => write(path, data));
             else _latest = (path, data);
+        }
+
+        // Keep the last playable checkpoint even if the subsequent reward write
+        // fails. Flush on suspend/exit observes the entire ordered transaction.
+        internal Task<Result> Settle(string path, string data)
+        {
+            var previous = _active;
+            var checkpoint = _latest;
+            _latest = null;
+            _active = Task.Run(async () =>
+            {
+                if (previous != null) await previous.ConfigureAwait(false);
+                if (checkpoint is { } last) write(last.Path, last.Data);
+                return write(path, data);
+            });
+            return _active;
         }
 
         internal bool? Poll() => _active is { IsCompleted: true } ? Complete() : null;

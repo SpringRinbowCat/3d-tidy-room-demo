@@ -174,6 +174,7 @@ internal sealed class StudyProgress
     public bool Save() => ProgressStorage.Write(Encode());
 
     internal void QueuePickup() => ProgressStorage.QueuePickup(Encode());
+    internal Task<ProgressStorage.Result> QueueSettlement() => ProgressStorage.QueueSettlement(Encode());
 
     private string Encode()
     {

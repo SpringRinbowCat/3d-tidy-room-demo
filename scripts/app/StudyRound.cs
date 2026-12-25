@@ -255,6 +255,7 @@ public partial class StudyRound : Node
     public override void _Process(double delta)
     {
         if (ProgressStorage.Poll() is bool saved) _settings.ShowSaveStatus(saved);
+        _awaitSettlement?.Invoke();
         UpdateInspection(delta);
         UpdateTutorialOrder();
         UpdateLesson();

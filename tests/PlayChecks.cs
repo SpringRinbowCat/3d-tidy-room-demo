@@ -70,7 +70,7 @@ public partial class PlayChecks : Node
             string last = await ResumeFinalPickup(3);
             BeginTransitionTiming();
             Tap(Target(Room.FindItem(last)!));
-            for (int i = 0; i < 300 && !Button("PrimaryChoice").IsVisibleInTree(); i++) await Frame();
+            await WaitForResult();
             await Delay(.4);
             await CheckTransition(3, viaHome: false);
 
@@ -110,6 +110,19 @@ public partial class PlayChecks : Node
 
     private ulong _previousTick;
     private ulong _peakFrame;
+
+    private async Task WaitForResult()
+    {
+        // In headless runs several hundred simulated frames can elapse before
+        // the OS has scheduled the disk worker. Keep a wall-time deadline too.
+        ulong deadline = Time.GetTicksMsec() + 5000;
+        for (int frames = 0; !Button("PrimaryChoice").IsVisibleInTree(); frames++)
+        {
+            if (frames >= 300 && Time.GetTicksMsec() >= deadline)
+                throw new TimeoutException($"Missing result dialog after {frames} frames, peak {_peakFrame / 1000.0:F2}ms");
+            await Frame();
+        }
+    }
 
     private void BeginTransitionTiming()
     {
@@ -328,7 +341,7 @@ public partial class PlayChecks : Node
             }
             if (level.IsTutorial && id == guide[4].ItemId) await CheckTutorialUnlock();
         }
-        for (int i = 0; i < 1800 && !Button("PrimaryChoice").IsVisibleInTree(); i++) await Frame();
+        await WaitForResult();
         await Delay(.4);
         if (_sounds.Count(s => s == StudySound.Dialog) != 1 || _sounds.Contains(StudySound.Coins))
             throw new InvalidOperationException("Result did not land once before coin arrivals");
@@ -926,8 +939,9 @@ public partial class PlayChecks : Node
         if (!book.Transform.IsEqualApprox(book.RestPose.Transform))
             throw new InvalidOperationException("Book did not settle");
         Tap(Target(Room.FindItem("mug_13")!));
-        await Delay(1.9);
-        if (Button("PrimaryChoice").Text != "重新开始" || StudyProgress.Load()?.Checkpoint != null)
+        await WaitForResult();
+        if (!Button("PrimaryChoice").IsVisibleInTree() || Button("PrimaryChoice").Text != "重新开始" ||
+            StudyProgress.Load()?.Checkpoint != null)
             throw new InvalidOperationException("Second revival was offered");
         GD.Print("One revival including resume passed");
     }
@@ -1482,7 +1496,7 @@ public partial class PlayChecks : Node
         }
         finally { System.IO.Directory.Delete(temp); }
         await Click("PrimaryChoice");
-        await Delay(.8);
+        await WaitForResult();
         var saved = StudyProgress.Load()!;
         if (saved is not { LevelIndex: 3, Coins: StudyProgress.LevelReward, Checkpoint: null } ||
             !Stock.Kinds.Any(kind => saved.Tools == Stock.Unit(kind)) || Button("PrimaryChoice").Text != "下一关")
@@ -1508,10 +1522,12 @@ public partial class PlayChecks : Node
             if (!started.Wait(TimeSpan.FromSeconds(3))) throw new TimeoutException("Cannot start file worker");
             writer.Enqueue("test", "second");
             writer.Enqueue("test", "third");
-            if (writer.Poll() != null) throw new InvalidOperationException("Reported an uncommitted pickup");
+            var settlement = writer.Settle("test", "result");
+            if (writer.Poll() != null || settlement.IsCompleted)
+                throw new InvalidOperationException("Settlement overtook an uncommitted pickup");
         }
         finally { release.Set(); }
-        if (writer.Flush() != true || writes is not ["first", "third"] || writer.Poll() != null)
+        if (writer.Flush() != true || writes is not ["first", "third", "result"] || writer.Poll() != null)
             throw new InvalidOperationException("Stale snapshot or unbounded pickup backlog");
         NewProfile(3);
         var progress = StudyProgress.Load()!;

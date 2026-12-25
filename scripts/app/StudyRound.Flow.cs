@@ -313,12 +313,26 @@ public partial class StudyRound
             : () => ShowResult(false, "游戏失败", "重新开始", () => RestartChallenge(currentLevel, playedLevel), ShowHome));
     }
 
-    // Commit immediately, but let the last delivery finish before opening any dialog.
-    // Retrying writes the same progress without rolling or awarding the prize twice.
+    private Action? _awaitSettlement;
+
+    // Overlap disk I/O with the last delivery. The result is actionable only
+    // after both finish, including when a pause already flushed the writer.
     private Action SaveResult(Action present)
     {
-        if (SaveProgress()) return present;
-        return Prompt;
+        var write = _progress.QueueSettlement();
+        return WhenDelivered;
+
+        void WhenDelivered()
+        {
+            if (!write.IsCompleted)
+            {
+                _awaitSettlement = WhenDelivered;
+                return;
+            }
+            _awaitSettlement = null;
+            if (write.GetAwaiter().GetResult().Saved) present();
+            else Prompt();
+        }
 
         void Prompt() => _settings.ShowSettlementFailure(() =>
         {
