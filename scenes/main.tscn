@@ -16,6 +16,7 @@ far = 108.0
 
 [node name="RoomStage" type="Node3D" parent="."]
 script = ExtResource("stage")
+MaterialPreviews = PackedStringArray("res://scenes/levels/bedroom.tscn", "res://scenes/levels/holiday.tscn", "res://scenes/levels/correspondence.tscn")
 
 [node name="Level" parent="RoomStage" instance=ExtResource("study")]
 

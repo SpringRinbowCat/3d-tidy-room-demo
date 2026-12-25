@@ -29,12 +29,40 @@ public partial class RoomStage : Node3D
     public override void _Ready()
     {
         BindLevel(GetNode<Node3D>("Level"));
+        PrimeMaterials();
+    }
+
+    private static bool _primed;
+    [Export(PropertyHint.File, "*.tscn")] public string[] MaterialPreviews { get; set; } = [];
+
+    // The compatibility renderer compiles a material the first time it is
+    // drawn under each light setup. Exercise both authored rooms on the first
+    // frame, before any interactive transition, then discard the instances.
+    private void PrimeMaterials()
+    {
+        if (_primed || MaterialPreviews.Length == 0 || DisplayServer.GetName() == "headless") return;
+        _primed = true;
+        foreach (string path in MaterialPreviews)
+        {
+            var view = (SubViewport)Warmup.Duplicate(0);
+            view.ProcessMode = ProcessModeEnum.Disabled;
+            // Identical items can use different shader variants inside and
+            // outside the lamp's range. Preserve their authored positions.
+            view.AddChild(GD.Load<PackedScene>(path).Instantiate());
+            AddChild(view);
+            view.RenderTargetUpdateMode = SubViewport.UpdateMode.Once;
+            RenderingServer.FramePostDraw += Release;
+            void Release()
+            {
+                RenderingServer.FramePostDraw -= Release;
+                if (IsInstanceValid(view)) view.QueueFree();
+            }
+        }
     }
 
     // Only prefetch a confirmed destination. Scene tree and mesh access stay on the main thread.
-    private string? _loading;
-    private readonly Queue<string> _dependencies = new();
-    private readonly List<Resource> _resident = [];
+    private Task<PackedScene>? _loading;
+    private Action? _afterLoad;
     private Node3D? _prepared;
     private readonly Queue<RoomItem> _warming = new();
 
@@ -47,49 +75,41 @@ public partial class RoomStage : Node3D
     internal void Prefetch(string path)
     {
         if (path == _level.SceneFilePath || _loading != null || _prepared != null) return;
-        // Load direct dependencies in frame-sized batches. Keep references until
-        // the packed scene owns them. Never block the render thread joining a loader.
-        _loading = path;
-        foreach (var asset in Dependencies(path))
-        {
-            if (asset.StartsWith("res://scenes/rooms/", StringComparison.Ordinal))
-                foreach (var part in Dependencies(asset)) _dependencies.Enqueue(part);
-            _dependencies.Enqueue(asset);
-        }
+        // A single synchronous dependency can take longer than the whole frame,
+        // especially when loading the other room from a cold Windows package.
+        _loading = Task.Run(() => ResourceLoader.Load<PackedScene>(path));
         SetProcess(true);
     }
 
-    private static IEnumerable<string> Dependencies(string scene)
+    private PackedScene? TakeRequest()
     {
-        foreach (var entry in ResourceLoader.GetDependencies(scene))
-        {
-            string[] parts = entry.Split("::");
-            yield return parts.Length == 3 && parts[2].Length > 0 ? parts[2] : parts[0];
-        }
+        if (_loading is not { } request) return null;
+        _loading = null;
+        return request.GetAwaiter().GetResult();
+    }
+
+    // Finishing the clean-room reveal early must not force a blocking join
+    // when the player immediately presses Next or Home.
+    internal void WhenLoaded(Action ready)
+    {
+        if (_loading == null) ready();
+        else _afterLoad = ready;
     }
 
     public override void _Process(double delta)
     {
-        if (_dependencies.Count > 0)
+        if (_loading != null)
         {
-            ulong until = Time.GetTicksUsec() + 1800;
-            while (_dependencies.TryDequeue(out var dependency))
-            {
-                if (GD.Load(dependency) is { } resource) _resident.Add(resource);
-                if (Time.GetTicksUsec() >= until) break;
-            }
-            return;
-        }
-        if (_loading is { } path)
-        {
-            _loading = null;
-            if (GD.Load<PackedScene>(path) is { } scene)
+            if (!_loading.IsCompleted) return;
+            if (TakeRequest() is { } scene)
             {
                 _prepared = scene.Instantiate<Node3D>();
                 _prepared.Name = "NextRoom";
                 _prepared.ProcessMode = ProcessModeEnum.Disabled;
             }
-            _resident.Clear();
+            var ready = _afterLoad;
+            _afterLoad = null;
+            ready?.Invoke();
             return;
         }
         if (_prepared != null && !_prepared.IsInsideTree())
@@ -139,8 +159,9 @@ public partial class RoomStage : Node3D
 
     public override void _ExitTree()
     {
+        _afterLoad = null;
         if (_prepared != null && !_prepared.IsInsideTree()) _prepared.Free();
-        _resident.Clear();
+        TakeRequest();
     }
 
     internal bool PrepareLevel(string scenePath)
@@ -165,10 +186,8 @@ public partial class RoomStage : Node3D
         if (next == null)
         {
             // A fast transition or a direct resume can arrive before prefetch completes.
-            _dependencies.Clear();
-            var scene = GD.Load<PackedScene>(scenePath);
-            _resident.Clear();
-            _loading = null;
+            var scene = TakeRequest();
+            if (scene?.ResourcePath != scenePath) scene = GD.Load<PackedScene>(scenePath);
             next = scene?.Instantiate<Node3D>() ?? throw new InvalidOperationException($"Unable to load level '{scenePath}'.");
         }
         RemoveChild(_level);

@@ -364,13 +364,13 @@ public partial class StudyRound
         var reveal = CreateTween();
         _cameraControls.FrameCleanRoom(reveal);
         reveal.TweenInterval(0.85);
-        reveal.TweenCallback(Callable.From(() =>
+        reveal.TweenCallback(Callable.From(() => _room.WhenLoaded(() =>
         {
             _settings.SetBalance(_progress.Coins);
             _settings.ShowRoundResult(true, title, button, action, returnHome,
                 CurrentLevel.IsTutorial ? StudyProgress.TutorialReward : StudyProgress.LevelReward,
                 CurrentLevel.IsTutorial ? null : ClaimDoubleReward, _toolReward);
-        }));
+        })));
     }
 
     private bool ClaimDoubleReward()
