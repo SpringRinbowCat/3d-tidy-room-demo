@@ -77,6 +77,7 @@ public partial class PlayChecks : Node
             await CheckArrivalTap();
             await CheckToolPlate();
             await CheckHold();
+            await CheckFallingAlbum();
             await InterruptBridge();
             await CheckRevive();
             await CheckLens();
@@ -809,6 +810,35 @@ public partial class PlayChecks : Node
         if (Room.FindItem("stick") != null || outline.Visible)
             throw new InvalidOperationException("Hold and release did not collect the previewed target");
         GD.Print("Hold cancellation, quick pan, pinch and release passed");
+    }
+
+    private async Task CheckFallingAlbum()
+    {
+        NewProfile(3);
+        await Boot();
+        await Click("PlayLevel");
+        var lower = Room.FindItem("Display/base")!;
+        var album = Room.FindItem("Display/album")!;
+        if (album.Support != lower || Room.FindItem("Display/folder")?.IsConcealed != true)
+            throw new InvalidOperationException("Missing album stack");
+
+        Tap(Target(lower));
+        await Frame();
+        if (Room.FindItem("Display/base") != null || album.Support != null)
+            throw new InvalidOperationException("Album did not start falling");
+        var point = Target(album);
+        Touch(point, true);
+        // Keep the original hit while the album lands and the player lifts a finger.
+        await Delay(.24);
+        Touch(point, false);
+        await Frame();
+        Tap(Target(Room.FindItem("Display/folder")!));
+        await Delay(.45);
+        if (StudyProgress.Load()?.Checkpoint?.Pickups is not
+            ["Display/base", "Display/album", "Display/folder"] ||
+            Room.FindItem("Display/album") != null)
+            throw new InvalidOperationException("Lost a pickup during the album collapse");
+        GD.Print("Album collapse and press through landing passed");
     }
 
     private async Task InterruptBridge()
