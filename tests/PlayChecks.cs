@@ -99,10 +99,8 @@ public partial class PlayChecks : Node
             await CheckSettlementRetry();
             CheckSlowStorage();
             await CheckStorage();
+            await CheckAudioShutdown();
             _game.QueueFree();
-            await Frame();
-            // Fixed FPS advances game time faster than the audio mixer's wall clock.
-            await Task.Delay(450);
             await Frame();
             GD.Print("Play checks passed");
             GetTree().Quit();
@@ -1711,6 +1709,23 @@ public partial class PlayChecks : Node
     {
         var progress = new StudyProgress { ExpansionLearned = true, Lesson = ToolLesson.Complete, LevelIndex = level, TutorialCompleted = true, HiddenItemGuideCompleted = true };
         if (!progress.Save()) throw new InvalidOperationException("Cannot initialize test save");
+    }
+
+    private async Task CheckAudioShutdown()
+    {
+        var audio = _game.GetNode<StudyAudio>("StudyAudio");
+        var music = audio.GetNode<AudioStreamPlayer>("StudyMusic");
+        if (!music.HasStreamPlayback()) throw new InvalidOperationException("Music stopped before shutdown");
+        audio.Play(StudySound.Coins);
+        var drain = audio.DrainAsync();
+        int sounds = _sounds.Count;
+        audio.Play(StudySound.Dialog);
+        if (!await drain) throw new InvalidOperationException("Timed out waiting for playback release");
+        if (_sounds.Count != sounds) throw new InvalidOperationException("Sound started during shutdown");
+        foreach (var player in audio.GetChildren().OfType<AudioStreamPlayer>())
+            if (player.Playing || player.Stream != null)
+                throw new InvalidOperationException($"Player {player.Name} still active after shutdown");
+        GD.Print("Music and effect shutdown passed");
     }
 
     private async Task Boot()

@@ -12,8 +12,36 @@ namespace TidyRoom.App;
 public partial class GameRoot : Node3D
 {
     private WindowAspect? _windowAspect;
+    private StudyAudio _audio = null!;
+    private bool _handlingClose;
+    private bool _closing;
 
-    public override void _ExitTree() => _windowAspect?.Dispose();
+    public override void _ExitTree()
+    {
+        if (_handlingClose)
+        {
+            GetTree().Root.CloseRequested -= CloseGame;
+            GetTree().AutoAcceptQuit = true;
+        }
+        _windowAspect?.Dispose();
+    }
+
+    private async void CloseGame()
+    {
+        if (_closing) return;
+        _closing = true;
+        var tree = GetTree();
+        try
+        {
+            var drain = _audio.DrainAsync();
+            ProcessMode = ProcessModeEnum.Disabled;
+            if (!await drain) GD.PushWarning("Audio shutdown timed out");
+        }
+        finally
+        {
+            tree.Quit();
+        }
+    }
 
     /// <inheritdoc />
     public override void _Ready()
@@ -38,12 +66,22 @@ public partial class GameRoot : Node3D
         var settings = new SettingsPanel { Name = "SettingsPanel" };
         AddChild(settings);
 
-        var audio = new StudyAudio { Name = "StudyAudio" };
-        AddChild(audio);
-        settings.SoundRequested += audio.Play;
+        _audio = new StudyAudio { Name = "StudyAudio" };
+        AddChild(_audio);
+        settings.SoundRequested += _audio.Play;
 
         var round = new StudyRound { Name = "StudyRound" };
         AddChild(round);
-        round.Start(camera, room, trayPanel, orderPanel, homePanel, settings, itemImages, audio);
+        round.Start(camera, room, trayPanel, orderPanel, homePanel, settings, itemImages, _audio);
+
+        // Only the standalone game owns the window. An embedded game (including
+        // PlayChecks) must leave the host's close policy alone.
+        var tree = GetTree();
+        if (GetParent() == tree.Root && tree.AutoAcceptQuit)
+        {
+            _handlingClose = true;
+            tree.AutoAcceptQuit = false;
+            tree.Root.CloseRequested += CloseGame;
+        }
     }
 }

@@ -25,7 +25,9 @@ internal enum StudySound
 public partial class StudyAudio : Node
 {
     private const string AssetFolder = "res://assets/audio/study/";
+    private const ulong ShutdownTimeoutMs = 400;
     private readonly Dictionary<StudySound, AudioStreamPlayer> _effects = new();
+    private bool _stopped;
     internal event Action<StudySound>? Played;
 
     public override void _Ready()
@@ -59,10 +61,39 @@ public partial class StudyAudio : Node
         }
     }
 
-    public override void _ExitTree()
+    public override void _ExitTree() => StopPlayers();
+
+    internal async Task<bool> DrainAsync()
     {
+        var pending = new List<AudioStreamPlayback>();
+        try
+        {
+            StopPlayers(pending);
+            var tree = GetTree();
+            ulong deadline = Time.GetTicksMsec() + ShutdownTimeoutMs;
+            // Stop queues a mixer fade-out. Once only our wrapper owns the
+            // playback we can release it. Looking it up by ID recreates a wrapper.
+            while (pending.Exists(playback => playback.GetReferenceCount() > 1))
+            {
+                if (Time.GetTicksMsec() >= deadline) return false;
+                await ToSignal(tree, SceneTree.SignalName.ProcessFrame);
+            }
+            return true;
+        }
+        finally
+        {
+            foreach (var playback in pending) playback.Dispose();
+        }
+    }
+
+    private void StopPlayers(List<AudioStreamPlayback>? pending = null)
+    {
+        if (_stopped) return;
+        _stopped = true;
         foreach (AudioStreamPlayer player in GetChildren().OfType<AudioStreamPlayer>())
         {
+            if (pending != null && player.HasStreamPlayback())
+                pending.Add(player.GetStreamPlayback());
             player.Stop();
             player.Stream = null;
         }
@@ -70,7 +101,7 @@ public partial class StudyAudio : Node
 
     internal void Play(StudySound sound)
     {
-        if (_effects.TryGetValue(sound, out AudioStreamPlayer? player))
+        if (!_stopped && _effects.TryGetValue(sound, out AudioStreamPlayer? player))
         {
             player.Play();
             Played?.Invoke(sound);
