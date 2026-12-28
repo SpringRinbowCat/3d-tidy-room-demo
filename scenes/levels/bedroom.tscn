@@ -14,14 +14,14 @@
 [node name="RoomItems" type="Node3D" parent="."]
 
 [node name="Item_sleep_mask_1" parent="RoomItems" instance=ExtResource("sleep_mask")]
-position = Vector3(0.576, 1.66, -3.465)
+position = Vector3(0.866, 1.66, -2.825)
 rotation = Vector3(0, 0.39, 0)
 scale = Vector3(1.09, 1.2, 1.23)
 ItemId = "phone_1"
 ArrivalDelay = 0.02
 
 [node name="Item_pillow_2" parent="RoomItems" instance=ExtResource("pillow")]
-position = Vector3(0.35, 0.082, 3.04)
+position = Vector3(-0.756, 0.082, 3.13)
 rotation = Vector3(0, 0.21, 0)
 scale = Vector3(1, 1.12, 1)
 ItemId = "pillow_2"
@@ -35,7 +35,7 @@ ItemId = "notebook_2"
 ArrivalDelay = 0.44
 
 [node name="Item_slippers_3" parent="RoomItems" instance=ExtResource("slippers")]
-position = Vector3(1.80, 0.082, 1.67)
+position = Vector3(4.38, 0.082, 0.25)
 rotation = Vector3(0, -0.65, 0)
 ItemId = "slippers_3"
 ArrivalDelay = 0.36
@@ -57,7 +57,7 @@ ItemId = "shirt_13"
 ArrivalDelay = 0.44
 
 [node name="Item_sleep_mask_5" parent="RoomItems" instance=ExtResource("sleep_mask")]
-position = Vector3(2.774, 1.66, -1.67)
+position = Vector3(2.454, 1.66, -0.85)
 rotation = Vector3(0, 0.39, 0)
 scale = Vector3(1.09, 1.2, 1.23)
 ItemId = "phone_5"
@@ -71,34 +71,34 @@ ItemId = "notebook_6"
 ArrivalDelay = 0.11
 
 [node name="Item_slippers_7" parent="RoomItems" instance=ExtResource("slippers")]
-position = Vector3(-0.65, 0.082, 1.11)
+position = Vector3(-1.9, 0.082, 0.14)
 rotation = Vector3(0, 1.12, 0)
 ItemId = "slippers_7"
 ArrivalDelay = 0.31
 
 [node name="Item_pillow_8" parent="RoomItems" instance=ExtResource("pillow")]
-position = Vector3(0.886, 1.66, -2.692)
+position = Vector3(1.176, 1.66, -2.052)
 rotation = Vector3(0, 0.51, 0)
 scale = Vector3(1, 1.12, 1)
 ItemId = "pillow_8"
 ArrivalDelay = 0.02
 
 [node name="Item_sleep_mask_8_top" parent="RoomItems" instance=ExtResource("sleep_mask")]
-position = Vector3(3.78, 1.1, 1.91)
+position = Vector3(1.42, 1.1, 2.86)
 rotation = Vector3(0, -0.14, 0)
 scale = Vector3(1.09, 1.2, 1.23)
 ItemId = "phone_8_top"
 ArrivalDelay = 0.06
 
 [node name="Item_shirt_9" parent="RoomItems" instance=ExtResource("shirt")]
-position = Vector3(3.06, 1.66, -0.97)
+position = Vector3(2.74, 1.66, -0.15)
 rotation = Vector3(0, 0.58, 0)
 scale = Vector3(1.2, 1.4, 1.2)
 ItemId = "shirt_9"
 ArrivalDelay = 0.21
 
 [node name="Item_pillow_12" parent="RoomItems" node_paths=PackedStringArray("Support", "BehindStack") instance=ExtResource("pillow")]
-position = Vector3(3.038, 1.9064, -1.003)
+position = Vector3(2.718, 1.9064, -0.183)
 rotation = Vector3(0, 0.38, 0)
 scale = Vector3(1, 1.12, 1)
 ItemId = "pillow_12"
@@ -107,7 +107,7 @@ BehindStack = NodePath("../Item_sleep_mask_5")
 ArrivalDelay = 0.21
 
 [node name="Item_socks_10" parent="RoomItems" instance=ExtResource("socks")]
-position = Vector3(-1.42, 1.883, -1.26)
+position = Vector3(-0.15, 1.883, 0.21)
 rotation = Vector3(0, 0.87, 0)
 scale = Vector3(1.04, 1.04, 1.04)
 ItemId = "notebook_10"
@@ -120,14 +120,14 @@ ItemId = "slippers_11"
 ArrivalDelay = 0.53
 
 [node name="Item_socks_13" parent="RoomItems" instance=ExtResource("socks")]
-position = Vector3(0.078, 0.082, 2.434)
+position = Vector3(-1.028, 0.082, 2.524)
 rotation = Vector3(0, 0.42, 0)
 scale = Vector3(1.04, 1.04, 1.04)
 ItemId = "notebook_13"
 ArrivalDelay = 0.17
 
 [node name="Item_shirt_12_top" parent="RoomItems" node_paths=PackedStringArray("Support", "BehindStack") instance=ExtResource("shirt")]
-position = Vector3(0.294, 0.3284, 2.98)
+position = Vector3(-0.812, 0.3284, 3.07)
 scale = Vector3(1.2, 1.4, 1.2)
 rotation = Vector3(0, 0.42, 0)
 Support = NodePath("../Item_pillow_2")
@@ -136,7 +136,7 @@ ItemId = "shirt_12_top"
 ArrivalDelay = 0.46
 
 [node name="Item_pillow_14" parent="RoomItems" node_paths=PackedStringArray("Support", "BehindStack") instance=ExtResource("pillow")]
-position = Vector3(0.879, 1.9064, -2.756)
+position = Vector3(1.169, 1.9064, -2.116)
 rotation = Vector3(0, 0.39, 0)
 scale = Vector3(1, 1.12, 1)
 Support = NodePath("../Item_pillow_8")

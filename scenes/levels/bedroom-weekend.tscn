@@ -20,6 +20,12 @@
 [node name="Weekend" type="Node3D"]
 
 [node name="Interior" parent="." instance=ExtResource("room")]
+[node name="Bed" parent="Interior" index="5"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.13, 0, -1.87)
+[node name="Footstool" parent="Interior" index="6"]
+position = Vector3(3.49, 0.082, 1.82)
+rotation = Vector3(0, -0.315, 0)
+
 
 [node name="RoomItems" type="Node3D" parent="."]
 
@@ -216,3 +222,5 @@ ItemId = "stool_pair"
 position = Vector3(4.58,0.082,3.42)
 rotation = Vector3(0,0.15,0)
 ItemId = "side_pair"
+
+[editable path="Interior"]
