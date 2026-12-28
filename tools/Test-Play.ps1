@@ -20,7 +20,7 @@ function Export-PlayChecks {
     if ($LASTEXITCODE) { throw 'QA build failed' }
     $engine = (Get-Command $Godot -CommandType Application | Select-Object -First 1).Source
     $export = Start-Process -FilePath $engine -WorkingDirectory $source -WindowStyle Hidden -PassThru -Wait `
-        -ArgumentList '--path', '.', '--export-debug', '"Windows Desktop"', '../Checks.exe' `
+        -ArgumentList '--audio-driver', 'Dummy', '--path', '.', '--export-debug', '"Windows Desktop"', '../Checks.exe' `
         -RedirectStandardOutput (Join-Path $profilePath 'export.log') -RedirectStandardError (Join-Path $profilePath 'export.err')
     if ($export.ExitCode -or !(Test-Path -LiteralPath (Join-Path $profilePath 'Checks.pck')) -or
         (Select-String -LiteralPath (Join-Path $profilePath 'export.err') -Pattern '^(SCRIPT )?ERROR:' -Quiet)) {
