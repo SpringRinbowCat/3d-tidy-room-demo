@@ -117,7 +117,7 @@ void fragment() {
         light += vec3(0.20,0.16,0.12) * spread * (bounce + 0.10);
     }
     if (p.y < 0.1 && n.y > 0.6) {
-        vec2 apron = max(abs(p.xz - vec2(-0.68,-1.68)) - vec2(1.72,0.4),vec2(0));
+        vec2 apron = max(abs(p.xz - vec2(-0.68,-3.12)) - vec2(1.72,0.4),vec2(0));
         light *= 0.71 + 0.29 * smoothstep(0.0,1.85,length(apron));
         light += sun_patch(p) * vec3(0.48,0.41,0.30);
     }

@@ -29,29 +29,29 @@
 [node name="RoomItems" type="Node3D" parent="."]
 
 [node name="Station" parent="RoomItems" instance=ExtResource("desk")]
-position = Vector3(-2.46,1.76,-1.95)
+position = Vector3(-2.46, 1.76, -3.39)
 [node name="Studies" parent="RoomItems" instance=ExtResource("draft")]
-position = Vector3(-1.74,1.76,-1.022)
+position = Vector3(-1.74, 1.76, -2.462)
 rotation = Vector3(0,0.09,0)
 scale = Vector3(0.76,0.76,0.76)
 [node name="Drawing" parent="RoomItems" instance=ExtResource("bridge")]
-position = Vector3(-0.69,1.76,-2.38)
+position = Vector3(-0.69, 1.76, -3.82)
 rotation = Vector3(0,-0.21,0)
 scale = Vector3(0.76,0.76,0.76)
 [node name="Stamp" parent="RoomItems" instance=ExtResource("stamp")]
-position = Vector3(-0.76,1.76,-1.41)
+position = Vector3(-0.76, 1.76, -2.85)
 rotation = Vector3(0,0.24,0)
 scale = Vector3(0.76,0.76,0.76)
 ItemId = "stamp"
 [node name="Package" parent="RoomItems" instance=ExtResource("proof")]
-position = Vector3(0.306,1.76,-1.09)
+position = Vector3(0.306, 1.76, -2.53)
 [node name="Case" parent="RoomItems" instance=ExtResource("case")]
-position = Vector3(1.376,1.76,-1.25)
+position = Vector3(1.376, 1.76, -2.69)
 rotation = Vector3(0,-0.33,0)
 scale = Vector3(0.76,0.76,0.76)
 ItemId = "pencils"
 [node name="Cup" parent="RoomItems" instance=ExtResource("mug")]
-position = Vector3(1.15,1.76,-2.38)
+position = Vector3(1.15, 1.76, -3.82)
 rotation = Vector3(0,1.09,0)
 scale = Vector3(0.76,0.76,0.76)
 ItemId = "cup"
@@ -101,7 +101,7 @@ rotation = Vector3(0,-0.708,0)
 scale = Vector3(0.76,0.76,0.76)
 ItemId = "phone"
 [node name="Chair" parent="RoomItems" instance=ExtResource("folder")]
-position = Vector3(0.39,0.96,0.3)
+position = Vector3(0.14, 0.96, -1.37)
 rotation = Vector3(0,0.14,0)
 scale = Vector3(0.76,0.76,0.76)
 ItemId = "file"

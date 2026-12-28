@@ -14,7 +14,7 @@
 [node name="RoomItems" type="Node3D" parent="."]
 
 [node name="Item_book_1" parent="RoomItems" groups=["small_pickup"] instance=ExtResource("book")]
-position = Vector3(-2.335, 1.76, -1.699)
+position = Vector3(-2.335, 1.76, -3.139)
 rotation = Vector3(0, 1.98, 0)
 scale = Vector3(0.7, 0.7, 0.7)
 ItemId = "book_1"
@@ -24,14 +24,14 @@ ArrivalDelay = 0.12
 position = Vector3(0.14, 0.14, 0)
 
 [node name="Item_archive_box_10" parent="RoomItems" instance=ExtResource("archive_box")]
-position = Vector3(-2.09, 1.76, -1.12)
+position = Vector3(-2.09, 1.76, -2.56)
 rotation = Vector3(0, 0.30, 0)
 scale = Vector3(1.4, 1.4, 1.4)
 ItemId = "folder_10"
 ArrivalDelay = 0.12
 
 [node name="Item_archive_box_1_top" parent="RoomItems" node_paths=PackedStringArray("Support", "BehindStack") instance=ExtResource("archive_box")]
-position = Vector3(-2.137, 1.96524, -1.145)
+position = Vector3(-2.137, 1.96524, -2.585)
 rotation = Vector3(0, 0.41, 0)
 scale = Vector3(1.4, 1.4, 1.4)
 ItemId = "folder_1_top"
@@ -47,7 +47,7 @@ ItemId = "notebook_2"
 ArrivalDelay = 0.425
 
 [node name="Item_mug_3" parent="RoomItems" instance=ExtResource("mug")]
-position = Vector3(-2.82, 1.76, -2.38)
+position = Vector3(-2.82, 1.76, -3.82)
 rotation = Vector3(0, -0.68, 0)
 scale = Vector3(0.76, 0.76, 0.76)
 ItemId = "mug_3"
@@ -92,7 +92,7 @@ ItemId = "folder_6"
 ArrivalDelay = 0.425
 
 [node name="Item_notebook_7" parent="RoomItems" instance=ExtResource("notebook")]
-position = Vector3(0.32, 0.96, 0.23)
+position = Vector3(0.14, 0.96, -1.38)
 rotation = Vector3(0, 0.14, 0)
 scale = Vector3(0.7, 0.7, 0.7)
 ItemId = "notebook_7"
@@ -106,19 +106,19 @@ ItemId = "book_8"
 ArrivalDelay = 0.39
 
 [node name="Item_pen_9" parent="RoomItems" instance=ExtResource("pen")]
-position = Vector3(-0.38, 1.76, -1.1)
+position = Vector3(-0.38, 1.76, -2.54)
 rotation = Vector3(0, -1.29, 0)
 scale = Vector3(0.76, 0.76, 0.76)
 ItemId = "pen_9"
 ArrivalDelay = 0.235
 
 [node name="BookFlat" type="Marker3D" parent="RoomItems"]
-position = Vector3(0.93762, 1.76, -1.67487)
+position = Vector3(0.93762, 1.76, -3.11487)
 scale = Vector3(0.7, 0.7, 0.7)
 rotation = Vector3(0, 1.7, 0)
 
 [node name="Item_book_11" parent="RoomItems" node_paths=PackedStringArray("Support", "RestPose") instance=ExtResource("book")]
-position = Vector3(0.9, 1.899782, -1.67)
+position = Vector3(0.9, 1.899782, -3.11)
 scale = Vector3(0.7, 0.7, 0.7)
 rotation = Vector3(-0.53, 1.7, 0)
 Support = NodePath("../Item_mug_11_top")
@@ -128,7 +128,7 @@ ItemId = "book_11"
 ArrivalDelay = 0.165
 
 [node name="Item_mug_11_top" parent="RoomItems" instance=ExtResource("mug")]
-position = Vector3(1.185, 1.76, -1.707)
+position = Vector3(1.185, 1.76, -3.147)
 rotation = Vector3(0, -0.45, 0)
 scale = Vector3(0.76, 0.76, 0.76)
 ItemId = "mug_11_top"
@@ -149,7 +149,7 @@ ItemId = "mug_13"
 ArrivalDelay = 0.46
 
 [node name="Item_pen_14" parent="RoomItems" instance=ExtResource("pen")]
-position = Vector3(-0.96, 1.76, -2.17)
+position = Vector3(-0.96, 1.76, -3.61)
 rotation = Vector3(0, 1.9, 0)
 scale = Vector3(0.76, 0.76, 0.76)
 ItemId = "pen_14"

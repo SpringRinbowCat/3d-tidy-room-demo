@@ -1444,7 +1444,7 @@ shape = SubResource("BoxShape3D_dgl5m")
 [node name="Window" type="Node3D" parent="." unique_id=2015670301 instance=ExtResource("3_1n8qb")]
 
 [node name="FloorLamp" type="Node3D" parent="." unique_id=1937297768]
-transform = Transform3D(1, 0, 0, 0, 1.18, 0, 0, 0, 1, -4.86, -0.039, -1.25)
+transform = Transform3D(1, 0, 0, 0, 1.18, 0, 0, 0, 1, -4.91, -0.039, -1.55)
 
 [node name="Foot" type="MeshInstance3D" parent="FloorLamp" unique_id=676830338]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.065, 0)
@@ -1509,7 +1509,7 @@ omni_range = 2.88
 omni_attenuation = 1.25
 
 [node name="WritingDesk" type="StaticBody3D" parent="."]
-position = Vector3(-0.68, 0.0865, -1.68)
+position = Vector3(-0.68, 0.0865, -3.12)
 
 [node name="Top" type="MeshInstance3D" parent="WritingDesk"]
 position = Vector3(0, 1.5435, 0)
@@ -1522,8 +1522,8 @@ position = Vector3(0, 1.5435, 0)
 shape = SubResource("BoxShape3D_j37er")
 
 [node name="DrawerUnit" type="MeshInstance3D" parent="WritingDesk"]
-position = Vector3(-1.8, 0.70675, 0)
-scale = Vector3(0.16, 1.06, 1.63)
+position = Vector3(-1.8, 0.646, 0)
+scale = Vector3(0.16, 1.15, 1.63)
 material_override = SubResource("ShaderMaterial_2u4d0")
 mesh = SubResource("ArrayMesh_cd56p")
 
@@ -1566,8 +1566,8 @@ material_override = SubResource("ShaderMaterial_kuraa")
 mesh = SubResource("ArrayMesh_lyknv")
 
 [node name="DeskChair" type="StaticBody3D" parent="."]
-position = Vector3(0.12, 0.0865, 0.63)
-rotation = Vector3(0, -0.43, 0)
+position = Vector3(-0.13, 0.0865, -1.04)
+rotation = Vector3(0, -0.56, 0)
 
 [node name="Seat" type="MeshInstance3D" parent="DeskChair"]
 position = Vector3(0, 0.7735, 0)
@@ -1657,7 +1657,7 @@ mesh = SubResource("Ball")
 material_override = SubResource("Brass")
 
 [node name="WallArt" type="Node3D" parent="." unique_id=276885856]
-transform = Transform3D(1.38, 0, 0, 0, 1.07, 0, 0, 0, 1, 1.37, 3.15, -4.36)
+transform = Transform3D(1.38, 0, 0, 0, 1.07, 0, 0, 0, 1, -0.62, 3.42, -4.33)
 
 [node name="Frame" type="MeshInstance3D" parent="WallArt" unique_id=749660945]
 material_override = SubResource("ShaderMaterial_7o8c7")
@@ -1678,7 +1678,8 @@ position = Vector3(2.31, 0.704, 0.92)
 mesh = SubResource("TurnedLeg")
 
 [node name="BackTurnedLeg" type="MeshInstance3D" parent="WritingDesk"]
-position = Vector3(2.31, 0.704, -0.92)
+position = Vector3(2.31, 0.641, -0.92)
+scale = Vector3(1, 1.09, 1)
 mesh = SubResource("TurnedLeg")
 
 [node name="FrontShoe" type="MeshInstance3D" parent="WritingDesk"]
@@ -1686,7 +1687,7 @@ position = Vector3(2.31, 0.056, 0.92)
 mesh = SubResource("Shoe")
 
 [node name="BackShoe" type="MeshInstance3D" parent="WritingDesk"]
-position = Vector3(2.31, 0.056, -0.92)
+position = Vector3(2.31, -0.0695, -0.92)
 mesh = SubResource("Shoe")
 
 [node name="DrawerRail" type="MeshInstance3D" parent="WritingDesk"]
@@ -1771,8 +1772,8 @@ scale = Vector3(0.8,1.1,0.25)
 mesh = SubResource("Leaf")
 
 [node name="Shadow" type="MeshInstance3D" parent="WritingDesk"]
-position = Vector3(-1.8,0.004,0)
-scale = Vector3(1.91,1,2.82)
+position = Vector3(-1.8,0.004,0.87)
+scale = Vector3(1.91,1,1.33)
 cast_shadow = 0
 mesh = SubResource("Contact")
 
@@ -1996,7 +1997,7 @@ cast_shadow = 0
 mesh = SubResource("Contact")
 
 [node name="RearLegContact" type="MeshInstance3D" parent="WritingDesk"]
-position = Vector3(2.32,0.006,-0.913)
+position = Vector3(2.32,-0.1195,-0.913)
 scale = Vector3(0.375,1,0.365)
 cast_shadow = 0
 mesh = SubResource("Contact")

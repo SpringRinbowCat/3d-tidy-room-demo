@@ -12,14 +12,14 @@
 [node name="RoomItems" type="Node3D" parent="."]
 
 [node name="Item_book_1" parent="RoomItems" instance=ExtResource("book")]
-position = Vector3(0.97, 1.76, -1.38)
+position = Vector3(0.97, 1.76, -2.82)
 rotation = Vector3(0, 0.34, 0)
 scale = Vector3(0.7, 0.7, 0.7)
 ItemId = "book_1"
 ArrivalDelay = 0.17
 
 [node name="Item_mug_2" parent="RoomItems" instance=ExtResource("mug")]
-position = Vector3(-2.84, 1.76, -2.34)
+position = Vector3(-2.84, 1.76, -3.78)
 rotation = Vector3(0, -0.62, 0)
 scale = Vector3(0.76, 0.76, 0.76)
 ItemId = "mug_2"
@@ -54,7 +54,7 @@ ItemId = "mug_6"
 ArrivalDelay = 0.46
 
 [node name="Item_book_7" parent="RoomItems" groups=["small_pickup"] instance=ExtResource("book")]
-position = Vector3(-2.335, 1.76, -1.699)
+position = Vector3(-2.335, 1.76, -3.139)
 rotation = Vector3(0, 1.98, 0)
 scale = Vector3(0.7, 0.7, 0.7)
 ItemId = "book_7"
@@ -64,14 +64,14 @@ ArrivalDelay = 0.12
 position = Vector3(0.14, 0.14, 0)
 
 [node name="Item_archive_box_8" parent="RoomItems" instance=ExtResource("archive_box")]
-position = Vector3(-2.09, 1.76, -1.12)
+position = Vector3(-2.09, 1.76, -2.56)
 rotation = Vector3(0, 0.30, 0)
 scale = Vector3(1.4, 1.4, 1.4)
 ItemId = "archive_box_8"
 ArrivalDelay = 0.12
 
 [node name="Item_archive_box_7_top" parent="RoomItems" node_paths=PackedStringArray("Support", "BehindStack") instance=ExtResource("archive_box")]
-position = Vector3(-2.137, 1.96524, -1.145)
+position = Vector3(-2.137, 1.96524, -2.585)
 rotation = Vector3(0, 0.41, 0)
 scale = Vector3(1.4, 1.4, 1.4)
 ItemId = "archive_box_7_top"
@@ -80,14 +80,14 @@ BehindStack = NodePath("../Item_book_7")
 ArrivalDelay = 0.12
 
 [node name="Item_mug_8_top" parent="RoomItems" instance=ExtResource("mug")]
-position = Vector3(1.27, 1.76, -2.39)
+position = Vector3(1.27, 1.76, -3.83)
 rotation = Vector3(0, -0.21, 0)
 scale = Vector3(0.76, 0.76, 0.76)
 ItemId = "mug_8_top"
 ArrivalDelay = 0.13
 
 [node name="Item_archive_box_9" parent="RoomItems" instance=ExtResource("archive_box")]
-position = Vector3(0.39, 0.96, 0.53)
+position = Vector3(-0.04, 0.96, -1.09)
 rotation = Vector3(0, 0.32, 0)
 scale = Vector3(1.4, 1.4, 1.4)
 ItemId = "archive_box_9"

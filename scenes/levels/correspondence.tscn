@@ -45,30 +45,30 @@
 [node name="RoomItems" type="Node3D" parent="."]
 
 [node name="DeskFiles" parent="RoomItems" instance=ExtResource("ta")]
-position = Vector3(-2.62,1.76,-1.2)
+position = Vector3(-2.62, 1.76, -2.64)
 [node name="Station" parent="RoomItems" instance=ExtResource("sp")]
-position = Vector3(-1.58,1.76,-2.06)
+position = Vector3(-1.58, 1.76, -3.5)
 [node name="Draw" parent="RoomItems" instance=ExtResource("ruler")]
-position = Vector3(-1.45,1.76,-1.02)
+position = Vector3(-1.45, 1.76, -2.46)
 rotation = Vector3(0,-0.12,0)
 scale = Vector3(0.76,0.76,0.76)
 [node name="WindowMail" parent="RoomItems" instance=ExtResource("mail")]
-position = Vector3(-2.85,1.76,-2.43)
+position = Vector3(-2.85, 1.76, -3.87)
 scale = Vector3(0.76,0.76,0.76)
 [node name="Post" parent="RoomItems" instance=ExtResource("post")]
-position = Vector3(-0.38,1.76,-2.26)
+position = Vector3(-0.38, 1.76, -3.7)
 rotation = Vector3(0,0.095,0)
 scale = Vector3(0.76,0.76,0.76)
 [node name="Pile" parent="RoomItems" instance=ExtResource("delivery")]
-position = Vector3(-0.11,1.76,-1.01)
+position = Vector3(-0.11, 1.76, -2.45)
 [node name="Sunrise" parent="RoomItems" instance=ExtResource("fp")]
-position = Vector3(1.08,1.76,-2.23)
+position = Vector3(1.08, 1.76, -3.67)
 [node name="Sign" parent="RoomItems" instance=ExtResource("auto")]
-position = Vector3(1.15,1.76,-1.072)
+position = Vector3(1.15, 1.76, -2.512)
 rotation = Vector3(0,0.11,0)
 scale = Vector3(0.76,0.76,0.76)
 [node name="Strip" parent="RoomItems" instance=ExtResource("stick")]
-position = Vector3(1.764,1.76,-2.25)
+position = Vector3(1.764, 1.76, -3.69)
 rotation = Vector3(0,1.47,0)
 scale = Vector3(0.76,0.76,0.76)
 ItemId = "stick"
@@ -142,7 +142,7 @@ rotation = Vector3(0, 1.18, 0)
 ItemId = "case"
 ArrivalDelay = 0.18
 [node name="Cushion" parent="RoomItems" instance=ExtResource("loose")]
-position = Vector3(0.31,0.96,0.275)
+position = Vector3(0.13, 0.96, -1.38)
 rotation = Vector3(0,-0.52,0)
 scale = Vector3(0.76,0.76,0.76)
 [node name="Album" parent="RoomItems" instance=ExtResource("portfolio")]
