@@ -8,6 +8,7 @@ namespace TidyRoom.Tests;
 /// <summary>Run from Test-Play.ps1. Exercises real viewport events and isolated disk saves.</summary>
 public partial class PlayChecks : Node
 {
+    private PackedScene _mainScene = null!;
     private Node _game = null!;
     private readonly List<StudySound> _sounds = [];
     private RoomStage Room => _game.GetNode<RoomStage>("RoomStage");
@@ -25,6 +26,9 @@ public partial class PlayChecks : Node
 
             if (DisplayServer.GetName() == "headless")
                 GetWindow().ContentScaleAspect = Window.ContentScaleAspectEnum.Keep;
+            // Reload fresh nodes from one live template, just as a running game
+            // keeps its main scene alive across all level changes.
+            _mainScene = GD.Load<PackedScene>("res://scenes/main.tscn");
             await Boot();
             if (!GetViewport().GetVisibleRect().Size.IsEqualApprox(new Vector2(1600, 900)) ||
                 !Mathf.IsEqualApprox(Camera.Fov, 8))
@@ -1716,7 +1720,7 @@ public partial class PlayChecks : Node
             _game.QueueFree();
             await Frame();
         }
-        _game = GD.Load<PackedScene>("res://scenes/main.tscn").Instantiate();
+        _game = _mainScene.Instantiate();
         AddChild(_game);
         _sounds.Clear();
         _game.GetNode<StudyAudio>("StudyAudio").Played += _sounds.Add;

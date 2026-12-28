@@ -10,6 +10,8 @@ internal readonly record struct Stock(int Lens, int Undo, int Space)
     internal bool RequiresAd(Booster kind, long coins) => this[kind] == 0 && coins < Cost;
 
     internal static readonly Booster[] Kinds = Enum.GetValues<Booster>();
+    // The toolbar and reward dialog share these textures across scene reloads.
+    private static readonly Texture2D?[] Icons = new Texture2D?[Kinds.Length];
     public int this[Booster kind] => kind switch
     {
         Booster.Lens => Lens,
@@ -47,5 +49,5 @@ internal readonly record struct Stock(int Lens, int Undo, int Space)
     };
 
     public static Texture2D Icon(Booster kind) =>
-        GD.Load<Texture2D>($"res://assets/art/ui/boosters/{kind.ToString().ToLowerInvariant()}.svg");
+        Icons[(int)kind] ??= GD.Load<Texture2D>($"res://assets/art/ui/boosters/{kind.ToString().ToLowerInvariant()}.svg");
 }
