@@ -77,6 +77,8 @@ public partial class PlayChecks : Node
             await CheckArrivalTap();
             await CheckToolPlate();
             await CheckHold();
+            await CheckRoomInteractions(1);
+            await CheckRoomInteractions(2);
             await CheckFallingAlbum();
             await InterruptBridge();
             await CheckRevive();
@@ -736,6 +738,78 @@ public partial class PlayChecks : Node
         if (_sounds.Count(s => s == StudySound.EmptyTap) != 2 + protectedPoints.Length * 2)
             throw new InvalidOperationException($"Wrong empty tap count over HUD: {string.Join(", ", _sounds)}");
         GD.Print("Orders, tray and tool plate intercepted taps and allowed direct tool use");
+    }
+
+    private async Task CheckRoomInteractions(int number)
+    {
+        NewProfile(number);
+        await Boot();
+        await Click("PlayLevel");
+        var room = Room.Interior;
+        int count = Room.Remaining.Count();
+        bool study = number == 1;
+        var lamp = room.GetNode<Node3D>(study ? "FloorLamp" : "Dresser/TableLamp");
+        var light = lamp.GetNode<OmniLight3D>(study ? "FloorLampLight" : "ReadingLight");
+        var shade = lamp.GetNode<MeshInstance3D>(study ? "FloorLampShade" : "Shade");
+        var silk = (ShaderMaterial)shade.MaterialOverride;
+        float energy = light.LightEnergy;
+        var point = Camera.UnprojectPosition(shade.GlobalPosition);
+        var end = point + Vector2.Right * 96;
+        Touch(point, true);
+        GetViewport().PushInput(new InputEventScreenDrag { Position = end, Index = 0 }, true);
+        Touch(end, false);
+        await Delay(.35);
+        if (light.LightEnergy != energy) throw new InvalidOperationException("Drag switched the lamp");
+        Tap(point);
+        await Delay(.24);
+        if (light.LightEnergy != 0 || silk.GetShaderParameter("warmth").AsSingle() != 0)
+            throw new InvalidOperationException($"Lamp did not turn off in room {number}");
+        MouseClick(point);
+        await Delay(.24);
+        if (light.LightEnergy != energy || silk.GetShaderParameter("warmth").AsSingle() != 1)
+            throw new InvalidOperationException("Lamp did not turn back on");
+
+        var leaf = room.GetNode<Node3D>(study ? "Sideboard/Vase/Twig" : "Plant/WestBranch");
+        var initial = leaf.Transform;
+        var frame = room.GetNode<Node3D>("WallArt");
+        var rest = frame.Transform;
+        Tap(Camera.UnprojectPosition(frame.GlobalPosition));
+        await Delay(.1);
+        if (frame.Transform.IsEqualApprox(rest) || leaf.Transform.IsEqualApprox(initial))
+            throw new InvalidOperationException($"Frame or foliage motion missing in room {number}");
+        var prop = room.GetNode<Node3D>(study ? "Bookcase/Shelf3/Book4" : "Bed/WestSham");
+        var start = prop.Transform;
+        MouseClick(Camera.UnprojectPosition(prop.GlobalPosition));
+        await Delay(.13);
+        if (prop.Transform.IsEqualApprox(start)) throw new InvalidOperationException($"No response from {prop.Name}");
+        var curtain = room.GetNode<CsgPolygon3D>("Linen/InsideFold");
+        var cloth = (ShaderMaterial)curtain.Material;
+        if (!study)
+        {
+            var skirt = room.GetNode<CsgPolygon3D>("Linen/Skirt");
+            Tap(Camera.UnprojectPosition(skirt.ToGlobal(new Vector3(0, 0, -.65f))));
+            await Delay(.12);
+            if (cloth.GetShaderParameter("gust").AsSingle() != 0)
+                throw new InvalidOperationException("Dresser did not block the curtain");
+        }
+        Tap(Camera.UnprojectPosition(curtain.ToGlobal(new Vector3(0, 0, -1.5f))));
+        await Delay(.18);
+        if (cloth.GetShaderParameter("gust").AsSingle() <= 0)
+            throw new InvalidOperationException("Curtain did not respond");
+        var pottery = room.GetNode<Node3D>(study ? "Sideboard/Vase/Bowl" : "Plant/Pot");
+        var potRest = pottery.GlobalTransform;
+        var branch = leaf.Basis;
+        Tap(Camera.UnprojectPosition(pottery.GlobalPosition));
+        await Delay(.1);
+        if ((branch.X - leaf.Basis.X).Length() + (branch.Y - leaf.Basis.Y).Length() < .04f ||
+            study && pottery.GlobalTransform.IsEqualApprox(potRest))
+            throw new InvalidOperationException($"Missing plant response in room {number}");
+        await Delay(1.6);
+        if (!frame.Transform.IsEqualApprox(rest) || !prop.Transform.IsEqualApprox(start) ||
+            !pottery.GlobalTransform.IsEqualApprox(potRest) || cloth.GetShaderParameter("gust").AsSingle() != 0 ||
+            Room.Remaining.Count() != count || StudyProgress.Load()!.Checkpoint != null)
+            throw new InvalidOperationException("Room reaction drifted or changed progress");
+        GD.Print($"Room interactions passed for level {number}");
     }
 
     private async Task CheckHold()

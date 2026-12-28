@@ -3,6 +3,7 @@
 [ext_resource type="Shader" path="res://assets/art/study-room/linen.gdshader" id="linen"]
 
 [sub_resource type="ShaderMaterial" id="Cloth"]
+resource_local_to_scene = true
 shader = ExtResource("linen")
 
 [sub_resource type="StandardMaterial3D" id="Bronze"]

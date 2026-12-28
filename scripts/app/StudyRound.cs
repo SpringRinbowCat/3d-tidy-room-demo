@@ -22,6 +22,7 @@ public partial class StudyRound : Node
     private RoundEconomy _economy = null!;
     private readonly Queue<string> _pendingPicks = new();
     private string? _pressedId;
+    private Action? _pressedDecoration;
     private double _holdSeconds;
     private RoomItem? _inspected;
     private readonly List<string> _roundPickups = [];
@@ -135,7 +136,10 @@ public partial class StudyRound : Node
             {
                 if (_pressedId != null) _pendingPicks.Enqueue(_pressedId);
                 else if (_guidedItem != null) _guidedItem.Highlight();
+                else if (CanInteractWithRoom && TapPosition(@event) is { } end && !BlocksRoom(end))
+                    _pressedDecoration?.Invoke();
             }
+            if (!_cameraControls.CanStillTap) _pressedDecoration = null;
 
             GetViewport().SetInputAsHandled();
         }
@@ -143,6 +147,15 @@ public partial class StudyRound : Node
 
     private bool BlocksRoom(Vector2 point) =>
         _bar.Blocks(point) || _trayPanel.ContainsPoint(point) || _orderPanel.ContainsPoint(point);
+
+    private bool CanInteractWithRoom => _playing && !CurrentLevel.IsTutorial && !InLesson && !FreeLesson && _guidedItem == null;
+
+    private static Vector2? TapPosition(InputEvent input) => input switch
+    {
+        InputEventScreenTouch touch => touch.Position,
+        InputEventMouseButton { ButtonIndex: MouseButton.Left } mouse => mouse.Position,
+        _ => null
+    };
 
     public override void _UnhandledInput(InputEvent @event)
     {
@@ -160,14 +173,11 @@ public partial class StudyRound : Node
             // Resolve at press time. A slight finger slip or a later collapse must not
             // redirect the tap to another item while the last tray slot is busy.
             _holdSeconds = 0;
-            _pressedId = @event switch
-            {
-                InputEventScreenTouch touch => _room.PickItem(_camera, touch.Position, true)?.ItemId,
-                InputEventMouseButton { ButtonIndex: MouseButton.Left } mouse =>
-                    _room.PickItem(_camera, mouse.Position, false)?.ItemId,
-                _ => null
-            };
-            if (_pressedId != null && (_guidedItem == null || _guidedItem.ItemId == _pressedId))
+            var start = TapPosition(@event);
+            _pressedId = start is { } pixel ? _room.PickItem(_camera, pixel, @event is InputEventScreenTouch)?.ItemId : null;
+            _pressedDecoration = _pressedId == null && CanInteractWithRoom && start is { } point
+                ? _room.Interior.PickDecoration(_camera, point) : null;
+            if (_pressedDecoration != null || _pressedId != null && (_guidedItem == null || _guidedItem.ItemId == _pressedId))
                 CancelEmptyTap();
             GetViewport().SetInputAsHandled();
         }
@@ -182,6 +192,7 @@ public partial class StudyRound : Node
             CancelEmptyTap();
             EndInspection();
             _pressedId = null;
+            _pressedDecoration = null;
             if (_requested != null)
             {
                 _requested = null;
@@ -345,6 +356,7 @@ public partial class StudyRound : Node
 
     private void StopPicking(bool awaitingRevive = false)
     {
+        _pressedDecoration = null;
         _playing = false;
         _acceptArrivalTaps = false;
         _freeStep = null;

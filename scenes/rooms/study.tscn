@@ -1,5 +1,7 @@
 [gd_scene format=4]
 
+[ext_resource type="Script" path="res://scripts/world/RoomAmbience.cs" id="ambience"]
+
 [ext_resource type="PackedScene" path="res://scenes/rooms/lighting.tscn" id="1_d6mv6"]
 [ext_resource type="Shader" path="res://assets/art/study-room/study_surface.gdshader" id="2_0awho"]
 [ext_resource type="PackedScene" path="res://scenes/rooms/window.tscn" id="3_1n8qb"]
@@ -448,6 +450,7 @@ height = 1.78
 radius = 0.052
 
 [sub_resource type="ShaderMaterial" id="LampSilk"]
+resource_local_to_scene = true
 shader = ExtResource("pleat")
 shader_parameter/lampshade = true
 
@@ -768,6 +771,7 @@ size = Vector3(1.225,0.305,0.126)
 material = SubResource("ShaderMaterial_vmkix")
 
 [node name="Study" type="Node3D" unique_id=180801183]
+script = ExtResource("ambience")
 
 [node name="Lighting" type="Node3D" parent="." unique_id=2123235821 instance=ExtResource("1_d6mv6")]
 

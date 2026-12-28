@@ -1,5 +1,7 @@
 [gd_scene format=4]
 
+[ext_resource type="Script" path="res://scripts/world/RoomAmbience.cs" id="ambience"]
+
 [ext_resource type="PackedScene" path="res://scenes/rooms/bedroom-lighting.tscn" id="1_whf2s"]
 [ext_resource type="Shader" path="res://assets/art/bedroom/morning_surface.gdshader" id="2_10w8b"]
 [ext_resource type="Texture2D" path="res://assets/art/study-room/sunlit-garden.png" id="leaves"]
@@ -710,6 +712,7 @@ material = SubResource("Brass")
 size = Vector3(2.09,0.033,0.035)
 
 [sub_resource type="ShaderMaterial" id="ShadeSilk"]
+resource_local_to_scene = true
 shader = ExtResource("pleat")
 shader_parameter/lampshade = true
 
@@ -788,6 +791,7 @@ shader_parameter/finish = 14
 shader_parameter/tint = Color(0.942,0.819,0.66,1)
 
 [node name="Bedroom" type="Node3D" unique_id=147359510]
+script = ExtResource("ambience")
 
 [node name="Lighting" type="Node3D" parent="." unique_id=2123235821 instance=ExtResource("1_whf2s")]
 

@@ -23,7 +23,7 @@ public partial class RoomStage : Node3D
     private Node3D _level = null!;
     private Node3D _items = null!;
 
-    internal Node3D Interior => _level.GetNode<Node3D>("Interior");
+    internal RoomAmbience Interior => _level.GetNode<RoomAmbience>("Interior");
 
     /// <inheritdoc />
     public override void _Ready()
@@ -168,6 +168,7 @@ public partial class RoomStage : Node3D
     {
         if (_level.SceneFilePath == scenePath)
         {
+            Interior.ResetInteractions();
             _items.Hide();
             _items.ProcessMode = ProcessModeEnum.Disabled;
             return false;
