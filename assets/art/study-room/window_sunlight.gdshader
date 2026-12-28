@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled;
+#include "res://assets/art/study-room/garden_wind.gdshaderinc"
 
 uniform sampler2D foliage : source_color, filter_linear_mipmap, repeat_disable;
 
@@ -20,7 +21,7 @@ void fragment() {
 	float crossbar = mix(0.64, 1.0, smoothstep(0.015, 0.25, offset.x) * smoothstep(0.025, 0.20, offset.y));
 
 	vec2 foliage_uv = vec2(-pane.x / 2.40, -pane.y / 2.20) + 0.5;
-	vec3 leaves = textureLod(foliage, foliage_uv, 2.5).rgb;
+	vec3 leaves = textureLod(foliage, canopy_uv(foliage_uv, TIME), 2.5).rgb;
 	float brightness = dot(leaves, vec3(0.2126, 0.7152, 0.0722));
 	float dapple = mix(0.10, 1.0, smoothstep(0.24, 0.68, brightness));
 	ALBEDO = vec3(1.0, 0.89, 0.63);

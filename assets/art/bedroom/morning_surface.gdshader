@@ -1,6 +1,7 @@
 shader_type spatial;
 
 #include "res://assets/art/study-room/craft.gdshaderinc"
+#include "res://assets/art/study-room/garden_wind.gdshaderinc"
 
 uniform vec4 tint : source_color;
 uniform int finish;
@@ -32,7 +33,7 @@ float window_light(vec3 point) {
     vec2 frame = 1.0 - smoothstep(vec2(1.08, 1.02) - blur, vec2(1.08, 1.02) + blur, dist);
     vec2 glass = smoothstep(vec2(0.015), vec2(0.09 + blur), dist);
     vec2 uv = vec2(-pane.x, -pane.y) * 0.415 + 0.5;
-    vec3 leaf = textureLod(foliage, uv, 2.95 + 0.16 * ray.x).rgb;
+    vec3 leaf = textureLod(foliage, canopy_uv(uv, TIME), 2.95 + 0.16 * ray.x).rgb;
     float dapples = smoothstep(0.26, 0.71, dot(leaf, vec3(0.21, 0.72, 0.07)));
     return frame.x * frame.y * mix(0.48, 1.0, glass.x * glass.y) * mix(0.14, 1.0, dapples);
 }

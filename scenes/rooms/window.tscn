@@ -1,6 +1,7 @@
 [gd_scene format=4]
 
 [ext_resource type="Texture2D" path="res://assets/art/study-room/sunlit-garden.png" id="1_tvion"]
+[ext_resource type="Shader" path="res://assets/art/study-room/garden.gdshader" id="garden"]
 [ext_resource type="Shader" path="res://assets/art/study-room/study_surface.gdshader" id="2_7l138"]
 [ext_resource type="Shader" path="res://assets/art/study-room/window_sunlight.gdshader" id="3_6yncy"]
 
@@ -25,9 +26,9 @@ _surfaces = [{
 [sub_resource type="BoxShape3D" id="BoxShape3D_m7aku"]
 size = Vector3(0.15, 2.48, 2.68)
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_mmksi"]
-shading_mode = 0
-albedo_texture = ExtResource("1_tvion")
+[sub_resource type="ShaderMaterial" id="Garden"]
+shader = ExtResource("garden")
+shader_parameter/foliage = ExtResource("1_tvion")
 
 [sub_resource type="QuadMesh" id="QuadMesh_vkjf5"]
 size = Vector2(2.4, 2.2)
@@ -118,7 +119,7 @@ shape = SubResource("BoxShape3D_m7aku")
 
 [node name="GardenWindow" type="MeshInstance3D" parent="." unique_id=1739662004]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -5.669, 3.05, -1.9)
-material_override = SubResource("StandardMaterial3D_mmksi")
+material_override = SubResource("Garden")
 cast_shadow = 0
 mesh = SubResource("QuadMesh_vkjf5")
 

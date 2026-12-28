@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
+#include "res://assets/art/study-room/garden_wind.gdshaderinc"
 
 uniform vec4 tint : source_color;
 uniform int finish : hint_enum("Plain:0,Wood:1,Plaster:2,Rug:4,Cane:6,Books:7,Walnut:8,Panel:9");
@@ -44,7 +45,7 @@ float sun_patch(vec3 p) {
     pane *= vec2(0.78, 0.82);
     vec2 edge = 1.0 - smoothstep(vec2(0.86,0.76), vec2(1.33,1.23), abs(pane));
     vec2 muntin = smoothstep(vec2(0.01), vec2(0.14), abs(pane));
-    vec3 leaves = textureLod(garden, 0.5 - pane * 0.4, 2.2 + 0.4 * r.x).rgb;
+    vec3 leaves = textureLod(garden, canopy_uv(0.5 - pane * 0.4, TIME), 2.2 + 0.4 * r.x).rgb;
     float sun = smoothstep(0.25, 0.71, dot(leaves, vec3(0.21,0.72,0.07)));
     return sun * edge.x * edge.y * (0.4 + 0.6 * muntin.x * muntin.y);
 }
